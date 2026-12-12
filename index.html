@@ -43,6 +43,23 @@ header h1{font-size:30px}header h1 span{color:var(--yel)}
 #tw .end{position:absolute;left:20px;right:20px;max-width:520px;margin:0 auto;top:50%;transform:translateY(-50%);text-align:center;background:var(--bg2);border:2px solid var(--yel);border-radius:14px;padding:26px 20px 18px}
 #tw .end h3{font-size:40px}#tw .end .nx{display:block;width:100%;margin:18px 0 6px;min-height:56px}
 #tw .end .ln{min-height:44px;margin:0;background:none;border:0;color:var(--mute);font-size:16px;text-decoration:underline}
+#ix{position:fixed;inset:0;z-index:70;background:rgba(4,9,6,.82);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#ix .card{width:100%;max-width:520px;background:var(--bg2);border:2px solid var(--yel);border-radius:14px;padding:24px 20px 18px;margin:auto}
+#ix .k{font:800 14px "Archivo Narrow",sans-serif;letter-spacing:.08em;color:var(--yel);text-transform:uppercase}
+#ix h2{margin:6px 0 16px;font:800 40px/1 "Archivo Narrow",sans-serif;color:var(--ink)}#ix h2 span{color:var(--yel)}
+#ix ol{list-style:none;margin:0;padding:0}#ix li{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px}
+#ix li i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--yel);color:#111;font:800 20px "Archivo Narrow",sans-serif;font-style:normal;display:flex;align-items:center;justify-content:center}
+#ix li p{margin:6px 0 0;font-size:16px;line-height:1.35;color:var(--ink)}
+#ix .go{display:block;width:100%;min-height:56px;margin:8px 0;border:0;border-radius:14px;background:var(--yel);color:#111;font:800 20px "Archivo Narrow",sans-serif}
+#ix .sk{display:block;margin:0 auto;min-height:44px;padding:0 16px;background:none;border:0;color:var(--mute);font-size:16px;text-decoration:underline}
+#ix .fine{margin:10px 0 0;text-align:center;font-size:12px;color:var(--mute)}
+#ix.full{background:var(--bg);align-items:stretch;padding:0}
+#ix.full .card{max-width:none;min-height:100%;border:0;border-radius:0;display:flex;flex-direction:column;padding:28px 22px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 50% 0%,#14521f 0%,rgba(20,82,31,.35) 45%,var(--bg) 80%)}
+#ix.full .card>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+#ix.full .ic{width:96px;height:96px;border-radius:22px;margin:24px auto 18px;display:block;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#ix.full .k,#ix.full h2{text-align:center}#ix.full h2{margin-bottom:28px}#ix.full .sp{flex:1;min-height:16px}#ix.full .sk{width:auto}
+.newh{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 12px;padding:8px 14px;border:1px dashed rgba(255,214,10,.6);border-radius:14px;background:rgba(255,214,10,.06);font-size:16px;color:var(--ink);text-align:left}
+.newh b{font:800 16px "Archivo Narrow",sans-serif}.newh u{color:var(--yel)}.newh i{margin-left:auto;color:var(--yel);font-style:normal;font-size:20px}
 @media (prefers-reduced-motion:reduce){#tw .hole,#tw .tap{transition:none}}
 header h1 small{font-size:.6em;color:var(--mute);font-weight:600}
 .tabs{display:flex;gap:0;border-bottom:1px solid var(--rule);margin-top:10px;overflow-x:auto}
@@ -744,13 +761,13 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='74c1981f22';
+<script>window.GC_BUILD='db7653de86';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=74c1981f22"></script>
+<script src="core.js?v=db7653de86"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1182,7 +1199,7 @@ function settingsView(){
  return `
 
  <fieldset class="gsec"><legend>Your team</legend><section class="set">${MYT?`<div class="myteam">${badge(MYT)}<b>${E((CITY[MYT]||'')+' '+nick(MYT))}</b><button data-setteam>Change</button></div>`:`<button class="btn2" data-setteam>Choose your team</button>`}</section></fieldset>
- <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
+ <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-intro style="margin-bottom:10px"><span><b>What is Gut Check?</b><small>The app in three lines.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
  <fieldset class="gsec"><legend>Look &amp; feel</legend><section class="set"><h3 class="subh">Colors</h3><div class="pals" role="group" aria-label="Color scheme">${PALS.map(([id,n,a,b,c])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></span>${E(n)}</button>`).join('')}</div></section><section class="set"><h3 class="subh">Sound &amp; feel</h3><label class="bk" style="min-height:44px"><input type="checkbox" id="sfxT" ${SFX.on?'checked':''}> Sounds</label><label class="bk" style="min-height:44px"><input type="checkbox" id="vibT" ${SFX.vib?'checked':''}> Vibration on taps (Android)</label></section></fieldset>
  <fieldset class="gsec"><legend>Picks</legend><section class="set"><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Line shopping only checks the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
  <fieldset class="gsec"><legend>Your data</legend><section class="set"><p class="note" style="margin:0">${L.store.synced()?'Your picks are saved to your account and follow you across devices.':'Your picks are saved on this phone only.'}<br>Stats and injuries updated ${E(locT(D.updated))}.${D.lines_updated?` Lines updated ${E(locT(D.lines_updated))}.`:''} ${E(locT(D.inj_note||''))}</p></section><section class="set"><h3 class="subh">Reset</h3>
@@ -1203,7 +1220,7 @@ function bindSettings(){
  document.querySelectorAll('[data-pal]').forEach(b=>{if(b.tagName==='BUTTON')b.onclick=()=>{setPal(b.dataset.pal);render()}});
  const de=$('#defE');if(de)de.onchange=e=>{minE=Math.max(0,+e.target.value||0);try{localStorage.setItem('gc.minE',minE)}catch(_){};toast('Saved')};
  const tm=$('[data-setteam]');if(tm)tm.onclick=()=>{MYT=null;PEEK=null;view='team';render();scrollTo(0,0)};
- const wl=$('[data-welcome]');if(wl)wl.onclick=()=>tour(true);const pt=$('[data-potour]');if(pt)pt.onclick=()=>tourPO(true);
+ const wl=$('[data-welcome]');if(wl)wl.onclick=()=>tour(true);const wi=$('#main [data-intro]');if(wi)wi.onclick=()=>intro(false);const pt=$('[data-potour]');if(pt)pt.onclick=()=>tourPO(true);
  const msg={week:`Erase week ${L.D.current_week} picks? Tap again`,gut:'Erase ALL picks? Tap again',prof:'Delete your saved playbooks? Tap again'};
  document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const k=b.dataset.reset;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=msg[k];return}
   if(k==='week')L.store.resetWeek(L.D.current_week);if(k==='gut')L.store.resetGut();if(k==='prof'){L.store.deleteAllProfiles();prof=null;pickId=null}
@@ -1860,7 +1877,8 @@ function homeView(){
  const top=P?TORD.slice().sort((a,b)=>(P.teams[b].cpo-P.teams[a].cpo)||(P.teams[b].po-P.teams[a].po)).slice(0,3):[];
  const all=`<button class="card2 wide" data-go="team" data-pic="1"><span class="col"><span class="big" style="font-size:clamp(28px,8.5vw,34px)">All 32 teams</span><span class="k">Ranked by playoff odds</span></span><span style="margin-left:auto;display:flex;gap:4px" aria-hidden="true">${top.map(k=>badge(k,1)).join('')}</span></button>`;
  const rcK=sr.w+sr.l?`${L.pct(sr.pct)} · ${E(rk.name)}`:'No graded picks yet';
- return `<nav class="home" aria-label="Main menu">
+ const newb=Object.values(gut.picks).some(v=>v&&v.dec)?'':'<button class="newh" data-intro><span aria-hidden="true" style="font-size:20px">👋</span><span><b>New here?</b> <u>See how it works</u></span><i aria-hidden="true">›</i></button>';
+ return `${newb}<nav class="home" aria-label="Main menu">
  <fieldset class="sbox"><legend>Make this week’s picks</legend>
  <button class="tile pk" data-go="gut"><span class="gfx">${ball}</span>${stkH}<span class="chip">${pkChip}</span><span class="tl">Make Your Picks</span><span class="tn">${pkInfo}</span></button></fieldset>
  <fieldset class="sbox"><legend>Your season record</legend>
@@ -1869,7 +1887,7 @@ function homeView(){
  <button class="tile st" data-go="settings">${svg('settings',26)}<span class="tl">Settings</span><span class="tgo" aria-hidden="true">›</span></button>
  ${SPONSOR?`<div class="spon"><span class="pby">presented by</span><b>${E(SPONSOR.name)}</b></div>`:''}
  </nav>`}
-function bindHome(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;if(view==='gut')gutWk=L.D.current_week;if(view==='team'){PIC=!!b.dataset.pic;NEEDS=false;PEEK=null}render();scrollTo(0,0);
+function bindHome(){const nh=document.querySelector('[data-intro]');if(nh)nh.onclick=()=>intro(false);document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;if(view==='gut')gutWk=L.D.current_week;if(view==='team'){PIC=!!b.dataset.pic;NEEDS=false;PEEK=null}render();scrollTo(0,0);
  if(b.dataset.at==='rg'){const g=document.querySelector('.gtabs');if(g)scrollTo(0,g.getBoundingClientRect().top+scrollY-90)}})}
 function renderTabsNX(){const t=[['home','Home'],['gut','Picks'],['record','Record'],['team','Playoffs'],...(LAB?[['build','Playbook'],['picks','Model'],['board','Standings']]:[]),['settings','Settings']];
  if(!t.some(x=>x[0]===view))view='gut';
@@ -1906,7 +1924,7 @@ function shareMenu(rows){if(rows.length===1)return rows[0].go();
  sh.querySelectorAll('[data-smi]').forEach(b=>b.onclick=()=>{sh.remove();rows[+b.dataset.smi].go()})}
 function shTipOff(){const t=document.getElementById('shtip');if(t)t.remove();const p=document.getElementById('shpill');if(p)p.classList.remove('glow');try{localStorage.setItem('gc.shtip','1')}catch(e){}}
 function nudgeOff(){const n=document.getElementById('shnudge');if(n)n.remove()}
-function nudge(key,title,sub,go){if(FUN.get(key)||document.getElementById('funo')||document.getElementById('shs')||TOUR)return false;FUN.set(key);
+function nudge(key,title,sub,go){if(FUN.get(key)||document.getElementById('funo')||document.getElementById('shs')||document.getElementById('ix')||TOUR)return false;FUN.set(key);
  const n=document.createElement('div');n.id='shnudge';n.className='shnudge';n.setAttribute('role','status');
  n.innerHTML=`<button class="x" aria-label="Close">✕</button><span class="t"><b>${E(title)}</b>${E(sub)}</span><button class="s">${SHI}Share</button>`;
  n.querySelector('.x').onclick=nudgeOff;n.querySelector('.s').onclick=()=>{nudgeOff();go()};document.body.appendChild(n);return true}
@@ -1929,7 +1947,7 @@ function shareUi(){const hr=document.querySelector('header .hr');if(!hr)return;l
  if(!b){b=document.createElement('button');b.id='shpill';b.className='shpill';b.innerHTML=SHI+'Share';hr.appendChild(b)}
  b.setAttribute('aria-label',rows.length>1?'Share: choose what to share':'Share '+rows[0].t.replace(/^My/,'my'));b.onclick=()=>{shTipOff();nudgeOff();shareMenu(shareRows())};
  let tip=false;try{tip=!localStorage.getItem('gc.shtip')}catch(e){}
- if(tip&&!document.getElementById('funo')&&!TOUR){b.classList.add('glow');const r=b.getBoundingClientRect(),d=document.createElement('div');d.id='shtip';d.className='shtip';d.setAttribute('role','status');
+ if(tip&&!document.getElementById('funo')&&!document.getElementById('ix')&&!TOUR){b.classList.add('glow');const r=b.getBoundingClientRect(),d=document.createElement('div');d.id='shtip';d.className='shtip';d.setAttribute('role','status');
   d.innerHTML=`<b>Brag about your picks</b>Tap Share any time to post your picks or your team’s odds.<button>Got it</button>`;
   d.style.top=(r.bottom+scrollY+12)+'px';d.style.right=Math.max(8,innerWidth-r.right)+'px';d.style.setProperty('--ar',Math.max(16,r.width/2-10)+'px');d.querySelector('button').onclick=shTipOff;document.body.appendChild(d);return}
  b.classList.remove('glow');setTimeout(()=>{if(document.getElementById('shpill')===b)nudgeCheck()},900)}
@@ -1938,12 +1956,22 @@ function setTitle(){const h=document.querySelector('header h1');if(!h)return;
  h.innerHTML=view==='team'&&PIC&&L.D.po?'Playoff Picture':view==='gut'?`Your Picks <small>· Week ${gutWk??L.D.current_week}</small>`:(TITLES[view]||TITLES.home);h.classList.toggle('scr',view!=='home')}
 // 1: first-time walkthrough (shown once, after the opening screen). Four spotlight steps on a sample game:
 // nothing is saved while it runs (store.save is paused and the state restored at the end). Settings → "Show me around again" replays it.
+// what Gut Check is, in three lines: full screen on first launch (then the tour), a card from Settings and the Home "New here?" link
+function intro(full){if(TOUR||document.getElementById('ix'))return;
+ const o=document.createElement('div');o.id='ix';if(full)o.className='full';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','ixT');
+ const st=['Set your own spread for each game, before you see Vegas’s.','Then pick a side, or pass.','Track how your gut does and see your team’s playoff odds.'];
+ o.innerHTML=`<div class="card">${full?'<img class="ic" src="icon-192.png" alt="" width="96" height="96">':''}<div class="k">${full?'Welcome to Gut Check':'What is Gut Check?'}</div><h2 id="ixT">Trust your gut.<br><span>Beat Vegas.</span></h2><ol>${st.map((t,i)=>`<li><i>${i+1}</i><p>${t}</p></li>`).join('')}</ol>${full?'<div class="sp"></div>':''}<button class="go" data-ixgo>Show me how</button><button class="sk" data-ixx>${full?'Skip':'Close'}</button><p class="fine">Free. For fun, no real money.</p></div>`;
+ const close=()=>{o.remove();document.removeEventListener('keydown',key)},key=e=>{if(e.key==='Escape')close()};
+ o.querySelector('[data-ixx]').onclick=close;o.querySelector('[data-ixgo]').onclick=()=>{close();tour(true)};
+ if(!full)o.onclick=e=>{if(e.target===o)close()};
+ document.addEventListener('keydown',key);document.body.appendChild(o);o.querySelector('[data-ixgo]').focus({preventScroll:true})}
 var TOUR=null;
 function tour(force){
  if(TOUR)return;
  if(!force){try{if(localStorage.getItem('gc.welcome'))return}catch(e){return}
-  if(view!=='home')return; if(document.getElementById('splash')){clearTimeout(tour.t);tour.t=setTimeout(tour,300);return}}
- try{localStorage.setItem('gc.welcome','1')}catch(e){}
+  if(view!=='home')return; if(document.getElementById('splash')){clearTimeout(tour.t);tour.t=setTimeout(tour,300);return}
+  try{localStorage.setItem('gc.welcome','1')}catch(e){}return intro(true)}   // first launch: the intro screen, then the tour
+ document.getElementById('ix')?.remove();
  const D=L.D,st=L.store,w=D.current_week,gut=st.gut();
  const gs=L.weekGames(w).filter(g=>g.l!=null&&!L.started(g));
  const g=gs.find(g=>MYT&&(g.h===MYT||g.a===MYT)&&!gut.picks[g.id])||gs.find(g=>!gut.picks[g.id])||gs[0]||null;
