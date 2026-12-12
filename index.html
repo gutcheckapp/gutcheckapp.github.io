@@ -23,12 +23,27 @@ localStorage.setItem('gc.movedNote','1')}catch(e){}})();</script>
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 .num,h1,h2{font-family:"Archivo Narrow","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
 header{padding:calc(12px + env(safe-area-inset-top)) 14px 0;max-width:1100px;margin:0 auto}
-header h1{font-size:30px}header h1 span{color:var(--yel)}#welc{position:fixed;inset:0;z-index:60;background:rgba(5,10,7,.8);display:flex;align-items:flex-end;justify-content:center}
-#welc .wsheet{width:100%;max-width:560px;background:var(--bg2);border-top:3px solid var(--yel);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
-#welc h2{margin:0;font-size:28px}#welc .note{margin:4px 0 16px}#welc ol{list-style:none;margin:0;padding:0}#welc li{display:flex;gap:14px;margin:0 0 14px}
-#welc li span{flex:none;width:34px;height:34px;border-radius:50%;background:var(--yel);color:var(--on);font:800 18px "Archivo Narrow",sans-serif;display:flex;align-items:center;justify-content:center}
-#welc li b{font:700 20px "Archivo Narrow",sans-serif}#welc li p{margin:2px 0 0;color:var(--mute);font-size:15px;line-height:1.35}
-#welc .wbtn{display:flex;gap:10px;margin-top:6px}#welc .wbtn button{flex:1;min-height:56px;font:800 20px "Archivo Narrow",sans-serif;margin:0}
+header h1{font-size:30px}header h1 span{color:var(--yel)}
+#tw{position:fixed;inset:0;z-index:60;touch-action:none}
+#tw .hole{position:absolute;border-radius:16px;box-shadow:0 0 0 3px var(--yel),0 0 22px 4px rgba(255,214,10,.55),0 0 0 200vmax rgba(4,9,6,.8);pointer-events:none;transition:left .3s,top .3s,width .3s,height .3s}
+#tw .dim{position:absolute;inset:0;background:rgba(4,9,6,.8)}#tw [hidden]{display:none}
+#tw .bub{position:absolute;left:16px;right:16px;max-width:528px;margin:0 auto;background:var(--bg2);border:2px solid var(--yel);border-radius:14px;padding:16px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#tw .bub:after{content:"";position:absolute;left:var(--ax,50%);width:16px;height:16px;background:var(--bg2);border:2px solid var(--yel);transform:translateX(-50%) rotate(45deg)}
+#tw .bub.up:after{top:-10px;border-right:0;border-bottom:0}#tw .bub.dn:after{bottom:-10px;border-left:0;border-top:0}#tw .bub.na:after{display:none}
+#tw .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tw .k{font:800 14px "Archivo Narrow",sans-serif;letter-spacing:.08em;color:var(--yel);text-transform:uppercase}
+#tw .demo{font-size:12px;color:var(--mute);border:1px dashed rgba(255,255,255,.35);border-radius:8px;padding:4px 8px;white-space:nowrap}
+#tw h3{margin:4px 0 6px;font:800 28px/1.05 "Archivo Narrow",sans-serif;color:var(--ink)}
+#tw p{margin:0;font-size:16px;line-height:1.35;color:var(--mute)}
+#tw .row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px}
+#tw .dots{display:flex;gap:8px;align-items:center}#tw .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}#tw .dots i.on{background:var(--yel);width:24px;border-radius:4px}
+#tw .skip{min-height:44px;padding:0 16px;margin:0;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:none;color:var(--ink);font:700 16px "Archivo Narrow",sans-serif}
+#tw .nx{min-height:48px;padding:0 22px;margin:0;border-radius:14px;border:0;background:var(--yel);color:var(--on,#111);font:800 20px "Archivo Narrow",sans-serif}
+#tw .tap{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 8px rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.5);pointer-events:none;transition:left .1s linear,top .1s linear}
+#tw .end{position:absolute;left:20px;right:20px;max-width:520px;margin:0 auto;top:50%;transform:translateY(-50%);text-align:center;background:var(--bg2);border:2px solid var(--yel);border-radius:14px;padding:26px 20px 18px}
+#tw .end h3{font-size:40px}#tw .end .nx{display:block;width:100%;margin:18px 0 6px;min-height:56px}
+#tw .end .ln{min-height:44px;margin:0;background:none;border:0;color:var(--mute);font-size:16px;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){#tw .hole,#tw .tap{transition:none}}
 header h1 small{font-size:.6em;color:var(--mute);font-weight:600}
 .tabs{display:flex;gap:0;border-bottom:1px solid var(--rule);margin-top:10px;overflow-x:auto}
 .tabs button{flex:none;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);min-height:46px;padding:0 14px;font:700 16px "Archivo Narrow",sans-serif}
@@ -729,13 +744,13 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='ce97d75e81';
+<script>window.GC_BUILD='74c1981f22';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=ce97d75e81"></script>
+<script src="core.js?v=74c1981f22"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1167,6 +1182,7 @@ function settingsView(){
  return `
 
  <fieldset class="gsec"><legend>Your team</legend><section class="set">${MYT?`<div class="myteam">${badge(MYT)}<b>${E((CITY[MYT]||'')+' '+nick(MYT))}</b><button data-setteam>Change</button></div>`:`<button class="btn2" data-setteam>Choose your team</button>`}</section></fieldset>
+ <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
  <fieldset class="gsec"><legend>Look &amp; feel</legend><section class="set"><h3 class="subh">Colors</h3><div class="pals" role="group" aria-label="Color scheme">${PALS.map(([id,n,a,b,c])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></span>${E(n)}</button>`).join('')}</div></section><section class="set"><h3 class="subh">Sound &amp; feel</h3><label class="bk" style="min-height:44px"><input type="checkbox" id="sfxT" ${SFX.on?'checked':''}> Sounds</label><label class="bk" style="min-height:44px"><input type="checkbox" id="vibT" ${SFX.vib?'checked':''}> Vibration on taps (Android)</label></section></fieldset>
  <fieldset class="gsec"><legend>Picks</legend><section class="set"><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Line shopping only checks the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
  <fieldset class="gsec"><legend>Your data</legend><section class="set"><p class="note" style="margin:0">${L.store.synced()?'Your picks are saved to your account and follow you across devices.':'Your picks are saved on this phone only.'}<br>Stats and injuries updated ${E(locT(D.updated))}.${D.lines_updated?` Lines updated ${E(locT(D.lines_updated))}.`:''} ${E(locT(D.inj_note||''))}</p></section><section class="set"><h3 class="subh">Reset</h3>
@@ -1175,7 +1191,7 @@ function settingsView(){
  ${LAB?`<div class="row"><button class="danger" data-reset="prof" ${mine?'':'disabled'}>Delete my ${mine} saved playbook${mine===1?'':'s'}</button></div>`:''}
  <p class="note">Each one asks you to tap again to confirm.</p></section></fieldset>
  <fieldset class="gsec"><legend>More</legend><section class="set"><h3 class="subh">Advanced</h3><label class="bk" style="min-height:44px"><input type="checkbox" id="labT" ${LAB?'checked':''}> Show the formula lab (Playbook, Picks and Standings tabs)</label><p class="note" style="margin:4px 0 0">For building your own weighted formulas. None of them has beaten the spread in testing, so they're tucked away here.</p>
- ${LAB?`<div class="row" style="margin-top:8px"><label for="defE" class="sp">Lab: default minimum edge</label><input id="defE" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="${minE}" style="width:80px"></div>`:''}</section><section class="set"><h3 class="subh">About</h3><button class="btn2" data-welcome style="margin:0 0 10px">How Gut Check works</button><p class="note" style="margin:0">Needs 52.4% against the spread to profit at −110 odds. For entertainment and research, not financial advice. If betting stops being fun, call 1-800-GAMBLER.</p></section></fieldset>`;
+ ${LAB?`<div class="row" style="margin-top:8px"><label for="defE" class="sp">Lab: default minimum edge</label><input id="defE" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="${minE}" style="width:80px"></div>`:''}</section><section class="set"><h3 class="subh">About</h3><p class="note" style="margin:0">Needs 52.4% against the spread to profit at −110 odds. For entertainment and research, not financial advice. If betting stops being fun, call 1-800-GAMBLER.</p></section></fieldset>`;
 }
 function bindSettings(){
  document.querySelectorAll('[data-book]').forEach(c=>c.onchange=()=>{L.store.setBooks([...document.querySelectorAll('[data-book]:checked')].map(x=>x.dataset.book));toast('Saved')});
@@ -1187,7 +1203,7 @@ function bindSettings(){
  document.querySelectorAll('[data-pal]').forEach(b=>{if(b.tagName==='BUTTON')b.onclick=()=>{setPal(b.dataset.pal);render()}});
  const de=$('#defE');if(de)de.onchange=e=>{minE=Math.max(0,+e.target.value||0);try{localStorage.setItem('gc.minE',minE)}catch(_){};toast('Saved')};
  const tm=$('[data-setteam]');if(tm)tm.onclick=()=>{MYT=null;PEEK=null;view='team';render();scrollTo(0,0)};
- const wl=$('[data-welcome]');if(wl)wl.onclick=()=>welcome(true);
+ const wl=$('[data-welcome]');if(wl)wl.onclick=()=>tour(true);const pt=$('[data-potour]');if(pt)pt.onclick=()=>tourPO(true);
  const msg={week:`Erase week ${L.D.current_week} picks? Tap again`,gut:'Erase ALL picks? Tap again',prof:'Delete your saved playbooks? Tap again'};
  document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const k=b.dataset.reset;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=msg[k];return}
   if(k==='week')L.store.resetWeek(L.D.current_week);if(k==='gut')L.store.resetGut();if(k==='prof'){L.store.deleteAllProfiles();prof=null;pickId=null}
@@ -1890,7 +1906,7 @@ function shareMenu(rows){if(rows.length===1)return rows[0].go();
  sh.querySelectorAll('[data-smi]').forEach(b=>b.onclick=()=>{sh.remove();rows[+b.dataset.smi].go()})}
 function shTipOff(){const t=document.getElementById('shtip');if(t)t.remove();const p=document.getElementById('shpill');if(p)p.classList.remove('glow');try{localStorage.setItem('gc.shtip','1')}catch(e){}}
 function nudgeOff(){const n=document.getElementById('shnudge');if(n)n.remove()}
-function nudge(key,title,sub,go){if(FUN.get(key)||document.getElementById('funo')||document.getElementById('shs')||document.getElementById('welc'))return false;FUN.set(key);
+function nudge(key,title,sub,go){if(FUN.get(key)||document.getElementById('funo')||document.getElementById('shs')||TOUR)return false;FUN.set(key);
  const n=document.createElement('div');n.id='shnudge';n.className='shnudge';n.setAttribute('role','status');
  n.innerHTML=`<button class="x" aria-label="Close">✕</button><span class="t"><b>${E(title)}</b>${E(sub)}</span><button class="s">${SHI}Share</button>`;
  n.querySelector('.x').onclick=nudgeOff;n.querySelector('.s').onclick=()=>{nudgeOff();go()};document.body.appendChild(n);return true}
@@ -1913,30 +1929,104 @@ function shareUi(){const hr=document.querySelector('header .hr');if(!hr)return;l
  if(!b){b=document.createElement('button');b.id='shpill';b.className='shpill';b.innerHTML=SHI+'Share';hr.appendChild(b)}
  b.setAttribute('aria-label',rows.length>1?'Share: choose what to share':'Share '+rows[0].t.replace(/^My/,'my'));b.onclick=()=>{shTipOff();nudgeOff();shareMenu(shareRows())};
  let tip=false;try{tip=!localStorage.getItem('gc.shtip')}catch(e){}
- if(tip&&!document.getElementById('funo')&&!document.getElementById('welc')){b.classList.add('glow');const r=b.getBoundingClientRect(),d=document.createElement('div');d.id='shtip';d.className='shtip';d.setAttribute('role','status');
+ if(tip&&!document.getElementById('funo')&&!TOUR){b.classList.add('glow');const r=b.getBoundingClientRect(),d=document.createElement('div');d.id='shtip';d.className='shtip';d.setAttribute('role','status');
   d.innerHTML=`<b>Brag about your picks</b>Tap Share any time to post your picks or your team’s odds.<button>Got it</button>`;
   d.style.top=(r.bottom+scrollY+12)+'px';d.style.right=Math.max(8,innerWidth-r.right)+'px';d.style.setProperty('--ar',Math.max(16,r.width/2-10)+'px');d.querySelector('button').onclick=shTipOff;document.body.appendChild(d);return}
  b.classList.remove('glow');setTimeout(()=>{if(document.getElementById('shpill')===b)nudgeCheck()},900)}
 const TITLES={home:'Gut <span>Check</span>',record:'Your Record',team:'Team Playoff Odds',settings:'Settings',build:'Playbook',picks:'Model',board:'Standings'};
 function setTitle(){const h=document.querySelector('header h1');if(!h)return;
  h.innerHTML=view==='team'&&PIC&&L.D.po?'Playoff Picture':view==='gut'?`Your Picks <small>· Week ${gutWk??L.D.current_week}</small>`:(TITLES[view]||TITLES.home);h.classList.toggle('scr',view!=='home')}
-// 1: three-step welcome, shown once (after the opening screen); Settings → About can show it again
-function welcome(force){
- if(document.getElementById('welc'))return;
+// 1: first-time walkthrough (shown once, after the opening screen). Four spotlight steps on a sample game:
+// nothing is saved while it runs (store.save is paused and the state restored at the end). Settings → "Show me around again" replays it.
+var TOUR=null;
+function tour(force){
+ if(TOUR)return;
  if(!force){try{if(localStorage.getItem('gc.welcome'))return}catch(e){return}
-  if(view!=='home')return; if(document.getElementById('splash')){clearTimeout(welcome.t);welcome.t=setTimeout(welcome,300);return}
-  try{localStorage.setItem('gc.welcome','1')}catch(e){}}
- const st=[['Make your line','Before you see Vegas, slide toward the team you think wins, and by how much.'],['See Vegas','We show the real line and how far off you were.'],['Make your pick','Take a side. Your record and rank grow as games finish.']];
- const o=document.createElement('div');o.id='welc';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','welcT');
- o.innerHTML=`<div class="wsheet"><h2 id="welcT">How Gut Check works</h2><p class="note">Three steps, about 10 seconds a game.</p><ol>${st.map(([t,d],i)=>`<li><span>${i+1}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ol>
-  <div class="wbtn"><button class="commit" data-wgo>${MYT?'Make my picks':'Pick your team'}</button><button data-wx>${MYT?'Got it':'Skip'}</button></div></div>`;
- const close=()=>o.remove();o.onclick=e=>{if(e.target===o)close()};
- o.querySelector('[data-wx]').onclick=close;
- o.querySelector('[data-wgo]').onclick=()=>{close();view=MYT?'gut':'team';if(view==='gut')gutWk=L.D.current_week;render();scrollTo(0,0)};
- document.body.appendChild(o);o.querySelector('[data-wgo]').focus()}
+  if(view!=='home')return; if(document.getElementById('splash')){clearTimeout(tour.t);tour.t=setTimeout(tour,300);return}}
+ try{localStorage.setItem('gc.welcome','1')}catch(e){}
+ const D=L.D,st=L.store,w=D.current_week,gut=st.gut();
+ const gs=L.weekGames(w).filter(g=>g.l!=null&&!L.started(g));
+ const g=gs.find(g=>MYT&&(g.h===MYT||g.a===MYT)&&!gut.picks[g.id])||gs.find(g=>!gut.picks[g.id])||gs[0]||null;
+ funClose();nudgeOff();const tp=document.getElementById('shtip');if(tp)tp.remove();
+ TOUR={g,snap:JSON.stringify(st.state),save:st.save,back:{view,gutWk,VIEW,ONE,PRAC,PIC,y:scrollY},i:0,tm:[]};
+ st.save=function(){};                      // sample only: nothing written to this phone or the account
+ if(g){const p={...st.state.gut.picks};delete p[g.id];st.state.gut={...st.state.gut,picks:p}}
+ tourOverlay();tourStep(g?0:2)}
+function tourOverlay(){const o=document.createElement('div');o.id='tw';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','twT');
+ o.innerHTML='<div class="hole" hidden></div><div class="dim"></div><div class="tap" hidden></div><div class="bub" aria-live="polite"></div>';
+ o.addEventListener('wheel',e=>e.preventDefault(),{passive:false});o.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+ document.body.appendChild(o);TOUR.o=o;
+ document.addEventListener('keydown',tourKey);addEventListener('resize',tourPlace)}
+// Playoffs tour: plays the first time a team's playoff screen opens; Settings → Show me around replays it. Read-only, nothing to undo.
+function tourPO(force){const P=L.D&&L.D.po;if(TOUR||!P)return;
+ if(force){try{localStorage.removeItem('gc.potour')}catch(e){}view='team';PIC=false;NEEDS=false;PEEK=null;render();scrollTo(0,0);if(!MYT)return}   // no team yet: plays once they pick one
+ if(view!=='team'||PIC||NEEDS||!CUR||!P.teams[CUR]||document.getElementById('funo')||document.getElementById('shs'))return;
+ try{if(localStorage.getItem('gc.potour'))return;localStorage.setItem('gc.potour','1')}catch(e){return}
+ nudgeOff();const tp=document.getElementById('shtip');if(tp)tp.remove();
+ const nm=nick(CUR),all=[
+  ['.gtabs','Their playoff odds',`The ${nm}’ chances to make the playoffs, win the division and get the #1 seed. Tap one to switch. They update after every game.`],
+  ['.ckl .ck','Who to root for',`The games this week that help the ${nm} most. The green number is how much each result raises their odds.`],
+  ['.spanel','Road to the playoffs',`What the ${nm} need from here, and every game that helps.`],
+  ['#shpill','Share it','Send the rooting guide or the road to the playoffs to other fans.']].filter(x=>document.querySelector(x[0]));
+ if(!all.length)return;
+ TOUR={po:all,N:all.length,i:0,tm:[],back:{y:scrollY}};tourOverlay();tourPOStep(0)}
+function tourPOStep(i){const T=TOUR;if(!T)return;T.i=i;const x=T.po[i];if(!x)return tourEnd();
+ tourShow(x[0],i,x[1],x[2],i===T.N-1?'Got it':'Next',0,x[0]==='#shpill'?6:8);
+ T.o.querySelector('[data-twn]').onclick=()=>tourPOStep(i+1)}
+function tourKey(e){if(e.key==='Escape')tourEnd()}
+const tourWait=(f,ms)=>TOUR&&TOUR.tm.push(setTimeout(()=>{if(TOUR)f()},ms));
+function tourClear(){if(!TOUR)return;TOUR.tm.forEach(clearTimeout);TOUR.tm=[];const t=TOUR.o.querySelector('.tap');t.hidden=true}
+// put the yellow spotlight on sel and the text box above or below it
+function tourShow(sel,k,title,text,btn,demo,pad=8){const T=TOUR,o=T.o,el=sel&&document.querySelector(sel),h=o.querySelector('.hole'),b=o.querySelector('.bub'),N=T.N||4;
+ T.sel=sel;T.pad=pad;
+ if(el){const r=el.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-90){el.scrollIntoView({block:'center'})}}
+ b.innerHTML=`<div class="hd"><span class="k">Step ${k+1} of ${N}</span>${demo?'<span class="demo">Sample game · nothing saved</span>':''}</div><h3 id="twT">${title}</h3><p>${text}</p><div class="row"><button class="skip" data-twx>Skip</button><div class="dots" aria-hidden="true">${Array.from({length:N},(_,i)=>`<i class="${i===k?'on':''}"></i>`).join('')}</div><button class="nx" data-twn>${btn||'Next'}</button></div>`;
+ b.querySelector('[data-twx]').onclick=()=>tourEnd();b.querySelector('[data-twn]').onclick=()=>tourStep(T.i+1);
+ tourPlace();b.querySelector('[data-twn]').focus({preventScroll:true})}
+function tourPlace(){const T=TOUR;if(!T)return;const o=T.o,h=o.querySelector('.hole'),d=o.querySelector('.dim'),b=o.querySelector('.bub'),el=T.sel&&document.querySelector(T.sel),p=T.pad,H=innerHeight;
+ b.classList.remove('up','dn','na');
+ if(!el){h.hidden=true;d.hidden=false;b.classList.add('na');b.style.top=Math.max(16,(H-b.offsetHeight)/2)+'px';return}
+ const r=el.getBoundingClientRect();h.hidden=false;d.hidden=true;
+ Object.assign(h.style,{left:r.left-p+'px',top:r.top-p+'px',width:r.width+2*p+'px',height:r.height+2*p+'px'});
+ const bh=b.offsetHeight,below=r.bottom+p+16,above=r.top-p-16-bh,bar=document.getElementById('tabs').getBoundingClientRect().top;
+ if(below+bh<=Math.min(H,bar>r.bottom?bar:H)-8||above<8){b.style.top=Math.min(below,H-bh-8)+'px';b.classList.add('up')}else{b.style.top=above+'px';b.classList.add('dn')}
+ const bl=b.getBoundingClientRect().left;b.style.setProperty('--ax',Math.max(24,Math.min(b.offsetWidth-24,r.left+r.width/2-bl))+'px')}
+function tourTap(sel,fx,fy){const el=document.querySelector(sel),t=TOUR.o.querySelector('.tap');if(!el){t.hidden=true;return}const r=el.getBoundingClientRect();t.hidden=false;t.style.left=(r.left+r.width*fx)+'px';t.style.top=(r.top+r.height*fy)+'px'}
+function tourGo(v,sub){view=v;PRAC=false;PIC=false;if(v==='gut'){gutWk=L.D.current_week;VIEW=sub||'list';if(sub==='one')ONE=TOUR.g.id}render();scrollTo(0,0);funClose();nudgeOff()}
+function tourStep(i){const T=TOUR;if(!T)return;tourClear();T.i=i;const g=T.g,st=L.store,id=g&&g.id;
+ if(i===0){tourGo('gut','one');
+  const sg=g.l>0?1:-1,a=Math.abs(g.l),to=sg*(a>=4.5?a-3:a+3);T.to=to;
+  const play=()=>{st.setGut(id,0,'live');render();tourPlace();tourTap('.p2t',.5,.5);
+   const n=Math.round(Math.abs(to)/.5);for(let k=1;k<=n;k++)tourWait(()=>{st.setGut(id,sg*Math.min(Math.abs(to),k*.5),'live');render();tourPlace();tourTap('.p2t',.5+sg*.32*k/n,.5)},600+k*110);
+   tourWait(()=>{TOUR.o.querySelector('.tap').hidden=true},600+n*110+700);tourWait(play,600+n*110+2600)};
+  tourShow('.p2t',0,'Set your own line','Slide toward the team you think wins, and by how much. You do this before you see Vegas.','Next',1);play();return}
+ if(i===1){st.setGut(id,T.to??(g.l>0?3.5:-3.5),'live');render();
+  tourShow('.lk',1,'Lock it','Once it’s locked, you see the real Vegas line and how far off you were.','Lock it',1);
+  TOUR.o.querySelector('[data-twn]').onclick=()=>{tourClear();tourTap('.lk',.5,.5);
+   tourWait(()=>{TOUR.o.querySelector('.tap').hidden=true;st.revealGame(id);JUSTREV=id;SFX.play('reveal');render();tourShow('.p2v',1,'See Vegas','Here’s the real line and how far off you were.','Next',1);TOUR.o.querySelector('[data-twn]').hidden=true},450);
+   tourWait(()=>{tourShow('.sides',1,'Then pick a side','Take a team against the Vegas line, or tap No pick. You can change it until kickoff.','Next',1);TOUR.o.querySelector('[data-twn]').onclick=()=>tourStep(2)},2600)};return}
+ if(i===2){tourGo('record');tourShow('#tabs [data-v=record]',2,'See how your gut does','Every pick counts toward your record against the spread. Win enough and your rank climbs from Rookie to Sharp.','Next',0,4);return}
+ if(i===3){if(g){const v=st.gut().picks[id];if(v&&!v.rev)st.revealGame(id);const nv=st.gut().picks[id];if(nv&&!nv.dec){const d=nv.m-(nv.rl??g.l);st.setDecision(id,d?'bet':'home',1)}}
+  tourGo('gut','list');try{localStorage.setItem('gc.shtip','1')}catch(e){}
+  tourShow(document.getElementById('shpill')?'#shpill':null,3,'Brag about it','Tap Share any time to post your picks or your results.','Next',0,6);
+  if(document.getElementById('shpill'))tourWait(()=>tourTap('#shpill',.5,.5),900);return}
+ tourEnd(true)}
+// done or skipped: put the real picks back, then the finish card (or straight back where they were)
+function tourEnd(done){const T=TOUR;if(!T)return;tourClear();const st=L.store;
+ if(T.po){document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPlace);TOUR=null;T.o.remove();return}
+ st.state=JSON.parse(T.snap);st.save=T.save;JUSTREV=null;
+ document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPlace);
+ const bk=T.back;TOUR=null;
+ if(!done){T.o.remove();view=bk.view;gutWk=bk.gutWk;VIEW=bk.VIEW;ONE=bk.ONE;PRAC=bk.PRAC;PIC=bk.PIC;render();scrollTo(0,bk.y);return}
+ view='home';render();scrollTo(0,0);const o=T.o,g=T.g;
+ o.innerHTML=`<div class="dim"></div><div class="end"><div class="k">You’re all set</div><h3 id="twT">Make your first pick</h3><p>About 10 seconds a game. Picks lock at kickoff.</p><button class="nx" data-twgo>Make your first pick</button>${MYT?'':'<button class="ln" data-twteam>Pick your favorite team first</button>'}</div>`;
+ const close=()=>o.remove();
+ o.querySelector('[data-twgo]').onclick=()=>{close();view='gut';PRAC=false;gutWk=L.D.current_week;const gs=L.weekGames(gutWk).filter(x=>x.l!=null&&!L.started(x)),gut=L.store.gut(),n=gs.find(x=>!gut.picks[x.id]);if(n){ONE=n.id;VIEW='one'}else VIEW='list';render();scrollTo(0,0)};
+ const tb=o.querySelector('[data-twteam]');if(tb)tb.onclick=()=>{close();view='team';PIC=false;render();scrollTo(0,0)};
+ o.querySelector('.dim').onclick=close;o.querySelector('[data-twgo]').focus({preventScroll:true})}
 function render(){
  if(view!=='gut')PRAC=false;
- renderTabs();setTitle();if(view==='home'&&L.store._ready)setTimeout(()=>welcome(),400);document.documentElement.toggleAttribute('data-home',view==='home');
+ renderTabs();setTitle();if(view==='home'&&L.store._ready&&!TOUR)setTimeout(()=>tour(),400);if(view==='team'&&!TOUR)setTimeout(()=>tourPO(),500);document.documentElement.toggleAttribute('data-home',view==='home');
  const m=$('#main');
  if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){m.innerHTML=panelize(recordView());bindRecord()}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else{m.innerHTML=board();bindBoard()}
  if(!RESCHK&&L.store._ready)setTimeout(resultsCheck,700);
