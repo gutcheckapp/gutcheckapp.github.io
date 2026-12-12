@@ -761,13 +761,13 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='db7653de86';
+<script>window.GC_BUILD='038dc84e58';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=db7653de86"></script>
+<script src="core.js?v=038dc84e58"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1965,6 +1965,12 @@ function intro(full){if(TOUR||document.getElementById('ix'))return;
  o.querySelector('[data-ixx]').onclick=close;o.querySelector('[data-ixgo]').onclick=()=>{close();tour(true)};
  if(!full)o.onclick=e=>{if(e.target===o)close()};
  document.addEventListener('keydown',key);document.body.appendChild(o);o.querySelector('[data-ixgo]').focus({preventScroll:true})}
+// the tour's sample game is made up: a matchup that isn't on this week's schedule and a fake line, so no real Vegas line gets spoiled
+function tourGame(){const D=L.D,w=D.current_week,wk=L.weekGames(w),h=MYT||'DET',opp=new Set(wk.filter(x=>x.h===h||x.a===h).map(x=>x.h===h?x.a:x.h));
+ const a=['NYJ','LV','ARI','CAR','TEN','CLE','NO','NE'].find(t=>t!==h&&!opp.has(t))||'NYJ',n=new Date(),d=new Date(n.getTime()+((7-n.getDay())%7||7)*864e5);
+ const g={id:'tour_sample',s:D.season,w,d:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,t:'13:00',h,a,n:0,l:6.5,m:null,hs:null,as_:null,z:(wk[0]&&wk[0].z||[]).map(()=>0),ih:0,ia:0,ihl:[],ial:[],sample:1};
+ g.i=D.games.length;D.games.push(g);D.byId[g.id]=g;return g}
+function tourGameOff(){const D=L.D;if(!D.byId.tour_sample)return;D.games=D.games.filter(x=>x.id!=='tour_sample');delete D.byId.tour_sample}
 var TOUR=null;
 function tour(force){
  if(TOUR)return;
@@ -1973,12 +1979,10 @@ function tour(force){
   try{localStorage.setItem('gc.welcome','1')}catch(e){}return intro(true)}   // first launch: the intro screen, then the tour
  document.getElementById('ix')?.remove();
  const D=L.D,st=L.store,w=D.current_week,gut=st.gut();
- const gs=L.weekGames(w).filter(g=>g.l!=null&&!L.started(g));
- const g=gs.find(g=>MYT&&(g.h===MYT||g.a===MYT)&&!gut.picks[g.id])||gs.find(g=>!gut.picks[g.id])||gs[0]||null;
+ const g=tourGame();
  funClose();nudgeOff();const tp=document.getElementById('shtip');if(tp)tp.remove();
  TOUR={g,snap:JSON.stringify(st.state),save:st.save,back:{view,gutWk,VIEW,ONE,PRAC,PIC,y:scrollY},i:0,tm:[]};
  st.save=function(){};                      // sample only: nothing written to this phone or the account
- if(g){const p={...st.state.gut.picks};delete p[g.id];st.state.gut={...st.state.gut,picks:p}}
  tourOverlay();tourStep(g?0:2)}
 function tourOverlay(){const o=document.createElement('div');o.id='tw';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','twT');
  o.innerHTML='<div class="hole" hidden></div><div class="dim"></div><div class="tap" hidden></div><div class="bub" aria-live="polite"></div>';
@@ -2042,7 +2046,7 @@ function tourStep(i){const T=TOUR;if(!T)return;tourClear();T.i=i;const g=T.g,st=
 // done or skipped: put the real picks back, then the finish card (or straight back where they were)
 function tourEnd(done){const T=TOUR;if(!T)return;tourClear();const st=L.store;
  if(T.po){document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPlace);TOUR=null;T.o.remove();return}
- st.state=JSON.parse(T.snap);st.save=T.save;JUSTREV=null;
+ st.state=JSON.parse(T.snap);st.save=T.save;JUSTREV=null;tourGameOff();
  document.removeEventListener('keydown',tourKey);removeEventListener('resize',tourPlace);
  const bk=T.back;TOUR=null;
  if(!done){T.o.remove();view=bk.view;gutWk=bk.gutWk;VIEW=bk.VIEW;ONE=bk.ONE;PRAC=bk.PRAC;PIC=bk.PIC;render();scrollTo(0,bk.y);return}
