@@ -762,14 +762,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='aabb76c991';
+<script>window.GC_BUILD='13ddaea641';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=aabb76c991"></script>
-<script src="sb-config.js?v=aabb76c991"></script>
+<script src="core.js?v=13ddaea641"></script>
+<script src="sb-config.js?v=13ddaea641"></script>
+<script src="stats.js?v=13ddaea641"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1204,7 +1205,7 @@ function settingsView(){
  <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-intro style="margin-bottom:10px"><span><b>What is Gut Check?</b><small>The app in three lines.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
  <fieldset class="gsec"><legend>Look &amp; feel</legend><section class="set"><h3 class="subh">Colors</h3><div class="pals" role="group" aria-label="Color scheme">${PALS.map(([id,n,a,b,c])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></span>${E(n)}</button>`).join('')}</div></section><section class="set"><h3 class="subh">Sound &amp; feel</h3><label class="bk" style="min-height:44px"><input type="checkbox" id="sfxT" ${SFX.on?'checked':''}> Sounds</label><label class="bk" style="min-height:44px"><input type="checkbox" id="vibT" ${SFX.vib?'checked':''}> Vibration on taps (Android)</label></section></fieldset>
  <fieldset class="gsec"><legend>Picks</legend><section class="set"><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Line shopping only checks the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
- <fieldset class="gsec"><legend>Your data</legend><section class="set"><p class="note" style="margin:0">${L.store.synced()?'Your picks are saved to your account and follow you across devices.':'Your picks are saved on this phone only.'}<br>Stats and injuries updated ${E(locT(D.updated))}.${D.lines_updated?` Lines updated ${E(locT(D.lines_updated))}.`:''} ${E(locT(D.inj_note||''))}</p></section><section class="set"><h3 class="subh">Reset</h3>
+ <fieldset class="gsec"><legend>Your data</legend><section class="set">${window.GCS&&GCS.code()?`<label class="bk" style="min-height:44px"><input type="checkbox" id="cntT" ${localStorage.getItem('gc.nocount')==='1'?'':'checked'}> Count my visits</label><p class="note" style="margin:4px 0 12px">Anonymous counts of visits and which screens get used, so we know what to improve. No cookies, nothing about you or your picks.</p>`:''}<p class="note" style="margin:0">${L.store.synced()?'Your picks are saved to your account and follow you across devices.':'Your picks are saved on this phone only.'}<br>Stats and injuries updated ${E(locT(D.updated))}.${D.lines_updated?` Lines updated ${E(locT(D.lines_updated))}.`:''} ${E(locT(D.inj_note||''))}</p></section><section class="set"><h3 class="subh">Reset</h3>
  <div class="row"><button class="danger" data-reset="week">Start week ${wk} picks over</button></div>
  <div class="row"><button class="danger" data-reset="gut">Erase all picks</button></div>
  ${LAB?`<div class="row"><button class="danger" data-reset="prof" ${mine?'':'disabled'}>Delete my ${mine} saved playbook${mine===1?'':'s'}</button></div>`:''}
@@ -1213,6 +1214,7 @@ function settingsView(){
  ${LAB?`<div class="row" style="margin-top:8px"><label for="defE" class="sp">Lab: default minimum edge</label><input id="defE" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="${minE}" style="width:80px"></div>`:''}</section><section class="set"><h3 class="subh">About</h3><p class="note" style="margin:0">Needs 52.4% against the spread to profit at −110 odds. For entertainment and research, not financial advice. If betting stops being fun, call 1-800-GAMBLER.</p></section></fieldset>`;
 }
 function bindSettings(){
+ const cn=$('#cntT');if(cn)cn.onchange=()=>{GCS.setOn(cn.checked);toast(cn.checked?'Counting on':'Your visits won’t be counted')};
  document.querySelectorAll('[data-book]').forEach(c=>c.onchange=()=>{L.store.setBooks([...document.querySelectorAll('[data-book]:checked')].map(x=>x.dataset.book));toast('Saved')});
  const sx=$('#sfxT');if(sx)sx.onchange=()=>{SFX.set(sx.checked,null);if(sx.checked)SFX.play('win')};const vb=$('#vibT');if(vb)vb.onchange=()=>SFX.set(null,vb.checked);
  const tp=$('[data-tryp]');if(tp)tp.onclick=()=>{PRAC=true;gutWk=L.D.current_week-1;ONE=null;VIEW='list';view='gut';render();scrollTo(0,0)};
@@ -1685,7 +1687,7 @@ async function drawNeeds(size){const P=L.D.po,D=needsData(),W=1080,story=size===
  shareFooter(x,{W,FY,footH,fmid,story,icon,F,txt,rr,logo:spl,tag:'Every line guaranteed by NFL tiebreakers'});
  return cv}
 let NSZ='post';
-async function shareNeeds(){let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
+async function shareNeeds(){try{GCS.ev('share-what-they-need')}catch(e){}let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
  const P=L.D.po,paint=async()=>{sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share what they need"><div class="shh"><b>Share what they need</b><button data-shx aria-label="Close">✕</button></div>
   <div class="shimg"><p class="note">Generating…</p></div>
   <div class="segc" role="group" aria-label="Size" style="margin-top:8px"><button data-ssz="post" aria-pressed="${NSZ==='post'}">Post size</button><button data-ssz="story" aria-pressed="${NSZ==='story'}">Story size</button></div>
@@ -1703,7 +1705,7 @@ async function shareNeeds(){let sh=document.getElementById('shs');if(!sh){sh=doc
 window.GC_drawNeeds=drawNeeds;
 let SHST='week',SHSZ='post',SHTB=false;try{SHTB=localStorage.getItem('gc.shtb')==='1'}catch(e){}
 function shareText(T){const P=L.D.po,g=goalsFor(P,T).cur;return `${SHST==='every'?'Every way the '+nick(T)+' season can go:':SHST==='road'&&g?nick(T)+' '+ROADT[g].toLowerCase():nick(T)+' week '+P.week+' rooting guide'} ${TAGS[T]||''} Get your team's: ${SHARE.play||SHARE.full}`.replace(/\s+/g,' ')}
-async function shareGuide(T,kind){if(kind)SHST=kind;
+async function shareGuide(T,kind){try{GCS.ev('share-rooting-guide')}catch(e){}if(kind)SHST=kind;
  let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
  const paint=async()=>{sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share rooting guide"><div class="shh"><b>Share ${E(nick(T))}</b><button data-shx aria-label="Close">✕</button></div>
   <div class="shimg"><p class="note">Generating…</p></div>
@@ -1796,7 +1798,7 @@ function picksText(w,ids){const all=pickItems(w),it=ids.map(id=>all.find(i=>i.g.
  const wr={w:0,l:0,p:0};it.forEach(i=>{if(i.res==='W')wr.w++;else if(i.res==='L')wr.l++;else if(i.res==='P')wr.p++});
  const head=done?`Went ${L.rec(wr)} with my week ${w} ${it.length===1?'top pick':'top '+it.length}.`:`My week ${w} ${it.length===1?'top pick':'top '+it.length}: ${it.map(i=>i.line).join(', ')}.`;
  return `${head} Set your own line before you see Vegas: ${SHARE.play||SHARE.full}`.replace(/\s+/g,' ').trim()}
-async function sharePicks(w){
+async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
  const items=pickItems(w);if(!items.length)return toast('Lock a pick first');FUN.set(sharedKey(w));nudgeOff();
  let sel=L.store.getTop(w).filter(id=>items.some(i=>i.g.id===id)),step='rank',size='post';
  let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
@@ -2066,7 +2068,10 @@ function render(){
  if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){m.innerHTML=panelize(recordView());bindRecord()}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else if(view==='groups'&&window.GR){m.innerHTML=GR.view();GR.bind()}else{m.innerHTML=board();bindBoard()}
  if(!RESCHK&&L.store._ready)setTimeout(resultsCheck,700);
  if(L.store._ready)shareUi();
+ if(L.store._ready&&window.GCS&&!TOUR)GCS.screen(statPath(),document.querySelector('header h1')?.textContent||'');
 }
+// anonymous screen names for GoatCounter (stats.js); nothing about the person or their picks
+function statPath(){if(view==='gut')return PRAC?'/practice':VIEW==='one'?'/picks/game':'/picks';if(view==='team')return PIC?'/playoff-picture':NEEDS?'/playoffs/what-they-need':'/playoffs';return '/'+view}
 const PALS=[['stadium','Stadium','#15171c','#2c323d','#ffd60a'],['contrast','High contrast','#000000','#ffffff','#ffe600']]; // trimmed to two (2026-12-09); any other saved choice falls back to Stadium
 const setPal=v=>{if(!PALS.some(p=>p[0]===v))v='stadium';document.documentElement.dataset.pal=v;const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();try{localStorage.setItem('gc.pal',v)}catch(e){}};
 try{setPal(localStorage.getItem('gc.pal')||'stadium')}catch(e){setPal('stadium')}
@@ -2079,4 +2084,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=aabb76c991"></script></body></html>
+<script src="groups.js?v=13ddaea641"></script></body></html>
