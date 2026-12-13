@@ -656,6 +656,20 @@ fieldset.gsec.gi>.sec{margin:6px 0}
 .tile .stk span{font:800 clamp(11px,3.3vw,13px) Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:2px solid #ffd60a;color:#fff;background:rgba(0,0,0,.35);text-shadow:none;white-space:nowrap}
 .tile .stk b{color:#ffd60a;font-weight:800}
 /* game moments: slate complete + results night */
+.offh{margin:0;font:800 12px Archivo,sans-serif;letter-spacing:.16em;color:var(--yel)}
+.offn{margin:0;font:700 64px/1 "Archivo Narrow",sans-serif;color:#fff}.offn small{font-size:.45em}.offn.sm{font-size:44px}
+.offs{margin:2px 0 0;font:600 15px Archivo,sans-serif}
+.offr{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:14px}
+.offm{margin:0;text-align:right;color:var(--mute);font:600 15px/1.35 Archivo,sans-serif}
+.offa{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.offt{text-align:center;padding:14px 10px 12px;border-radius:16px;border:2px solid #0f5222;background:repeating-linear-gradient(90deg,#1c6b33 0 24%,#18602d 24% 25%,#1c6b33 25% 49%)}
+.offt .offn{text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.offc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.offc span{background:var(--bg2);border-radius:12px;padding:8px 10px;color:var(--mute);font:600 13px/1.2 Archivo,sans-serif;text-align:center}
+.offc b{display:block;color:var(--yel);font:700 28px/1.1 "Archivo Narrow",sans-serif}
+.offx{margin:0;color:var(--mute);font-size:14px;line-height:1.4}.offx b{color:var(--ink)}
+.offf{text-align:center;display:flex;flex-direction:column;gap:6px}.offf .offs{margin:0 0 4px;color:var(--mute)}
+.srow3 .rt small.off{display:block;color:var(--mute);font:600 12px Archivo,sans-serif}
 .funo{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 .funp{width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:2px solid #0f5222;border-radius:22px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:10px;animation:funin .25s ease-out}
 @keyframes funin{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
@@ -762,15 +776,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='37f5b3ef35';
+<script>window.GC_BUILD='bd7f200d03';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=37f5b3ef35"></script>
-<script src="sb-config.js?v=37f5b3ef35"></script>
-<script src="stats.js?v=37f5b3ef35"></script>
+<script src="core.js?v=bd7f200d03"></script>
+<script src="sb-config.js?v=bd7f200d03"></script>
+<script src="stats.js?v=bd7f200d03"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -890,6 +904,15 @@ function lockSound(ids){
 // ---------- game moments: slate complete, streaks, results night (all personal) ----------
 const FUN={get(k){try{return localStorage.getItem('gc.fun.'+k)}catch(e){return null}},set(k){try{localStorage.setItem('gc.fun.'+k,'1')}catch(e){}}};
 const picked=(gut,g)=>{const v=gut.picks[g.id];return !!(v&&v.dec&&L.isRev(gut,g,v))};
+// total off from Vegas: sum of |your blind line - Vegas line| over the week's locked blind lines (straight picks have no blind line). Personal only.
+const offN=x=>String(Math.round(x*10)/10);
+const offLn=(g,m)=>m===0?'Even':`${nick(m>0?g.h:g.a)} −${Math.abs(m)}`;
+function offWeek(w){const gut=L.store.gut(),gs=L.weekGames(w).filter(g=>g.l!=null),r={n:0,tot:0,dead:0,sharp:0,bold:0,close:null,far:null,all:false,games:gs.length};
+ gs.forEach(g=>{const v=gut.picks[g.id];if(!v||v.qp||v.m==null||!L.isRev(gut,g,v))return;const l=v.rl??g.l,gap=Math.round(Math.abs(v.m-l)*10)/10,it={g,v,l,gap};
+  r.n++;r.tot+=gap;gap===0?r.dead++:gap>2?r.bold++:r.sharp++;if(!r.close||gap<r.close.gap)r.close=it;if(!r.far||gap>r.far.gap)r.far=it});
+ r.tot=Math.round(r.tot*10)/10;r.per=r.n?Math.round(r.tot/r.n*10)/10:0;
+ r.all=r.n>0&&gs.every(g=>{const v=gut.picks[g.id];return (v&&L.isRev(gut,g,v))||L.started(g)});return r}
+const offGap=(g,v)=>v&&!v.qp&&v.m!=null?Math.round(Math.abs(v.m-(v.rl??g.l))*10)/10:null;
 function funClose(){const o=document.getElementById('funo');if(o)o.remove()}
 function funOpen(html){funClose();const o=document.createElement('div');o.id='funo';o.className='funo';o.innerHTML=`<div class="funp" role="dialog" aria-modal="true">${html}</div>`;
  o.onclick=e=>{if(e.target===o||e.target.closest('[data-fx]'))funClose()};document.body.appendChild(o);return o}
@@ -900,8 +923,19 @@ function slateCheck(w){const gut=L.store.gut(),gs=L.weekGames(w).filter(g=>g.l!=
  setTimeout(()=>{SFX.play('kick');const o=funOpen(`<div class="fgf" aria-hidden="true"><i class="up l"></i><i class="up r"></i><i class="xb"></i><i class="post"></i><span class="kb"><i></i></span><span class="good">IT'S GOOD!</span>
   ${cols.map((c,i)=>`<i class="cf" style="left:${8+i*13}%;background:${c};animation-delay:${1.1+i*.07}s"></i>`).join('')}</div>
   <p class="big">Week ${w} slate <em>done</em></p><p class="sub">${n} of ${gs.length} picked</p>
+  ${offBlock(w)}
   ${pickItems(w).length?'<button class="sharebtn shr" data-fsh><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my top picks</button>':''}<button class="fdone" data-fx>Done</button>`);
   const b=o.querySelector('[data-fsh]');if(b)b.onclick=()=>{funClose();sharePicks(w)}},450)}
+function offBlock(w){const r=offWeek(w);if(!r.n)return '';const pv=w>1?offWeek(w-1):null,d=pv&&pv.n?Math.round((r.per-pv.per)*10)/10:null;
+ return `<div class="offf"><p class="offh">TOTAL OFF FROM VEGAS</p><p class="offn">${offN(r.tot)}<small> pts</small></p><p class="offs">on ${r.n} line${r.n===1?'':'s'}</p>
+  <div class="offc"><span><b>${r.dead}</b>Dead on</span><span><b>${offN(r.per)}</b>Per game</span>${d==null?`<span><b>${r.bold}</b>Bold read</span>`:`<span><b>${d>0?'+':d<0?'−':''}${offN(Math.abs(d))}</b>Per game vs last week</span>`}</div></div>`}
+// week list: running total while you set lines (B), the full card once every line is set (A)
+function offCard(r,w){if(!r.n)return '';
+ if(!r.all)return `<div class="offr"><div><p class="offh">OFF FROM VEGAS SO FAR</p><p class="offn sm">${offN(r.tot)}<small> pts</small></p></div><p class="offm">${offN(r.per)} per game${r.dead?`<br>${r.dead} dead on`:''}</p></div>`;
+ const pv=w>1?offWeek(w-1):null,c=r.close,f=r.far;
+ return `<div class="offa"><div class="offt"><p class="offh">TOTAL OFF FROM VEGAS</p><p class="offn">${offN(r.tot)}<small> pts</small></p><p class="offs">${offN(r.per)} per game${pv&&pv.n?` · last week ${offN(pv.tot)} pts`:''}</p></div>
+  <div class="offc"><span><b>${r.dead}</b>Dead on</span><span><b>${r.sharp}</b>Sharp eye</span><span><b>${r.bold}</b>Bold read</span></div>
+  ${r.n>1&&f.gap>c.gap?`<p class="offx">Closest: <b>${E(offLn(c.g,c.v.m))}</b> (${c.gap===0?'dead on':'off by '+offN(c.gap)}). Farthest: <b>${E(offLn(f.g,f.v.m))}</b> (Vegas ${E(offLn(f.g,f.l))}, off by ${offN(f.gap)}).</p>`:''}</div>`}
 // streaks for the Home tile: weeks in a row with live picks, and covers in a row
 function streaks(){const D=L.D,gut=L.store.gut(),has=x=>L.weekGames(x).some(g=>{const v=gut.picks[g.id];return v&&v.mode==='live'&&picked(gut,g)});
  let wk=0;for(let x=has(D.current_week)?D.current_week:D.current_week-1;x>=1&&has(x);x--)wk++;
@@ -1032,11 +1066,13 @@ function gut(){
   else if(!v||!v.dec||!L.isRev(gut,g,v)){o='<i class="o x" aria-hidden="true"></i>';rt='<span class="rt m">missed</span>'}
   else if(v.dec==='pass'){o='<i class="o d" aria-hidden="true">✓</i>';rt='<span class="rt m">no pick</span>'}
   else{const side=sideOf(g,v),res=s==='D'?L.cover(g,side,l):null;o='<i class="o d" aria-hidden="true">✓</i>';rt=`<span class="rt">${E(sideTxt(g,side,l))}${res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</span>`}
+  {const og=offGap(g,v);if(og!=null&&v.dec&&L.isRev(gut,g,v))rt=rt.replace(/<\/span>$/,`<small class="off">${offN(og)} off</small></span>`)}
   return `<button class="srow3" data-open="${E(g.id)}" aria-label="${E('Open '+nick(g.a)+' at '+nick(g.h))}">${o}<span class="mu"><b>${E(nick(g.a))} at ${E(nick(g.h))}</b><small>${showScore(g)?`Final ${E(g.a)} ${g.as_}, ${E(g.h)} ${g.hs}`:E(shortKick(g))}</small></span>${rt}<span class="chev" aria-hidden="true">›</span></button>`};
+ const ow=offWeek(gutWk);
  const br=L.betRecord(gut,{week:gutWk}),pkN=pickItems(gutWk).length,nSet=games.filter(g=>gut.picks[g.id]).length;
  return chips+(live?'':`<label class="bk" style="min-height:44px"><input type="checkbox" id="scG" ${SHOWSC?'checked':''}> Show final scores now</label>`)
-  +`<fieldset class="gsec"><legend>Week ${gutWk}</legend><div class="wkp2"><span>${doneN} of ${games.length} picked${br.n?` · ${L.rec(br)}`:''}</span></div><div class="prog" aria-hidden="true"><i style="width:${games.length?doneN/games.length*100:0}%"></i></div>
-  
+  +`<fieldset class="gsec"><legend>${ow.all&&ow.n===ow.games?`All ${ow.n} lines set`:`Week ${gutWk}`}</legend><div class="wkp2"><span>${doneN} of ${games.length} picked${br.n?` · ${L.rec(br)}`:''}</span></div><div class="prog" aria-hidden="true"><i style="width:${games.length?doneN/games.length*100:0}%"></i></div>
+  ${offCard(ow,gutWk)}
   ${nxt?`<button class="nextg" data-open="${E(nxt.id)}"><b>Next: ${E(nick(nxt.a))} at ${E(nick(nxt.h))}</b><small>${need(nxt)==='line'?E(shortWhen(nxt)):'make your pick'}</small></button>`:`<p class="alldone">${games.some(g=>!closed(g))?'All picked. You can change picks until each kickoff.':'Week '+gutWk+' is closed.'}</p>`}</fieldset>
   <fieldset class="gsec"><legend>All games</legend><div class="slist3">${games.map(row).join('')}</div></fieldset>
   ${nSet?`<button id="resetWk" class="quiet" style="margin-top:24px">Start week ${gutWk} over</button>`:''}`;
@@ -2086,4 +2122,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=37f5b3ef35"></script></body></html>
+<script src="groups.js?v=bd7f200d03"></script></body></html>
