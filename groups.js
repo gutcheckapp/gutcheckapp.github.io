@@ -32,6 +32,10 @@
     if (!GR.user && create) { const { data, error } = await sb.auth.signInAnonymously(); if (error) throw error; GR.user = data.user; }
     return GR.user;
   }
+  GR.real = () => !!(GR.user && !GR.user.is_anonymous);
+  const acctEmail = () => (GR.user && (GR.user.email || (GR.user.user_metadata || {}).email)) || '';
+  const viaGoogle = () => !!(GR.user && (GR.user.identities || []).some(i => i.provider === 'google'));
+  const here = () => location.origin + location.pathname;
   async function rpc(fn, args) { const sb = await client(); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
 
   // ---------- my stuff ----------
@@ -66,7 +70,38 @@
     } catch (e) { console.warn('pick sync', e) }
     syncing = false;
   }
-  GR.queue = () => { if (!ON || !GR.user) return; clearTimeout(tmr); tmr = setTimeout(syncPicks, 1200) };
+  // ---------- your whole app state follows your account (signed-in users) ----------
+  let stTmr = null;
+  async function pushState() {
+    if (!ON || !GR.real()) return;
+    try { const sb = await client(); const { error } = await sb.from('user_state').upsert({ user_id: GR.user.id, state: L.store.state, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) console.warn('state', error.message) } catch (e) { console.warn('state', e) }
+  }
+  const fresh = v => Math.max(v.ts || 0, v.rev || 0, v.lk || 0);
+  function merge(local, remote) {
+    const out = JSON.parse(JSON.stringify(local || {})), rg = (remote && remote.gut) || {};
+    const lg = out.gut = out.gut || { picks: {}, submitted: {} }; lg.picks = lg.picks || {};
+    Object.entries(rg.picks || {}).forEach(([id, v]) => { const l = lg.picks[id]; if (!l || (v.lk && !l.lk) || (!(l.lk && !v.lk) && fresh(v) > fresh(l))) lg.picks[id] = v });
+    ['submitted', 'locked', 'top'].forEach(k => { if (rg[k]) lg[k] = { ...rg[k], ...(lg[k] || {}) } });
+    const byId = {}; [...((remote && remote.profiles) || []), ...(out.profiles || [])].forEach(p => byId[p.id] = p); out.profiles = Object.values(byId);
+    if (!out.books && remote && remote.books) out.books = remote.books;
+    return out;
+  }
+  async function pullState() {
+    if (!ON || !GR.real()) return;
+    const sb = await client(), { data, error } = await sb.from('user_state').select('state').eq('user_id', GR.user.id).maybeSingle(); if (error) throw error;
+    if (data && data.state) { L.store.state = merge(L.store.state, data.state); L.store._ls() }
+    pushState();
+  }
+  GR.queue = () => { if (!ON || !GR.user) return; clearTimeout(tmr); tmr = setTimeout(syncPicks, 1200); if (GR.real()) { clearTimeout(stTmr); stTmr = setTimeout(pushState, 2500) } };
+  // after any sign-in: re-send this phone's picks to the new account, bring in its saved state, keep your board name
+  async function afterSignIn() {
+    sent = {}; LS.set('gc.gr.sent', sent);
+    const localName = GR.profile && GR.profile.name;
+    await pullState().catch(e => console.warn('pull', e));
+    const sb = await client(), { data } = await sb.from('profiles').select('name').eq('id', GR.user.id).maybeSingle();
+    if (!data) { const nm = localName || (GR.user.user_metadata && (GR.user.user_metadata.full_name || GR.user.user_metadata.name)) || ''; const clean = String(nm).trim().slice(0, 20); if (clean.length >= 2) await sb.from('profiles').upsert({ id: GR.user.id, name: clean }, { onConflict: 'id' }) }
+    await loadMe(); await syncPicks();
+  }
 
   // ---------- Best N: star your best picks ----------
   GR.maxNeed = () => Math.max(0, ...GR.groups.map(g => g.need || 0));
@@ -100,6 +135,71 @@
     $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo));
     $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid));
   };
+
+  // ---------- Settings: Your account ----------
+  GR.accountBox = function () {
+    if (!ON) return '';
+    if (GR.real()) {
+      const nm = (GR.profile && GR.profile.name) || acctEmail().split('@')[0] || 'You';
+      return `<fieldset class="gsec gracct"><legend>Your account</legend><section class="set">
+      <div class="gracc"><span class="grav">${E(nm[0].toUpperCase())}</span><span><b>${E(nm)}</b><small>Signed in with ${viaGoogle() ? 'Google' : 'email'}${acctEmail() ? ' · ' + E(acctEmail()) : ''}</small></span></div>
+      <p class="grok">✓ Picks and groups follow you to every device</p>
+      ${GR.profile ? `<p class="grok">✓ Name on group boards: <b>${E(GR.profile.name)}</b> · <button class="grlink" data-grname2>Change</button></p>` : ''}
+      <button class="grb wide" data-acout>${GR.outArm ? 'Tap again to sign out of this device' : 'Sign out'}</button></section></fieldset>`;
+    }
+    return `<fieldset class="gsec gracct"><legend>Your account</legend><section class="set">
+      <p class="grnote">Your picks${GR.groups.length ? ' and groups' : ''} are saved on <b>this device only</b>. Sign in to keep them on every phone and computer.</p>
+      <button class="grgoo wide" data-acgoogle><span class="g">G</span>Sign in with Google</button>
+      <button class="gro wide" data-acemail>Use email and a password</button>
+      <p class="grnote small" style="text-align:center">Everything you've done so far comes with you.</p></section></fieldset>`;
+  };
+  GR.bindAccount = function () {
+    if (!ON) return;
+    const g = $('[data-acgoogle]'); if (g) g.onclick = () => google(false);
+    const em = $('[data-acemail]'); if (em) em.onclick = () => go('signin', { acMode: 'create', acBack: 'settings' });
+    const nm = $('[data-grname2]'); if (nm) nm.onclick = () => { GR.after = { back: 'settings', btn: 'Save name' }; go('name') };
+    const out = $('[data-acout]'); if (out) out.onclick = async () => {
+      if (!GR.outArm) { GR.outArm = true; rr(); return } GR.outArm = false;
+      try { const sb = await client(); await sb.auth.signOut() } catch (e) { }
+      GR.user = null; GR.profile = null; GR.groups = []; GR.overall = null; sent = {}; ['gc.gr.me', 'gc.gr.groups', 'gc.gr.overall', 'gc.gr.sent'].forEach(LS.del);
+      toast('Signed out. Your picks stay on this device.'); rr();
+    };
+  };
+  async function google(login) {
+    try {
+      const sb = await client(); await session(false); LS.set('gc.gr.ret', X().view === 'groups' ? 'groups' : 'settings');
+      const opt = { provider: 'google', options: { redirectTo: here() } };
+      const r = !login && GR.user && GR.user.is_anonymous ? await sb.auth.linkIdentity(opt) : await sb.auth.signInWithOAuth(opt);
+      if (r.error) { if (!login && /manual linking|disabled/i.test(r.error.message)) return google(true); throw r.error }
+    } catch (e) { GR.err = msg(e); go('signin', { acBack: X().view === 'settings' ? 'settings' : GR.acBack || 'settings' }) }
+  }
+  function vSignin() {
+    const mode = GR.acMode || 'create';
+    return `${back('Back', GR.acBack || 'settings')}<h2 class="grh">Sign <span>in</span></h2><p class="grnote">Keep your picks, record and groups on every phone and computer.</p>
+    <fieldset class="sbox gr1"><legend>Quickest</legend><button class="grgoo wide" data-acgoogle2><span class="g">G</span>Continue with Google</button>
+      ${GR.offerLogin ? '<button class="gro wide" data-acgooglelogin>Sign in to that Google account instead</button>' : ''}</fieldset>
+    <fieldset class="sbox gr1"><legend>${mode === 'create' ? 'Or make an account' : 'Or sign in with email'}</legend>
+      <label class="grlab" for="acem">Email</label><input id="acem" class="grin" type="email" autocomplete="email" inputmode="email" value="${E(GR.acEmail || '')}" placeholder="you@example.com">
+      <label class="grlab" for="acpw">Password <span style="font-weight:500">(6 or more characters)</span></label><input id="acpw" class="grin" type="password" autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}" value="${E(GR.acPw || '')}">
+      ${errP()}<button class="gry wide" data-acgo ${GR.busy ? 'disabled' : ''}>${mode === 'create' ? 'Create account' : 'Sign in'}</button>
+      <button class="grlink" data-acmode style="align-self:center;min-height:44px">${mode === 'create' ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
+      <p class="grnote small">${mode === 'create' ? 'Write your password down. Password reset emails aren\'t set up yet.' : 'Signing in switches this device to that account. Picks on this device come along.'}</p></fieldset>`;
+  }
+  async function emailGo() {
+    const email = (GR.acEmail || '').trim(), pw = GR.acPw || '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Check the email address.');
+    if (pw.length < 6) throw new Error('Use a password with 6 or more characters.');
+    const sb = await client(); await session(false);
+    if ((GR.acMode || 'create') === 'create') {
+      if (GR.user && GR.user.is_anonymous) { const { data, error } = await sb.auth.updateUser({ email, password: pw }); if (error) throw error; GR.user = data.user }
+      else { const { data, error } = await sb.auth.signUp({ email, password: pw }); if (error) throw error; if (!data.session) throw new Error('Check your email to finish signing up.'); GR.user = data.user }
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw new Error(/invalid/i.test(error.message) ? 'That email and password don\'t match.' : error.message); GR.user = data.user;
+    }
+    if (!GR.real()) throw new Error('Check your email to finish signing up.');
+    GR.acPw = ''; await afterSignIn(); toast('Signed in'); const b = GR.acBack || 'settings'; GR.acBack = null;
+    if (b === 'settings') { X().view = 'settings'; rr(); scrollTo(0, 0) } else go(b);
+  }
 
   // ---------- screens ----------
   const back = (t, to) => `<button class="grback" data-grback="${to}">‹ ${t}</button>`;
@@ -166,6 +266,7 @@
     const ovTxt = ov ? (ov.rank ? `#${ov.rank} of ${ov.ranked} overall` : `${ov.need} more graded pick${ov.need === 1 ? '' : 's'} for an overall rank`) : '';
     return `${back('Groups', 'list')}<div class="grtop"><h2 class="grh">${E(g.name)}</h2><button class="shpill" data-grshare="${E(g.code)}" aria-label="Share invite">⤴ Invite</button></div>
     <p class="grnote">${g.members} member${g.members === 1 ? '' : 's'} · code <b>${E(g.code)}</b> · ${needTxt(g.need)}</p>
+    ${!GR.real() && Date.now() - (LS.get('gc.gr.nudge') || 0) > 7 * 864e5 ? '<div class="grnudge"><span aria-hidden="true">🔒</span><span><b>Keep your spot</b><small>Sign in so your picks and this group follow you to any device.</small></span><button class="gry" data-grsignin>Sign in</button><button class="grx" data-grnudgex aria-label="Hide for a week">✕</button></div>' : ''}
     <div class="grme"><div><span class="k">Your rank</span><b>${g.my_rank ? '#' + g.my_rank : '—'}</b><small>in this group</small></div><div><span class="k">Overall</span><b>${ov && ov.rank ? '#' + ov.rank : '—'}</b><small>${E(ovTxt || 'all Gut Check players')}</small></div><div><span class="k">Record</span><b>${rec(g)}</b><small>${g.need ? 'best ' + g.need + ' a week' : 'since you joined'}</small></div></div>
     ${g.need ? `<p class="grnote">Star your best picks on the Picks screen. Your first ${g.need} starred picks each week count here.</p>` : ''}
     <div class="grseg" role="tablist"><button data-grtab="season" aria-selected="${GR.tab === 'season'}">Season</button><button data-grtab="week" aria-selected="${GR.tab === 'week'}">Week ${cw()}</button><button data-grtab="hosts" aria-selected="${GR.tab === 'hosts'}">Hosts</button></div>
@@ -191,7 +292,7 @@
   GR.view = function () {
     if (!ON) return '<p class="note">Pick groups are coming soon.</p>';
     const s = GR.screen;
-    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'admin' ? vAdmin() : vList()}</div>`;
+    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'admin' ? vAdmin() : s === 'signin' ? vSignin() : vList()}</div>`;
   };
 
   // ---------- actions ----------
@@ -236,7 +337,14 @@
 
   GR.bind = function () {
     if (!ON) return;
-    $$('[data-grback]').forEach(b => b.onclick = () => { const t = b.dataset.grback; if (t === 'home') { X().view = 'home'; rr(); scrollTo(0, 0) } else if (t === 'group') openGroup(GR.cur); else if (t === 'join') go('join'); else go(t) });
+    const ae = $('#acem'); if (ae) ae.oninput = () => GR.acEmail = ae.value; const ap = $('#acpw'); if (ap) { ap.oninput = () => GR.acPw = ap.value; ap.onkeydown = e => { if (e.key === 'Enter') { GR.acPw = ap.value; busy(emailGo) } } }
+    const ag = $('[data-acgo]'); if (ag) ag.onclick = () => { GR.acEmail = ae.value; GR.acPw = ap.value; busy(emailGo) };
+    const am = $('[data-acmode]'); if (am) am.onclick = () => { GR.acMode = (GR.acMode || 'create') === 'create' ? 'login' : 'create'; GR.err = ''; rr() };
+    const g2 = $('[data-acgoogle2]'); if (g2) g2.onclick = () => google(false);
+    const gl = $('[data-acgooglelogin]'); if (gl) gl.onclick = () => { GR.offerLogin = false; google(true) };
+    const nb = $('[data-grsignin]'); if (nb) nb.onclick = () => go('signin', { acMode: 'create', acBack: 'group' });
+    const nx = $('[data-grnudgex]'); if (nx) nx.onclick = () => { LS.set('gc.gr.nudge', Date.now()); rr() };
+    $$('[data-grback]').forEach(b => b.onclick = () => { const t = b.dataset.grback; if (t === 'home' || t === 'settings') { X().view = t; rr(); scrollTo(0, 0) } else if (t === 'group') openGroup(GR.cur); else if (t === 'join') go('join'); else go(t) });
     $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo, { kick: null, delArm: false }));
     $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid));
     const nm = $('[data-grname]'); if (nm) nm.onclick = () => { GR.after = { back: 'list', btn: 'Save name' }; go('name') };
@@ -245,7 +353,7 @@
       if (name.length < 2) throw new Error('Use at least 2 letters.');
       await session(true); const sb = await client(), { error } = await sb.from('profiles').upsert({ id: GR.user.id, name }, { onConflict: 'id' }); if (error) throw error;
       GR.profile = { name }; GR.nameDraft = null; LS.set('gc.gr.me', GR.profile); const a = GR.after; GR.after = null; syncPicks();
-      if (a && a.then) { GR.busy = false; await a.then() } else { await loadMe(); go('list') }
+      if (a && a.then) { GR.busy = false; await a.then() } else { await loadMe(); if (a && a.back === 'settings') { X().view = 'settings'; rr(); scrollTo(0, 0) } else go('list') }
     }) };
     const ci = $('#grcode'); if (ci) { ci.oninput = () => { let v = ci.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length > 3) v = v.slice(0, 3) + '-' + v.slice(3, 6); ci.value = v; GR.code = v }; ci.onkeydown = e => { if (e.key === 'Enter') $('[data-grjoincode]').click() } }
     const jc = $('[data-grjoincode]'); if (jc) jc.onclick = () => { const c = (GR.code || '').trim(); if (c.length < 7) { GR.err = 'Codes look like ABC-123.'; rr(); return } openInvite(c) };
@@ -326,6 +434,16 @@
 
   // ---------- styles ----------
   const css = `
+.gracct .set{display:flex;flex-direction:column;gap:10px}
+.gracc{display:flex;align-items:center;gap:12px;background:#1a211d;border-radius:14px;padding:12px}.gracc b{display:block;font:800 20px "Archivo Narrow",sans-serif}.gracc small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.grav{width:44px;height:44px;border-radius:50%;background:#ffd60a;color:#111;display:flex;align-items:center;justify-content:center;font:800 20px "Archivo Narrow",sans-serif;flex:none}
+.grok{margin:0;font-size:15px}.grok::first-letter{color:#ffd60a}
+.grgoo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;border:0;background:#fff;color:#1f1f1f;font:800 19px "Archivo Narrow",sans-serif}
+.grgoo .g{width:26px;height:26px;border-radius:50%;border:2px solid #555;display:inline-flex;align-items:center;justify-content:center;font:700 14px Archivo,sans-serif;color:#444}
+.gro{min-height:52px;border-radius:14px;border:2px solid #ffd60a;background:transparent;color:#ffd60a;font:800 19px "Archivo Narrow",sans-serif}
+.grnudge{display:flex;align-items:center;gap:10px;background:#1f2a24;border:2px solid #ffd60a;border-radius:16px;padding:10px 8px 10px 12px}.grnudge>span:first-child{font-size:24px}
+.grnudge b{display:block;font:800 18px "Archivo Narrow",sans-serif}.grnudge small{display:block;color:var(--mute);font-size:13px;line-height:1.3}.grnudge>span:nth-child(2){flex:1}
+.grnudge .gry{min-height:44px;font-size:17px;padding:0 12px}.grx{background:none;border:0;color:var(--mute);min-width:36px;min-height:44px;font-size:16px}
 .grw{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto;padding-bottom:20px}
 .grw .sbox.gr1{display:flex;flex-direction:column;gap:10px;margin:6px 0 0;padding:6px 12px 14px;border:2.5px solid #ffd60a;border-radius:20px;min-width:0}
 .grw .sbox.gr1>legend{padding:0 10px;margin:0 auto;font:800 clamp(22px,6.5vw,26px)/1 "Archivo Narrow",sans-serif;color:#ffd60a;text-transform:uppercase;letter-spacing:.02em;text-align:center}
@@ -428,12 +546,23 @@ html.grshowing{overflow:hidden}
 
   // ---------- start ----------
   if (!ON) return;
+  const _sy = L.store.synced.bind(L.store); L.store.synced = () => _sy() || GR.real();
   const _save = L.store.save.bind(L.store); L.store.save = function () { const r = _save.apply(this, arguments); GR.queue(); return r };
   function whenReady(fn) { if (L.store && L.store._ready && L.D) fn(); else setTimeout(() => whenReady(fn), 250) }
   whenReady(async () => {
     let code = null; try { code = localStorage.getItem('gc.join'); localStorage.removeItem('gc.join') } catch (e) { }
     try { const u = new URL(location.href); if (u.searchParams.get('join')) { code = code || u.searchParams.get('join'); u.searchParams.delete('join'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) } } catch (e) { }
+    let ret = null; try { ret = localStorage.getItem('gc.oauth'); localStorage.removeItem('gc.oauth') } catch (e) { }
+    try { const u = new URL(location.href); if (u.searchParams.get('code') || u.searchParams.get('error')) { ret = ret || (u.search + '|' + u.hash); ['code', 'error', 'error_code', 'error_description', 'state'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.pathname + (u.search || '')) } else if (/error=/.test(location.hash)) { ret = ret || ('|' + location.hash); history.replaceState(null, '', u.pathname + u.search) } } catch (e) { }
+    if (ret) {
+      const [q, h] = ret.split('|'), P = new URLSearchParams(q || ''), H = new URLSearchParams((h || '').replace(/^#/, '')), back = LS.get('gc.gr.ret') || 'settings'; LS.del('gc.gr.ret');
+      const ec = P.get('error_code') || H.get('error_code'), ed = P.get('error_description') || H.get('error_description');
+      try {
+        if (P.get('code')) { const sb = await client(); const { data, error } = await sb.auth.exchangeCodeForSession(P.get('code')); if (error) throw error; GR.user = data.user; await afterSignIn(); toast('Signed in with Google'); X().view = back === 'groups' ? 'groups' : 'settings'; rr() }
+        else if (ec || ed) { GR.offerLogin = /already/i.test((ec || '') + (ed || '')); throw new Error(GR.offerLogin ? 'That Google account already has its own Gut Check account.' : (ed || 'Google sign-in didn\'t finish.').replace(/\+/g, ' ')) }
+      } catch (e) { GR.err = msg(e); go('signin', { acBack: back }) }
+    }
     if (code) openInvite(code);
-    if (hasAcct()) { try { await session(false); await loadMe(); syncPicks(); if (X().view === 'home' || (X().view === 'groups' && GR.screen !== 'join')) rr() } catch (e) { console.warn('groups start', e) } }
+    if (hasAcct()) { try { await session(false); if (GR.real()) await pullState().catch(e => console.warn('pull', e)); await loadMe(); syncPicks(); if (X().view === 'home' || (X().view === 'groups' && GR.screen !== 'join')) rr() } catch (e) { console.warn('groups start', e) } }
   });
 })();

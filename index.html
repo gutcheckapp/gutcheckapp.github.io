@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-pal="stadium"><head><meta charset="utf-8">
-<script>try{var gj=new URLSearchParams(location.search).get('join');if(gj)localStorage.setItem('gc.join',gj)}catch(e){}</script>
+<script>try{var gq=new URLSearchParams(location.search),gj=gq.get('join');if(gj)localStorage.setItem('gc.join',gj);if(gq.get('code')||gq.get('error')||/error=/.test(location.hash))localStorage.setItem('gc.oauth',location.search+'|'+location.hash)}catch(e){}</script>
 <script>/* Moved from chairmanofthe13.github.io/gut-check-data: that old address forwards here with its saved picks and settings in #gcimport=. Phones keep saved data per address, so this carries it over once. If this address already has picks, only fill in what is missing (never overwrite). */
 (function(){try{var m=location.hash.match(/[#&]gcimport=([^&]*)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
 var d=JSON.parse(decodeURIComponent(m[1])),fresh=!localStorage.getItem('linelab.v1'),n=0;
@@ -762,15 +762,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='30ff40ae9e';
+<script>window.GC_BUILD='37f5b3ef35';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=30ff40ae9e"></script>
-<script src="sb-config.js?v=30ff40ae9e"></script>
-<script src="stats.js?v=30ff40ae9e"></script>
+<script src="core.js?v=37f5b3ef35"></script>
+<script src="sb-config.js?v=37f5b3ef35"></script>
+<script src="stats.js?v=37f5b3ef35"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1200,6 +1200,7 @@ const locT=x=>String(x).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) UTC/g,(m,d,
 function settingsView(){
  const D=L.D,cur=document.documentElement.dataset.pal,wk=D.current_week,mine=L.store.state.profiles.length;
  return `
+${window.GR?GR.accountBox():''}
 
  <fieldset class="gsec"><legend>Your team</legend><section class="set">${MYT?`<div class="myteam">${badge(MYT)}<b>${E((CITY[MYT]||'')+' '+nick(MYT))}</b><button data-setteam>Change</button></div>`:`<button class="btn2" data-setteam>Choose your team</button>`}</section></fieldset>
  <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-intro style="margin-bottom:10px"><span><b>What is Gut Check?</b><small>The app in three lines.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
@@ -1214,6 +1215,7 @@ function settingsView(){
  ${LAB?`<div class="row" style="margin-top:8px"><label for="defE" class="sp">Lab: default minimum edge</label><input id="defE" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="${minE}" style="width:80px"></div>`:''}</section><section class="set"><h3 class="subh">About</h3><p class="note" style="margin:0">Needs 52.4% against the spread to profit at −110 odds. For entertainment and research, not financial advice. If betting stops being fun, call 1-800-GAMBLER.</p></section></fieldset>`;
 }
 function bindSettings(){
+if(window.GR)GR.bindAccount();
  const cn=$('#cntT');if(cn)cn.onchange=()=>{GCS.setOn(cn.checked);toast(cn.checked?'Counting on':'Your visits won’t be counted')};
  document.querySelectorAll('[data-book]').forEach(c=>c.onchange=()=>{L.store.setBooks([...document.querySelectorAll('[data-book]:checked')].map(x=>x.dataset.book));toast('Saved')});
  const sx=$('#sfxT');if(sx)sx.onchange=()=>{SFX.set(sx.checked,null);if(sx.checked)SFX.play('win')};const vb=$('#vibT');if(vb)vb.onchange=()=>SFX.set(null,vb.checked);
@@ -2084,4 +2086,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=30ff40ae9e"></script></body></html>
+<script src="groups.js?v=37f5b3ef35"></script></body></html>
