@@ -1,1 +1,1 @@
-window.GC_SB={url:'',key:''};   // Supabase project URL + PUBLISHABLE key (both public). Empty = pick groups off.
+window.GC_SB={url:'https://xoiktjahnycchpidfveg.supabase.co',key:'sb_publishable_qfYTqvsJSu90Ulh3D3qXnQ_u-AVBro2'};   // Supabase project URL + PUBLISHABLE key (both public by design). Empty key = pick groups off.
