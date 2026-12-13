@@ -1,0 +1,439 @@
+/* Gut Check pick groups (Brian 2026-12-13): name-only sign-in, picks saved to your account, groups with an
+   invite code/link/QR, "Every game" or "Best N" a week, leaderboard with your group rank and overall rank,
+   and Show mode for the podcast stream. Accounts and standings live in Supabase (app/sb-config.js holds the
+   PUBLIC project URL + publishable key; the database's row rules keep everything safe). Off until configured. */
+(function () {
+  const L = window.LineLab, CFG = window.GC_SB || {}, ON = !!(CFG.url && CFG.key);
+  const E = s => L.esc(s), $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+  const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
+  const GR = window.GR = {
+    on: ON, sb: null, user: null, profile: LS.get('gc.gr.me'), groups: LS.get('gc.gr.groups') || [], overall: LS.get('gc.gr.overall'),
+    screen: 'list', cur: null, tab: 'season', boards: {}, preview: null, code: '', err: '', busy: false, after: null, show: null,
+  };
+  const hasAcct = () => { try { return Object.keys(localStorage).some(k => k.indexOf('gc.sb.auth') === 0) } catch (e) { return false } };
+  const lib = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src + '?v=' + (window.GC_BUILD || ''); s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s) });
+  const msg = e => { const t = (e && (e.message || e.error_description)) || String(e || ''); return /fetch|network|load/i.test(t) ? 'No connection. Try again in a moment.' : t.replace(/^.*?ERROR:\s*/, '') };
+  const X = () => window.GCX, rr = () => X().render(), toast = t => X().toast(t), nick = t => X().nick(t);
+  const go = (scr, extra) => { Object.assign(GR, { screen: scr, err: '' }, extra || {}); X().view = 'groups'; rr(); scrollTo(0, 0) };
+  const inviteUrl = code => location.origin + location.pathname.replace(/index\.html$/, '') + '?join=' + encodeURIComponent(code);
+  const cw = () => L.D.current_week;
+  const rec = r => `${r.w}–${r.l}${r.p ? '–' + r.p : ''}`;
+  const needTxt = n => n ? `Your best ${n} picks a week count` : 'Every game counts';
+
+  async function client() {
+    if (GR.sb) return GR.sb;
+    if (!window.supabase) await lib('supabase.js');
+    GR.sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gc.sb.auth', detectSessionInUrl: false } });
+    return GR.sb;
+  }
+  async function session(create) {
+    const sb = await client();
+    if (!GR.user) { const { data } = await sb.auth.getSession(); if (data && data.session) GR.user = data.session.user; }
+    if (!GR.user && create) { const { data, error } = await sb.auth.signInAnonymously(); if (error) throw error; GR.user = data.user; }
+    return GR.user;
+  }
+  async function rpc(fn, args) { const sb = await client(); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
+
+  // ---------- my stuff ----------
+  async function loadMe() {
+    const sb = await client(); if (!await session(false)) return;
+    const { data } = await sb.from('profiles').select('name').eq('id', GR.user.id).maybeSingle();
+    GR.profile = data || null; LS.set('gc.gr.me', GR.profile);
+    const [gs, ov] = await Promise.all([rpc('my_groups'), rpc('overall_rank')]);
+    GR.groups = gs || []; GR.overall = (ov && ov[0]) || null; LS.set('gc.gr.groups', GR.groups); LS.set('gc.gr.overall', GR.overall);
+  }
+  GR.refresh = async function () { try { await loadMe(); if (X().view === 'home' || X().view === 'groups') rr() } catch (e) { console.warn('groups', e) } };
+
+  // ---------- picks go to your account (live picks, after the reveal, before kickoff) ----------
+  let sent = LS.get('gc.gr.sent') || {}, tmr = null, syncing = false;
+  function pending() {
+    const gut = L.store.gut(), out = [];
+    Object.entries(gut.picks || {}).forEach(([id, v]) => {
+      const g = L.D.byId[id]; if (!g || g.s !== L.D.season || v.mode !== 'live' || !L.isRev(gut, g, v) || L.started(g)) return;
+      const r = { game_id: id, m: v.qp ? null : v.m, dec: v.dec || null, star: !!v.star }, sig = JSON.stringify(r);
+      if (sent[id] !== sig) out.push([r, sig]);
+    });
+    return out;
+  }
+  async function syncPicks() {
+    if (!ON || !GR.user || syncing) return; const rows = pending(); if (!rows.length) return; syncing = true;
+    try {
+      const sb = await client(), up = async list => sb.from('picks').upsert(list.map(x => ({ ...x[0], user_id: GR.user.id })), { onConflict: 'user_id,game_id', defaultToNull: false });
+      let { error } = await up(rows);
+      if (error) { for (const x of rows) { const r = await up([x]); if (!r.error) sent[x[0].game_id] = x[1]; else console.warn('pick not saved', x[0].game_id, r.error.message) } }
+      else rows.forEach(x => sent[x[0].game_id] = x[1]);
+      LS.set('gc.gr.sent', sent);
+    } catch (e) { console.warn('pick sync', e) }
+    syncing = false;
+  }
+  GR.queue = () => { if (!ON || !GR.user) return; clearTimeout(tmr); tmr = setTimeout(syncPicks, 1200) };
+
+  // ---------- Best N: star your best picks ----------
+  GR.maxNeed = () => Math.max(0, ...GR.groups.map(g => g.need || 0));
+  GR.starBtn = function (g, v, side, shut) {
+    const n = GR.maxNeed(); if (!ON || !n || !side || v.mode !== 'live') return '';
+    const gut = L.store.gut(), cnt = L.weekGames(g.w).filter(x => { const p = gut.picks[x.id]; return p && p.star && p.dec && p.dec !== 'pass' && p.mode === 'live' }).length;
+    return `<button class="grstar${v.star ? ' on' : ''}" data-grstar="${E(g.id)}" aria-pressed="${!!v.star}" ${shut ? 'disabled' : ''}>${v.star ? '★' : '☆'} Best pick <small>${cnt} of ${n} starred this week</small></button>`;
+  };
+  GR.bindStar = function () {
+    $$('[data-grstar]').forEach(b => b.onclick = () => {
+      const id = b.dataset.grstar, gs = L.store.gut(), v = gs.picks[id], g = L.D.byId[id]; if (!v || !g || L.started(g)) return;
+      gs.picks = { ...gs.picks, [id]: { ...v, star: !v.star } }; L.store.save(); rr();
+    });
+  };
+
+  // ---------- Home section ----------
+  GR.homeBox = function () {
+    if (!ON) return '';
+    const ov = GR.overall, ovTxt = ov && ov.rank ? `#${ov.rank} of ${ov.ranked} overall` : '';
+    if (!GR.groups.length) return `<fieldset class="sbox"><legend>Pick groups</legend>
+      <button class="card2 wide" data-grgo="create"><span class="col"><span class="big" style="font-size:clamp(26px,8vw,32px)">Start a group</span><span class="k">Friends, a podcast, the office</span></span><span class="grplus" aria-hidden="true">＋</span></button>
+      <button class="grb" data-grgo="list">Join with a code</button><button class="grb" data-grgo="create">Create a group</button></fieldset>`;
+    const cards = GR.groups.slice(0, 2).map(g => {
+      const ld = (g.leaders || []).map(x => `${x.rank}. ${E(x.name)} ${rec(x)}`).join('<br>');
+      return `<button class="card2 wide grcard" data-grid="${E(g.id)}"><span class="col"><span class="k">${E(g.name)} · ${g.members} member${g.members === 1 ? '' : 's'}</span><span class="big">${g.my_rank ? '#' + g.my_rank : '—'}</span><span class="s">${rec(g)}${ovTxt ? ' · ' + ovTxt : ''}</span></span><span class="grlead">${ld}<em>Leaderboard ›</em></span></button>`;
+    }).join('');
+    return `<fieldset class="sbox"><legend>Your groups</legend>${cards}${GR.groups.length > 2 ? `<button class="grb wide" data-grgo="list">All ${GR.groups.length} groups ›</button>` : ''}
+      <button class="grb" data-grgo="create">＋ New group</button><button class="grb" data-grgo="list">Join a group</button></fieldset>`;
+  };
+  GR.bindHome = function () {
+    $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo));
+    $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid));
+  };
+
+  // ---------- screens ----------
+  const back = (t, to) => `<button class="grback" data-grback="${to}">‹ ${t}</button>`;
+  const errP = () => GR.err ? `<p class="grerr" role="alert">${E(GR.err)}</p>` : '';
+  function vList() {
+    const me = GR.profile ? `<p class="grnote">Playing as <b>${E(GR.profile.name)}</b> · <button class="grlink" data-grname>Change name</button></p>` : '';
+    const list = GR.groups.map(g => `<button class="grrow" data-grid="${E(g.id)}"><span><b>${E(g.name)}</b><small>${g.members} member${g.members === 1 ? '' : 's'} · ${needTxt(g.need)}</small></span><span class="grrk">${g.my_rank ? '#' + g.my_rank : '—'}</span></button>`).join('');
+    return `${back('Home', 'home')}
+    ${GR.groups.length ? `<fieldset class="sbox gr1"><legend>Your groups</legend>${list}</fieldset>` : ''}
+    <fieldset class="sbox gr1"><legend>Have a code?</legend>
+      <div class="grjoin"><input id="grcode" class="grin" placeholder="ABC-123" maxlength="7" autocomplete="off" autocapitalize="characters" value="${E(GR.code)}"><button class="gry" data-grjoincode>Join</button></div>${errP()}</fieldset>
+    <fieldset class="sbox gr1"><legend>Start your own</legend><button class="gry wide" data-grgo="create">＋ Create a group</button>
+      <p class="grnote">Free to play. No money, just bragging rights.</p></fieldset>${me}
+    ${GR.user ? '<p class="grnote small">Your account lives on this phone for now. Signing in with Google, coming soon, will keep it on every device.</p>' : ''}`;
+  }
+  function vName() {
+    return `${back('Back', GR.after && GR.after.back || 'list')}<h2 class="grh">${GR.after && GR.after.title ? E(GR.after.title) : 'Your name on the board'}</h2>
+    <fieldset class="sbox gr1"><legend>Your name on the board</legend>
+      <label class="grlab" for="grnm">Pick a display name</label><input id="grnm" class="grin" maxlength="20" placeholder="LionsLarry" value="${E(GR.nameDraft != null ? GR.nameDraft : GR.profile ? GR.profile.name : '')}" autocomplete="nickname">
+      <p class="grnote">Shown on group leaderboards. No real names needed.</p>${errP()}
+      <button class="gry wide" data-grsavename ${GR.busy ? 'disabled' : ''}>${GR.after && GR.after.btn ? E(GR.after.btn) : 'Save'}</button></fieldset>`;
+  }
+  function vJoin() {
+    const p = GR.preview;
+    if (!p) return `${back('Home', 'home')}<p class="grnote">${GR.err ? E(GR.err) : 'Looking up the group…'}</p>`;
+    if (p.none) return `${back('Home', 'home')}<fieldset class="sbox gr1"><legend>Hmm</legend><p class="grnote">No group has the code <b>${E(GR.code)}</b>. Check it with whoever sent it.</p><button class="grb wide" data-grgo="list">Enter a different code</button></fieldset>`;
+    const hosts = (p.hosts || []).length ? `Hosted by ${E(p.hosts.slice(0, 3).join(' & '))} · ` : '';
+    return `${back('Home', 'home')}<fieldset class="sbox gr1"><legend>You're invited</legend>
+      <div class="card2 wide grinv"><span class="k">Pick group</span><span class="big">${E(p.name)}</span><span class="s">${hosts}${p.members} member${p.members === 1 ? '' : 's'}</span></div>
+      <ol class="grsteps"><li>Set your own line for each game, before you see Vegas</li><li>Pick a side against the real line</li><li>${E(needTxt(p.need))}. Climb the group leaderboard every week</li></ol>
+      ${errP()}${p.open ? `<button class="gry wide" data-grjoin ${GR.busy ? 'disabled' : ''}>Join ${E(p.name)}</button>` : '<p class="grnote">This group isn\'t taking new members right now.</p>'}</fieldset>
+      <p class="grnote">Free to play. No money, just bragging rights.</p>`;
+  }
+  function vCreate() {
+    const n = GR.need || 5, mode = GR.needMode || 'all';
+    return `${back('Back', 'list')}<h2 class="grh">Create a <span>group</span></h2>
+    <fieldset class="sbox gr1"><legend>Name it</legend><input id="grgn" class="grin" maxlength="40" placeholder="The Podcast Crew" value="${E(GR.gname || '')}"></fieldset>
+    <fieldset class="sbox gr1"><legend>Which picks count?</legend>
+      <button class="gropt${mode === 'all' ? ' on' : ''}" data-grmode="all"><b>Every game</b><small>Everyone picks every game. Most wins leads.</small></button>
+      <button class="gropt${mode === 'best' ? ' on' : ''}" data-grmode="best"><b>Best ${n} a week</b><small>Everyone stars their best ${n} picks each week. Only those count.</small></button>
+      ${mode === 'best' ? `<div class="grstep"><button class="grb" data-grn="-1" aria-label="Fewer">−</button><span><b>${n}</b> picks a week</span><button class="grb" data-grn="1" aria-label="More">＋</button></div>` : ''}
+      <p class="grnote">A push counts as half a win. You can change this later.</p></fieldset>
+    ${errP()}<button class="gry wide" data-grcreate ${GR.busy ? 'disabled' : ''}>Create group</button>`;
+  }
+  function vCreated() {
+    const g = GR.groups.find(x => x.id === GR.cur) || {}, url = inviteUrl(g.code || '');
+    return `<h2 class="grh">${E(g.name || 'Your group')} <span>is ready</span></h2>
+    <fieldset class="sbox gr1"><legend>Your invite code</legend>
+      <div class="card2 wide grcode"><span class="code">${E(g.code || '')}</span><span class="s">${E(url.replace(/^https?:\/\//, ''))}</span></div>
+      <button class="gry wide" data-grshare="${E(g.code || '')}">⤴ Share invite link</button>
+      <div class="gr2"><button class="grb" data-grcopy="${E(g.code || '')}">Copy code</button><button class="grb" data-grqr="${E(g.code || '')}">Show QR code</button></div>
+      <p class="grnote">Anyone with the code can join. You're the host. Add more hosts in group settings.</p></fieldset>
+    <button class="grb wide" data-grid="${E(g.id || '')}">Go to the leaderboard ›</button>`;
+  }
+  function vGroup() {
+    const g = GR.groups.find(x => x.id === GR.cur); if (!g) return `${back('Groups', 'list')}<p class="grnote">Loading…</p>`;
+    const key = GR.tab === 'week' ? 'w' + cw() : 'season', b = GR.boards[g.id + ':' + key], ov = GR.overall;
+    const me = b && b.find(r => r.is_me), host = b && me && me.is_host;
+    let rows = b ? (GR.tab === 'hosts' ? b.filter(r => r.is_host) : b) : null;
+    const showRow = r => `<div class="grlb${r.is_me ? ' me' : ''}"><span class="glrk">${r.rank}</span><span class="glnm">${r.is_me ? 'You · ' : ''}${E(r.name)}${r.is_host ? '<i class="host">HOST</i>' : ''}${r.open ? `<small>${r.open} pick${r.open === 1 ? '' : 's'} still in play</small>` : ''}</span><span class="glrc">${rec(r)}</span><span class="glpc">${r.w + r.l ? (100 * r.w / (r.w + r.l)).toFixed(0) + '%' : '—'}</span></div>`;
+    let body = '';
+    if (!rows) body = '<p class="grnote">Loading…</p>';
+    else { if (rows.length > 25 && GR.tab !== 'hosts') { const top = rows.slice(0, 20), mi = rows.findIndex(r => r.is_me); rows = mi >= 20 ? [...top, null, ...rows.slice(Math.max(20, mi - 1), mi + 2)] : top } body = rows.map(r => r ? showRow(r) : '<div class="grgap">⋯</div>').join('') || '<p class="grnote">No hosts yet.</p>'; }
+    const ovTxt = ov ? (ov.rank ? `#${ov.rank} of ${ov.ranked} overall` : `${ov.need} more graded pick${ov.need === 1 ? '' : 's'} for an overall rank`) : '';
+    return `${back('Groups', 'list')}<div class="grtop"><h2 class="grh">${E(g.name)}</h2><button class="shpill" data-grshare="${E(g.code)}" aria-label="Share invite">⤴ Invite</button></div>
+    <p class="grnote">${g.members} member${g.members === 1 ? '' : 's'} · code <b>${E(g.code)}</b> · ${needTxt(g.need)}</p>
+    <div class="grme"><div><span class="k">Your rank</span><b>${g.my_rank ? '#' + g.my_rank : '—'}</b><small>in this group</small></div><div><span class="k">Overall</span><b>${ov && ov.rank ? '#' + ov.rank : '—'}</b><small>${E(ovTxt || 'all Gut Check players')}</small></div><div><span class="k">Record</span><b>${rec(g)}</b><small>${g.need ? 'best ' + g.need + ' a week' : 'since you joined'}</small></div></div>
+    ${g.need ? `<p class="grnote">Star your best picks on the Picks screen. Your first ${g.need} starred picks each week count here.</p>` : ''}
+    <div class="grseg" role="tablist"><button data-grtab="season" aria-selected="${GR.tab === 'season'}">Season</button><button data-grtab="week" aria-selected="${GR.tab === 'week'}">Week ${cw()}</button><button data-grtab="hosts" aria-selected="${GR.tab === 'hosts'}">Hosts</button></div>
+    <fieldset class="sbox gr1"><legend>Leaderboard</legend><div class="grlb hd"><span class="glrk"></span><span class="glnm">Player</span><span class="glrc">Record</span><span class="glpc">Win</span></div>${body}</fieldset>
+    <p class="grnote">Ranked by wins against the Vegas line (a push is half). Everyone's picks stay hidden until kickoff.</p>${errP()}
+    ${host || g.is_owner ? '<button class="gry wide" data-grshow>📺 Show mode for the stream</button>' : ''}
+    ${g.is_owner ? '<button class="grb wide" data-grgo="admin">Group settings</button>' : '<button class="grb wide" data-grleave>Leave group</button>'}`;
+  }
+  function vAdmin() {
+    const g = GR.groups.find(x => x.id === GR.cur); if (!g) return vList();
+    const b = GR.boards[g.id + ':season'] || [], mode = g.need ? 'best' : 'all', n = g.need || 5;
+    const mem = b.map(r => `<div class="grmem"><span>${E(r.name)}${r.is_me ? ' (you)' : ''}</span><button class="grchip${r.is_host ? ' on' : ''}" data-grhost="${E(r.user_id)}" aria-pressed="${r.is_host}">${r.is_host ? '🎙 Host' : 'Make host'}</button>${r.is_me ? '' : `<button class="grchip x" data-grkick="${E(r.user_id)}" aria-label="Remove ${E(r.name)}">${GR.kick === r.user_id ? 'Tap to remove' : '✕'}</button>`}</div>`).join('');
+    return `${back(g.name, 'group')}<h2 class="grh">Group <span>settings</span></h2>
+    <fieldset class="sbox gr1"><legend>Name</legend><div class="grjoin"><input id="grrn" class="grin" maxlength="40" value="${E(g.name)}"><button class="gry" data-grrename>Save</button></div></fieldset>
+    <fieldset class="sbox gr1"><legend>Which picks count?</legend>
+      <button class="gropt${mode === 'all' ? ' on' : ''}" data-grset="0"><b>Every game</b></button>
+      <button class="gropt${mode === 'best' ? ' on' : ''}" data-grset="${n}"><b>Best ${n} a week</b></button>
+      ${mode === 'best' ? `<div class="grstep"><button class="grb" data-grset="${Math.max(1, n - 1)}" aria-label="Fewer">−</button><span><b>${n}</b> picks a week</span><button class="grb" data-grset="${Math.min(16, n + 1)}" aria-label="More">＋</button></div>` : ''}</fieldset>
+    <fieldset class="sbox gr1"><legend>Joining</legend><button class="gropt${g.open ? ' on' : ''}" data-gropen="${g.open ? 0 : 1}"><b>${g.open ? 'Open: anyone with the code can join' : 'Closed: no new members'}</b><small>Tap to ${g.open ? 'close' : 'open'} it</small></button></fieldset>
+    <fieldset class="sbox gr1"><legend>Members and hosts</legend><p class="grnote">Hosts get the HOST tag and show up in Show mode.</p>${mem}</fieldset>${errP()}
+    <button class="grb wide danger" data-grdel>${GR.delArm ? 'Tap again to delete this group for everyone' : 'Delete group'}</button>`;
+  }
+  GR.view = function () {
+    if (!ON) return '<p class="note">Pick groups are coming soon.</p>';
+    const s = GR.screen;
+    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'admin' ? vAdmin() : vList()}</div>`;
+  };
+
+  // ---------- actions ----------
+  async function needName(after) {
+    await session(true);
+    if (!GR.profile) { const sb = await client(); const { data } = await sb.from('profiles').select('name').eq('id', GR.user.id).maybeSingle(); GR.profile = data || null; LS.set('gc.gr.me', GR.profile) }
+    if (GR.profile) return true; GR.after = after; go('name'); return false;
+  }
+  async function busy(fn) { if (GR.busy) return; GR.busy = true; GR.err = ''; rr(); try { await fn() } catch (e) { GR.err = msg(e) } GR.busy = false; rr() }
+  async function doJoin(code) {
+    if (!await needName({ title: 'Join ' + (GR.preview && GR.preview.name || 'the group'), btn: 'Join group', back: 'join', then: () => doJoin(code) })) return;
+    const id = await rpc('join_group', { p_code: code }); await loadMe(); syncPicks(); openGroup(id);
+  }
+  async function doCreate() {
+    const name = (GR.gname || '').trim(); if (name.length < 2) throw new Error('Give your group a name.');
+    if (!await needName({ title: 'Create ' + name, btn: 'Create group', back: 'create', then: () => busy(doCreate) })) return;
+    const g = await rpc('create_group', { p_name: name, p_need: GR.needMode === 'best' ? (GR.need || 5) : null });
+    await loadMe(); syncPicks(); GR.gname = ''; go('created', { cur: g.id });
+  }
+  async function loadBoard(id, key) {
+    const rows = await rpc('group_board', { p_group: id, p_week: key === 'season' ? null : cw() }); GR.boards[id + ':' + key] = rows || [];
+  }
+  function openGroup(id) {
+    go('group', { cur: id, tab: GR.cur === id ? GR.tab : 'season', kick: null, delArm: false });
+    (async () => { try { await Promise.all([loadBoard(id, 'season'), loadBoard(id, 'w' + cw()), loadMe()]) } catch (e) { GR.err = msg(e) } if (X().view === 'groups') rr() })();
+  }
+  async function updGroup(patch) {
+    const sb = await client(), { error } = await sb.from('groups').update(patch).eq('id', GR.cur); if (error) throw error; await loadMe();
+  }
+  async function share(code) {
+    const g = GR.groups.find(x => x.code === code) || {}, url = inviteUrl(code), text = `Join ${g.name || 'my group'} on Gut Check: set your own line before you see Vegas, then make your picks. Code ${code}`;
+    try { if (navigator.share) { await navigator.share({ title: 'Gut Check', text, url }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+    copy(text + ' ' + url, 'Invite link copied');
+  }
+  function copy(t, done) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(done || 'Copied')).catch(() => toast(t)) }
+  async function qrSvg(text, cell) { if (!window.qrcode) await lib('qrcode.js'); const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell || 6, margin: 2, scalable: true }) }
+  async function showQr(code) {
+    const svg = await qrSvg(inviteUrl(code)), o = document.createElement('div'); o.className = 'grqr'; o.setAttribute('role', 'dialog');
+    o.innerHTML = `<div><div class="q">${svg}</div><b>Scan to join</b><span>Code <em>${E(code)}</em></span><button class="gry wide">Done</button></div>`;
+    o.onclick = e => { if (e.target === o || e.target.tagName === 'BUTTON') o.remove() }; document.body.appendChild(o);
+  }
+
+  GR.bind = function () {
+    if (!ON) return;
+    $$('[data-grback]').forEach(b => b.onclick = () => { const t = b.dataset.grback; if (t === 'home') { X().view = 'home'; rr(); scrollTo(0, 0) } else if (t === 'group') openGroup(GR.cur); else if (t === 'join') go('join'); else go(t) });
+    $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo, { kick: null, delArm: false }));
+    $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid));
+    const nm = $('[data-grname]'); if (nm) nm.onclick = () => { GR.after = { back: 'list', btn: 'Save name' }; go('name') };
+    const ni = $('#grnm'); if (ni) ni.oninput = () => GR.nameDraft = ni.value;
+    const sn = $('[data-grsavename]'); if (sn) sn.onclick = () => { const name = ($('#grnm').value || '').trim().replace(/\s+/g, ' '); busy(async () => {
+      if (name.length < 2) throw new Error('Use at least 2 letters.');
+      await session(true); const sb = await client(), { error } = await sb.from('profiles').upsert({ id: GR.user.id, name }, { onConflict: 'id' }); if (error) throw error;
+      GR.profile = { name }; GR.nameDraft = null; LS.set('gc.gr.me', GR.profile); const a = GR.after; GR.after = null; syncPicks();
+      if (a && a.then) { GR.busy = false; await a.then() } else { await loadMe(); go('list') }
+    }) };
+    const ci = $('#grcode'); if (ci) { ci.oninput = () => { let v = ci.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length > 3) v = v.slice(0, 3) + '-' + v.slice(3, 6); ci.value = v; GR.code = v }; ci.onkeydown = e => { if (e.key === 'Enter') $('[data-grjoincode]').click() } }
+    const jc = $('[data-grjoincode]'); if (jc) jc.onclick = () => { const c = (GR.code || '').trim(); if (c.length < 7) { GR.err = 'Codes look like ABC-123.'; rr(); return } openInvite(c) };
+    const jn = $('[data-grjoin]'); if (jn) jn.onclick = () => busy(() => doJoin(GR.code));
+    const gn = $('#grgn'); if (gn) gn.oninput = () => GR.gname = gn.value;
+    $$('[data-grmode]').forEach(b => b.onclick = () => { GR.needMode = b.dataset.grmode; rr() });
+    $$('[data-grn]').forEach(b => b.onclick = () => { GR.need = Math.max(1, Math.min(16, (GR.need || 5) + +b.dataset.grn)); rr() });
+    const cr = $('[data-grcreate]'); if (cr) cr.onclick = () => busy(doCreate);
+    $$('[data-grshare]').forEach(b => b.onclick = () => share(b.dataset.grshare));
+    $$('[data-grcopy]').forEach(b => b.onclick = () => copy(b.dataset.grcopy, 'Code copied'));
+    $$('[data-grqr]').forEach(b => b.onclick = () => showQr(b.dataset.grqr));
+    $$('[data-grtab]').forEach(b => b.onclick = () => { GR.tab = b.dataset.grtab; rr() });
+    const sh = $('[data-grshow]'); if (sh) sh.onclick = () => openShow(GR.cur);
+    const lv = $('[data-grleave]'); if (lv) lv.onclick = () => { if (!GR.leaveArm) { GR.leaveArm = true; lv.textContent = 'Tap again to leave'; return } busy(async () => { const sb = await client(); const { error } = await sb.from('group_members').delete().eq('group_id', GR.cur).eq('user_id', GR.user.id); if (error) throw error; GR.leaveArm = false; await loadMe(); go('list') }) };
+    const rn = $('[data-grrename]'); if (rn) rn.onclick = () => { const n = $('#grrn').value.trim(); busy(async () => { if (n.length < 2) throw new Error('Give your group a name.'); await updGroup({ name: n }); toast('Saved') }) };
+    $$('[data-grset]').forEach(b => b.onclick = () => busy(async () => { const n = +b.dataset.grset; await updGroup({ need: n || null }); toast('Saved') }));
+    $$('[data-gropen]').forEach(b => b.onclick = () => busy(async () => { await updGroup({ open: b.dataset.gropen === '1' }) }));
+    $$('[data-grhost]').forEach(b => b.onclick = () => busy(async () => { const sb = await client(), r = (GR.boards[GR.cur + ':season'] || []).find(x => x.user_id === b.dataset.grhost); const { error } = await sb.from('group_members').update({ is_host: !(r && r.is_host) }).eq('group_id', GR.cur).eq('user_id', b.dataset.grhost); if (error) throw error; await loadBoard(GR.cur, 'season') }));
+    $$('[data-grkick]').forEach(b => b.onclick = () => { const u = b.dataset.grkick; if (GR.kick !== u) { GR.kick = u; rr(); return } busy(async () => { const sb = await client(); const { error } = await sb.from('group_members').delete().eq('group_id', GR.cur).eq('user_id', u); if (error) throw error; GR.kick = null; await Promise.all([loadBoard(GR.cur, 'season'), loadMe()]) }) });
+    const dl = $('[data-grdel]'); if (dl) dl.onclick = () => { if (!GR.delArm) { GR.delArm = true; rr(); return } busy(async () => { const sb = await client(); const { error } = await sb.from('groups').delete().eq('id', GR.cur); if (error) throw error; GR.delArm = false; await loadMe(); go('list') }) };
+  };
+
+  function openInvite(code) {
+    GR.code = code.toUpperCase(); GR.preview = null; go('join');
+    rpc('group_preview', { p_code: GR.code }).then(d => { GR.preview = (d && d[0]) || { none: true }; if (X().view === 'groups') rr() }).catch(e => { GR.err = msg(e); if (X().view === 'groups') rr() });
+  }
+
+  // ---------- Show mode (for the stream) ----------
+  const shortKick = g => { const d = new Date(g.d + 'T12:00:00'), day = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(); if (!g.t) return day; const [h, m] = g.t.split(':').map(Number); return `${day} ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h < 12 ? 'A' : 'P'}` };
+  const stampOf = gap => gap === 0 ? ['DEAD ON', 'dead'] : gap <= 2 ? ['SHARP EYE', 'sharp'] : ['BOLD READ', 'bold'];
+  function openShow(gid) {
+    const games = L.weekGames(cw()).filter(g => g.l != null), i = Math.max(0, games.findIndex(g => !L.started(g)));
+    GR.show = { gid, games, i, rev: {}, data: {}, mode: 'game', t: null };
+    let o = $('#grshow'); if (!o) { o = document.createElement('div'); o.id = 'grshow'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Show mode'); document.body.appendChild(o) }
+    document.documentElement.classList.add('grshowing'); paintShow(); loadShow();
+    GR.show.t = setInterval(loadShow, 15000);
+    try { if (document.documentElement.requestFullscreen && matchMedia('(min-width: 700px)').matches) document.documentElement.requestFullscreen().catch(() => { }) } catch (e) { }
+  }
+  function closeShow() { const S = GR.show; if (S) clearInterval(S.t); GR.show = null; const o = $('#grshow'); if (o) o.remove(); document.documentElement.classList.remove('grshowing'); try { if (document.fullscreenElement) document.exitFullscreen() } catch (e) { } }
+  async function loadShow() {
+    const S = GR.show; if (!S) return; const g = S.games[S.i];
+    try {
+      if (S.mode === 'board') { await loadBoard(S.gid, 'season'); S.qr = S.qr || await qrSvg(inviteUrl((GR.groups.find(x => x.id === S.gid) || {}).code || ''), 6) }
+      else if (g) S.data[g.id] = await rpc('show_game', { p_group: S.gid, p_game: g.id });
+    } catch (e) { S.err = msg(e) }
+    if (GR.show === S) paintShow();
+  }
+  function paintShow() {
+    const S = GR.show, o = $('#grshow'); if (!S || !o) return;
+    const grp = GR.groups.find(x => x.id === S.gid) || {}, g = S.games[S.i];
+    const head = `<div class="sh-top"><span class="sh-brand">Gut <b>Check</b> <em>· ${E(grp.name || '')}</em></span><span class="sh-live"><i></i>${S.mode === 'board' ? 'LEADERBOARD' : g ? 'WEEK ' + g.w + ' · ' + E(shortKick(g)) : 'WEEK ' + cw()}</span><button class="sh-x" data-shx aria-label="Exit show mode">✕</button></div>`;
+    let body;
+    if (S.mode === 'board') {
+      const b = GR.boards[S.gid + ':season'] || [], hosts = b.filter(r => r.is_host), chat = b.filter(r => !r.is_host).slice(0, 5);
+      const row = (r, i) => `<div class="sh-row"><span class="sh-rk${i === 0 ? ' y' : ''}">${i + 1}</span><span class="sh-nm">${E(r.name)}</span><span class="sh-ln">${rec(r)}</span></div>`;
+      body = `<div class="sh-cols"><div class="sh-box"><h3>The hosts</h3>${hosts.map(row).join('') || '<p class="sh-note">No hosts yet</p>'}</div><div class="sh-box"><h3>Top of the chat</h3>${chat.map(row).join('') || '<p class="sh-note">Be the first to join</p>'}</div></div>
+      <div class="sh-join"><span class="sh-qr">${S.qr || ''}</span><span>Join the crew: <b>${E(location.host + location.pathname.replace(/index\.html$/, '').replace(/\/$/, ''))}</b> · code <b>${E(grp.code || '')}</b></span></div>`;
+    } else if (!g) body = '<p class="sh-note">No games with lines this week yet.</p>';
+    else {
+      const d = S.data[g.id] || [], hosts = d.filter(r => r.is_host), crowd = d[0], rev = !!S.rev[g.id], l = g.l, c = L.TEAMC;
+      const tm = t => `<span class="sh-tm" style="background:${(c[t] || ['#333'])[0]}">${E(t)}</span>`;
+      const hr = r => { const st = r.m != null ? stampOf(Math.abs(Math.round((r.m - l) * 10) / 10)) : null;
+        return `<div class="sh-row"><span class="sh-av">${E((r.name || '?')[0].toUpperCase())}</span><span class="sh-nm">${E(r.name)}${rev && r.side ? `<small>Picked ${E(r.side)}</small>` : ''}</span><span class="sh-ln">${r.m != null ? E(L.lineText(g, r.m)) : r.choice ? 'Straight pick' : '<em>no line yet</em>'}</span>${rev ? `<span class="sh-st">${st ? `<i class="sh-stamp ${st[1]}">${st[0]}</i>` : ''}</span>` : ''}</div>` };
+      body = `<div class="sh-game">${tm(g.a)}<span>${E(nick(g.a))} @ ${E(nick(g.h))}</span>${tm(g.h)}</div>
+      <div class="sh-cols g"><div><div class="sh-box"><h3>The crew's lines</h3>${hosts.map(hr).join('') || '<p class="sh-note">Hosts: set your line for this game in the app first.</p>'}</div>
+        ${crowd && crowd.crowd_n ? `<p class="sh-crowd">Chat's line: <b>${E(L.lineText(g, +crowd.crowd_line))}</b> · ${crowd.crowd_n} viewer${crowd.crowd_n === 1 ? '' : 's'} locked in</p>` : '<p class="sh-crowd">Chat: set your line in the app before the reveal</p>'}</div>
+        <div><button class="sh-card${rev ? ' rev' : ''}" data-shrev><span class="f"><span class="k">Vegas line</span><b>?</b><small>Tap to reveal</small></span><span class="bk"><span class="k">Vegas line</span><b>${E(L.lineText(g, l))}</b><small>consensus of U.S. sportsbooks</small></span></button></div></div>`;
+    }
+    const nav = `<div class="sh-nav">${S.mode === 'game' ? `<button data-shnav="-1" ${S.i <= 0 ? 'disabled' : ''}>‹ Prev game</button><span>${g ? `${S.i + 1} of ${S.games.length}` : ''}</span><button data-shnav="1" ${S.i >= S.games.length - 1 ? 'disabled' : ''}>Next game ›</button>` : ''}<button class="y" data-shmode>${S.mode === 'game' ? 'Leaderboard' : 'Back to games'}</button></div>`;
+    o.className = S.mode === 'board' ? 'board' : '';
+    o.innerHTML = `<div class="sh-in">${head}${body}${S.err ? `<p class="sh-note">${E(S.err)}</p>` : ''}${nav}</div>`;
+    o.querySelector('[data-shx]').onclick = closeShow;
+    const rv = o.querySelector('[data-shrev]'); if (rv) rv.onclick = () => { S.rev[g.id] = !S.rev[g.id]; if (S.rev[g.id]) X().sfx('reveal'); paintShow() };
+    o.querySelectorAll('[data-shnav]').forEach(b => b.onclick = () => { S.i = Math.max(0, Math.min(S.games.length - 1, S.i + +b.dataset.shnav)); paintShow(); loadShow() });
+    o.querySelector('[data-shmode]').onclick = () => { S.mode = S.mode === 'game' ? 'board' : 'game'; paintShow(); loadShow() };
+  }
+  document.addEventListener('keydown', e => { if (!GR.show) return; if (e.key === 'Escape') closeShow(); else if (e.key === 'ArrowRight') { const b = document.querySelector('[data-shnav="1"]'); b && b.click() } else if (e.key === 'ArrowLeft') { const b = document.querySelector('[data-shnav="-1"]'); b && b.click() } else if (e.key === ' ' || e.key === 'Enter') { const b = document.querySelector('[data-shrev]'); if (b) { e.preventDefault(); b.click() } } });
+
+  // ---------- styles ----------
+  const css = `
+.grw{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto;padding-bottom:20px}
+.grw .sbox.gr1{display:flex;flex-direction:column;gap:10px;margin:6px 0 0;padding:6px 12px 14px;border:2.5px solid #ffd60a;border-radius:20px;min-width:0}
+.grw .sbox.gr1>legend{padding:0 10px;margin:0 auto;font:800 clamp(22px,6.5vw,26px)/1 "Archivo Narrow",sans-serif;color:#ffd60a;text-transform:uppercase;letter-spacing:.02em;text-align:center}
+.grback{align-self:flex-start;background:none;border:0;color:var(--mute);font:600 16px Archivo,sans-serif;padding:8px 0;min-height:44px}
+.grh{font:800 clamp(28px,8.5vw,34px)/1.05 "Archivo Narrow",sans-serif;margin:0}.grh span{color:#ffd60a}
+.grnote{color:var(--mute);font-size:14px;line-height:1.45;margin:0}.grnote.small{font-size:12px}.grnote b{color:var(--ink)}
+.grerr{color:#ff8f8f;font-weight:700;margin:0}
+.grin{width:100%;min-height:52px;border-radius:14px;background:#151c18;border:2px solid #3a463f;color:var(--ink);font:600 19px Archivo,sans-serif;padding:0 14px}
+.grin:focus{outline:none;border-color:#ffd60a}
+#grcode{letter-spacing:.18em;text-transform:uppercase}
+.grlab{font:600 13px Archivo,sans-serif;color:var(--mute)}
+.gry,.grb{min-height:52px;border-radius:14px;font:800 19px "Archivo Narrow",sans-serif;border:0;padding:0 16px;color:var(--ink)}
+.gry{background:#ffd60a;color:#111}.gry:disabled{opacity:.5}
+.grb{background:#2b322f}.grb.danger{background:transparent;border:1px solid #ff8f8f;color:#ff8f8f}
+.wide{width:100%}
+.grjoin{display:flex;gap:10px}.grjoin .gry{flex:none;width:96px}
+.gr2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sbox>.grb{min-height:48px;font-size:17px}.sbox>.grb.wide{grid-column:1/-1}
+.grplus{margin-left:auto;font:800 44px/1 Archivo,sans-serif;color:#ffd60a}
+.grcard .col{min-width:0;flex:1}.grcard .grlead{margin-left:auto;flex:none;max-width:48%;text-align:right;font:600 13px/1.5 Archivo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.grcard .grlead em{display:block;font-style:normal;color:#ffd60a}
+.grrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#1a211d;border:0;border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit;min-height:60px}
+.grrow b{font:800 19px "Archivo Narrow",sans-serif;display:block}.grrow small{color:var(--mute);font-size:13px}
+.grrk{margin-left:auto;font:800 26px "Archivo Narrow",sans-serif;color:#ffd60a}
+.grlink{background:none;border:0;color:#ffd60a;font:inherit;text-decoration:underline;padding:0}
+.grw .card2.grinv{min-height:0;text-align:center;align-items:center;flex-direction:column;gap:6px}.grinv .big{font-size:clamp(32px,10vw,42px);line-height:1.05}
+.grsteps{margin:0;padding-left:22px;line-height:1.5}.grsteps li::marker{color:#ffd60a;font-weight:800}
+.gropt{display:flex;flex-direction:column;gap:3px;text-align:left;width:100%;background:#1a211d;border:2px solid #3a463f;border-radius:14px;padding:12px 14px;color:var(--ink);font:inherit}
+.gropt b{font:800 19px "Archivo Narrow",sans-serif}.gropt small{color:var(--mute);font-size:13px}
+.gropt.on{border-color:#ffd60a;background:rgba(255,214,10,.1)}.gropt.on b::before{content:"✓ ";color:#ffd60a}
+.grstep{display:flex;align-items:center;justify-content:center;gap:16px}.grstep .grb{width:56px;font-size:24px}.grstep span{font-size:17px}.grstep b{font:800 28px "Archivo Narrow",sans-serif;color:#ffd60a}
+.grw .card2.grcode{min-height:0;align-items:center;flex-direction:column;gap:8px}.grcode .code{white-space:nowrap;font:800 clamp(48px,15vw,64px)/1 "Archivo Narrow",sans-serif;letter-spacing:.08em;color:#ffd60a;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.grtop{display:flex;align-items:center;gap:10px}.grtop .shpill{flex:none}
+.grme{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grme>div{background:repeating-linear-gradient(90deg,#1c4f24 0 48px,#235c2b 48px 96px);border:3px solid #0f5222;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.grme .k{font:800 11px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffd60a}
+.grme b{font:800 clamp(24px,7.5vw,30px)/1.05 "Archivo Narrow",sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.4)}.grme small{font-size:12px;line-height:1.25;opacity:.95}
+.grseg{display:flex;background:#1a211d;border-radius:12px;padding:4px}
+.grseg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;font:800 17px "Archivo Narrow",sans-serif;color:var(--mute)}
+.grseg button[aria-selected=true]{background:#ffd60a;color:#111}
+.grlb{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--rule)}
+.grlb.hd{font:700 11px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-top:0}
+.grlb .glrk{width:28px;text-align:center;font:800 20px "Archivo Narrow",sans-serif;color:var(--mute)}
+.grlb .glnm{flex:1;min-width:0;font:600 16px Archivo,sans-serif;overflow-wrap:anywhere}.grlb .glnm small{display:block;color:var(--mute);font-size:12px;font-weight:500}
+.grlb .glrc{font:800 19px "Archivo Narrow",sans-serif;white-space:nowrap}.grlb .glpc{width:44px;text-align:right;color:var(--mute);font-weight:600;font-size:14px}
+.grlb.hd .glrc,.grlb.hd .glnm{font:inherit}
+.grlb.me{background:rgba(255,214,10,.12);border-radius:12px;outline:2px solid #ffd60a;border-bottom:0}.grlb.me .glrk{color:#ffd60a}
+.grgap{text-align:center;color:var(--mute)}
+.host{font:700 10px Archivo,sans-serif;font-style:normal;letter-spacing:.08em;background:#e0443a;color:#fff;border-radius:4px;padding:2px 5px;margin-left:6px;vertical-align:2px}
+.grmem{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule)}.grmem span{flex:1;min-width:0}
+.grchip{min-height:40px;border-radius:20px;border:1px solid var(--rule);background:#1a211d;color:var(--ink);font:700 14px Archivo,sans-serif;padding:0 12px}
+.grchip.on{background:#ffd60a;color:#111;border-color:#ffd60a}.grchip.x{color:#ff8f8f}
+.grstar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:10px;border-radius:24px;border:2px solid #ffd60a;background:transparent;color:#ffd60a;font:800 19px "Archivo Narrow",sans-serif}
+.grstar small{font:600 13px Archivo,sans-serif;color:var(--mute)}.grstar.on{background:#ffd60a;color:#111}.grstar.on small{color:#333}
+.grqr{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px}
+.grqr>div{background:#0b120d;border:2.5px solid #ffd60a;border-radius:22px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,100%)}
+.grqr .q{background:#fff;border-radius:12px;padding:8px;width:100%}.grqr svg{display:block;width:100%;height:auto}.grqr b{font:800 26px "Archivo Narrow",sans-serif}.grqr em{font-style:normal;color:#ffd60a;font-weight:800}
+html.grshowing{overflow:hidden}
+#grshow{position:fixed;inset:0;z-index:150;overflow:auto;color:#f4f6f8;background:#06140b repeating-linear-gradient(90deg,#0d2a15 0 80px,#10301a 80px 160px);font-family:Archivo,sans-serif}
+#grshow .sh-in{min-height:100%;display:flex;flex-direction:column;gap:clamp(12px,2.4vh,24px);padding:clamp(14px,3vw,40px) clamp(14px,4vw,56px)}
+.sh-top{display:flex;align-items:center;gap:12px}.sh-brand{font:800 clamp(20px,2.6vw,34px) "Archivo Narrow",sans-serif}.sh-brand b{color:#ffd60a}.sh-brand em{font-style:normal;color:#a7b0bd;font-weight:600}
+.sh-live{margin-left:auto;display:flex;align-items:center;gap:8px;font:700 clamp(12px,1.4vw,18px) Archivo,sans-serif;letter-spacing:.14em}.sh-live i{width:12px;height:12px;border-radius:50%;background:#e0443a}
+.sh-x{background:#252b2f;border:0;color:#fff;border-radius:22px;min-width:44px;min-height:44px;font-size:18px}
+.sh-game{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.6vw,20px);font:800 clamp(28px,4.6vw,60px)/1.05 "Archivo Narrow",sans-serif;text-align:center}
+.sh-tm{display:inline-flex;align-items:center;justify-content:center;width:clamp(44px,5.4vw,72px);height:clamp(44px,5.4vw,72px);border-radius:12px;font:700 clamp(13px,1.6vw,22px) Archivo,sans-serif;color:#fff;flex:none;border-bottom:3px solid rgba(0,0,0,.35)}
+.sh-cols{display:grid;gap:clamp(14px,3vw,40px)}
+.sh-box{border:2.5px solid #ffd60a;border-radius:20px;background:rgba(8,16,10,.85);padding:clamp(12px,1.8vw,24px)}
+.sh-box h3{margin:0 0 4px;font:800 clamp(22px,2.4vw,32px) "Archivo Narrow",sans-serif;color:#ffd60a;text-transform:uppercase}
+.sh-row{display:flex;align-items:center;gap:12px;padding:clamp(8px,1.3vh,16px) 4px;border-bottom:1px solid rgba(255,255,255,.1)}.sh-row:last-child{border-bottom:0}
+.sh-av{width:clamp(36px,4vw,54px);height:clamp(36px,4vw,54px);border-radius:50%;background:#ffd60a;color:#111;display:flex;align-items:center;justify-content:center;font:800 clamp(16px,2vw,24px) "Archivo Narrow",sans-serif;flex:none}
+.sh-row:nth-child(3) .sh-av{background:#6ee7a0}.sh-row:nth-child(4) .sh-av{background:#8fc3ff}.sh-row:nth-child(5) .sh-av{background:#ff8f8f}
+.sh-nm{flex:1;min-width:0;font:600 clamp(18px,2.2vw,30px) Archivo,sans-serif}.sh-nm small{display:block;font-size:.55em;color:#a7b0bd}
+.sh-ln{font:800 clamp(28px,3.8vw,52px)/1 "Archivo Narrow",sans-serif;white-space:nowrap}.sh-ln em{font:500 16px Archivo,sans-serif;color:#a7b0bd}
+.sh-rk{font:800 clamp(24px,3vw,36px) "Archivo Narrow",sans-serif;color:#a7b0bd;width:1.4em}.sh-rk.y{color:#ffd60a}
+.sh-st{width:clamp(120px,13vw,190px);text-align:center}
+.sh-stamp{display:inline-block;transform:rotate(-6deg);border:3px solid currentColor;border-radius:6px;padding:2px 10px;font:800 clamp(15px,1.7vw,22px) "Archivo Narrow",sans-serif;letter-spacing:.1em;font-style:normal;animation:shst .35s both}
+.sh-stamp.dead{color:#6ee7a0}.sh-stamp.sharp{color:#ffd60a}.sh-stamp.bold{color:#fff}
+@keyframes shst{from{transform:rotate(-6deg) scale(2);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+.sh-crowd{margin:10px 0 0;font:600 clamp(15px,1.6vw,20px) Archivo,sans-serif;color:#a7b0bd}.sh-crowd b{color:#fff}
+.sh-card{position:relative;width:100%;min-height:clamp(170px,30vh,320px);border:0;background:none;padding:0;perspective:1200px;color:#fff;font:inherit}
+.sh-card>span{position:absolute;inset:0;border-radius:20px;border:3px solid #ffd60a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;backface-visibility:hidden;transition:transform .6s}
+.sh-card .f{background:repeating-linear-gradient(45deg,#14552a 0 14px,#176030 14px 28px)}.sh-card .bk{background:#0f1a12;transform:rotateY(180deg)}
+.sh-card.rev .f{transform:rotateY(-180deg)}.sh-card.rev .bk{transform:rotateY(0)}
+.sh-card .k{font:800 clamp(13px,1.5vw,20px) Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd60a}
+.sh-card b{font:800 clamp(60px,9vw,130px)/1 "Archivo Narrow",sans-serif;color:#ffd60a}.sh-card .bk b{font-size:clamp(48px,7vw,110px)}
+.sh-card small{font-size:clamp(13px,1.4vw,18px);color:#a7b0bd}
+.sh-nav{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-nav span{color:#a7b0bd;font-weight:600}
+.sh-nav button{min-height:48px;border-radius:24px;border:0;background:#252b2f;color:#fff;font:800 18px "Archivo Narrow",sans-serif;padding:0 18px}.sh-nav button:disabled{opacity:.4}.sh-nav .y{margin-left:auto;background:#ffd60a;color:#111}
+.sh-note{color:#a7b0bd;font-size:16px}
+.sh-join{display:flex;align-items:center;justify-content:center;gap:18px;font:800 clamp(20px,2.4vw,30px) "Archivo Narrow",sans-serif;text-align:center;flex-wrap:wrap}.sh-join b{color:#ffd60a}
+.sh-qr{display:block;width:clamp(90px,10vw,130px);background:#fff;border-radius:10px;padding:6px}.sh-qr svg{display:block;width:100%;height:auto}
+@media (max-width:600px){.sh-brand em{display:none}.sh-st{width:auto}.sh-stamp{font-size:13px;padding:1px 6px;border-width:2px}.sh-row{gap:8px}.sh-ln{font-size:28px}.sh-nm{font-size:18px}}
+@media (min-width:760px) and (min-aspect-ratio:4/3){.sh-cols{grid-template-columns:1fr 1fr}.sh-cols.g{grid-template-columns:1.45fr 1fr;align-items:start}
+ .sh-brand{font-size:2.7vw}.sh-live{font-size:1.5vw}.sh-game{font-size:5.2vw}.sh-tm{width:6vw;height:6vw;font-size:1.8vw}
+ .sh-box h3{font-size:2.6vw}.sh-row{padding:2.2vh 4px}.sh-av{width:4.4vw;height:4.4vw;font-size:2.1vw}.sh-nm{font-size:2.5vw}.sh-ln{font-size:4.4vw}.sh-rk{font-size:3.2vw}
+ .sh-st{width:15vw}.sh-stamp{font-size:1.9vw}.sh-crowd{font-size:1.8vw}.sh-card{min-height:42vh}.sh-card b{font-size:12vw}.sh-card .bk b{font-size:8.5vw}.sh-card .k{font-size:1.7vw}
+ .sh-nav button{min-height:56px;font-size:22px;padding:0 24px}.sh-join{font-size:2.6vw}.sh-qr{width:12vw}}
+`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  // ---------- start ----------
+  if (!ON) return;
+  const _save = L.store.save.bind(L.store); L.store.save = function () { const r = _save.apply(this, arguments); GR.queue(); return r };
+  function whenReady(fn) { if (L.store && L.store._ready && L.D) fn(); else setTimeout(() => whenReady(fn), 250) }
+  whenReady(async () => {
+    let code = null; try { code = localStorage.getItem('gc.join'); localStorage.removeItem('gc.join') } catch (e) { }
+    try { const u = new URL(location.href); if (u.searchParams.get('join')) { code = code || u.searchParams.get('join'); u.searchParams.delete('join'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) } } catch (e) { }
+    if (code) openInvite(code);
+    if (hasAcct()) { try { await session(false); await loadMe(); syncPicks(); if (X().view === 'home' || (X().view === 'groups' && GR.screen !== 'join')) rr() } catch (e) { console.warn('groups start', e) } }
+  });
+})();

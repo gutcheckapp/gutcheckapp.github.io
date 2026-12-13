@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-pal="stadium"><head><meta charset="utf-8">
+<script>try{var gj=new URLSearchParams(location.search).get('join');if(gj)localStorage.setItem('gc.join',gj)}catch(e){}</script>
 <script>/* Moved from chairmanofthe13.github.io/gut-check-data: that old address forwards here with its saved picks and settings in #gcimport=. Phones keep saved data per address, so this carries it over once. If this address already has picks, only fill in what is missing (never overwrite). */
 (function(){try{var m=location.hash.match(/[#&]gcimport=([^&]*)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
 var d=JSON.parse(decodeURIComponent(m[1])),fresh=!localStorage.getItem('linelab.v1'),n=0;
@@ -761,13 +762,14 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='038dc84e58';
+<script>window.GC_BUILD='aabb76c991';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=038dc84e58"></script>
+<script src="core.js?v=aabb76c991"></script>
+<script src="sb-config.js?v=aabb76c991"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -999,7 +1001,7 @@ function gut(){
    :v.dec?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:'';
   return `<div class="p2${cf?' cflip':''}">${box}${say?`<p class="p2y">${say}</p>`:''}<div class="sides">${sb(g.a)}${sb(g.h)}</div>
    ${shut&&v.dec!=='pass'?'':`<button class="nopick" data-side="pass" aria-pressed="${v.dec==='pass'}" ${shut?'disabled':''}>${v.dec==='pass'?'✓ No pick':'No pick'}</button>`}
-   ${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
+   ${window.GR?GR.starBtn(g,v,side,shut):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
  // ---- one game
  if(VIEW==='one'&&games.length){
   if(!ONE||!games.some(g=>g.id===ONE)) ONE=(games.find(g=>!closed(g)&&(st(g)!=='D'))||games[0]).id;
@@ -1060,7 +1062,7 @@ function shopCell(x){
  return `<small class="shop">${gain>0?'<b>Best:</b>':'Best:'} ${E(b.t)} ${E(L.sg(b.pt))} <span class="pr">(${E(L.price(b.pr))})</span>${gain>0?` <span class="gain">+${gain} pt</span>`:''}</small>`;
 }
 
-function bindGut(){
+function bindGut(){if(window.GR)GR.bindStar();
  const ws=$('#wkS');if(ws)ws.onchange=()=>{gutWk=+ws.value;ONE=null;VIEW='list';render()};
  const px=$('[data-prx]');if(px)px.onclick=()=>{PRAC=false;gutWk=L.D.current_week;ONE=null;VIEW='list';render();scrollTo(0,0)};
  const hb=document.querySelector('[data-help]');if(hb)hb.onclick=()=>{const h=document.querySelector('.helpx');if(!h)return;h.hidden=!h.hidden;hb.setAttribute('aria-expanded',String(!h.hidden))};
@@ -1881,19 +1883,20 @@ function homeView(){
  return `${newb}<nav class="home" aria-label="Main menu">
  <fieldset class="sbox"><legend>Make this week’s picks</legend>
  <button class="tile pk" data-go="gut"><span class="gfx">${ball}</span>${stkH}<span class="chip">${pkChip}</span><span class="tl">Make Your Picks</span><span class="tn">${pkInfo}</span></button></fieldset>
+ ${window.GR?GR.homeBox():''}
  <fieldset class="sbox"><legend>Your season record</legend>
  <button class="card2 wide" data-go="record"><span class="col"><span class="big">${L.rec(sr)}</span><span class="k">${rcK}</span></span><span class="bars" aria-hidden="true">${bars}</span></button></fieldset>
  <fieldset class="sbox"><legend>Playoff Picture</legend>${all}${odds}${guide}</fieldset>
  <button class="tile st" data-go="settings">${svg('settings',26)}<span class="tl">Settings</span><span class="tgo" aria-hidden="true">›</span></button>
  ${SPONSOR?`<div class="spon"><span class="pby">presented by</span><b>${E(SPONSOR.name)}</b></div>`:''}
  </nav>`}
-function bindHome(){const nh=document.querySelector('[data-intro]');if(nh)nh.onclick=()=>intro(false);document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;if(view==='gut')gutWk=L.D.current_week;if(view==='team'){PIC=!!b.dataset.pic;NEEDS=false;PEEK=null}render();scrollTo(0,0);
+function bindHome(){if(window.GR)GR.bindHome();const nh=document.querySelector('[data-intro]');if(nh)nh.onclick=()=>intro(false);document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{view=b.dataset.go;if(view==='gut')gutWk=L.D.current_week;if(view==='team'){PIC=!!b.dataset.pic;NEEDS=false;PEEK=null}render();scrollTo(0,0);
  if(b.dataset.at==='rg'){const g=document.querySelector('.gtabs');if(g)scrollTo(0,g.getBoundingClientRect().top+scrollY-90)}})}
 function renderTabsNX(){const t=[['home','Home'],['gut','Picks'],['record','Record'],['team','Playoffs'],...(LAB?[['build','Playbook'],['picks','Model'],['board','Standings']]:[]),['settings','Settings']];
- if(!t.some(x=>x[0]===view))view='gut';
+ if(!t.some(x=>x[0]===view)&&view!=='groups')view='gut';
  document.getElementById('tabs').innerHTML=t.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===view}">${ICO[v]?`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[v]}</svg>`:''}<span>${n}</span></button>`).join('');}
 function renderTabs(){if(NX)return renderTabsNX();const t=[['gut','Gut Instincts'],['record','My Record'],['team','Playoffs'],...(LAB?[['build','Playbook'],['picks','Picks'],['board','Standings']]:[]),['settings','<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-3px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span class="sr">Settings</span>']];
- if(!t.some(x=>x[0]===view))view='gut';
+ if(!t.some(x=>x[0]===view)&&view!=='groups')view='gut';
  document.getElementById('tabs').innerHTML=t.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===view}">${n}</button>`).join('');}
 
 // Share pill (Brian 2026-12-12): one blue Share button in the header corner of Picks, Record and Playoffs.
@@ -1951,7 +1954,7 @@ function shareUi(){const hr=document.querySelector('header .hr');if(!hr)return;l
   d.innerHTML=`<b>Brag about your picks</b>Tap Share any time to post your picks or your team’s odds.<button>Got it</button>`;
   d.style.top=(r.bottom+scrollY+12)+'px';d.style.right=Math.max(8,innerWidth-r.right)+'px';d.style.setProperty('--ar',Math.max(16,r.width/2-10)+'px');d.querySelector('button').onclick=shTipOff;document.body.appendChild(d);return}
  b.classList.remove('glow');setTimeout(()=>{if(document.getElementById('shpill')===b)nudgeCheck()},900)}
-const TITLES={home:'Gut <span>Check</span>',record:'Your Record',team:'Team Playoff Odds',settings:'Settings',build:'Playbook',picks:'Model',board:'Standings'};
+const TITLES={groups:'Pick <span>Groups</span>',home:'Gut <span>Check</span>',record:'Your Record',team:'Team Playoff Odds',settings:'Settings',build:'Playbook',picks:'Model',board:'Standings'};
 function setTitle(){const h=document.querySelector('header h1');if(!h)return;
  h.innerHTML=view==='team'&&PIC&&L.D.po?'Playoff Picture':view==='gut'?`Your Picks <small>· Week ${gutWk??L.D.current_week}</small>`:(TITLES[view]||TITLES.home);h.classList.toggle('scr',view!=='home')}
 // 1: first-time walkthrough (shown once, after the opening screen). Four spotlight steps on a sample game:
@@ -2060,7 +2063,7 @@ function render(){
  if(view!=='gut')PRAC=false;
  renderTabs();setTitle();if(view==='home'&&L.store._ready&&!TOUR)setTimeout(()=>tour(),400);if(view==='team'&&!TOUR)setTimeout(()=>tourPO(),500);document.documentElement.toggleAttribute('data-home',view==='home');
  const m=$('#main');
- if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){m.innerHTML=panelize(recordView());bindRecord()}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else{m.innerHTML=board();bindBoard()}
+ if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){m.innerHTML=panelize(recordView());bindRecord()}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else if(view==='groups'&&window.GR){m.innerHTML=GR.view();GR.bind()}else{m.innerHTML=board();bindBoard()}
  if(!RESCHK&&L.store._ready)setTimeout(resultsCheck,700);
  if(L.store._ready)shareUi();
 }
@@ -2073,4 +2076,7 @@ const spEl=(()=>{const d=document.getElementById('splash');if(!d)return null;
  d.onclick=()=>spOff();return d})(),spEnd=window.GC_SPUNTIL||((window.GC_SPT0||Date.now())+3500);
 function spOff(){if(!spEl||spEl.classList.contains('out'))return;spEl.classList.add('out');setTimeout(()=>spEl.remove(),450)}
 L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(spEl&&!window.GC_RELOADING)setTimeout(spOff,Math.max(0,spEnd-Date.now()))})).catch(e=>{spOff();$('#main').innerHTML='<p class="note">Could not load data.</p>';console.error(e)});
-}</script></body></html>
+// bridge for groups.js (this script is one block, so its let/const names aren't global)
+window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
+}</script>
+<script src="groups.js?v=aabb76c991"></script></body></html>
