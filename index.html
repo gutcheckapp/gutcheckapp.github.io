@@ -822,15 +822,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='7e2d42d28e';
+<script>window.GC_BUILD='4537d12b18';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=7e2d42d28e"></script>
-<script src="sb-config.js?v=7e2d42d28e"></script>
-<script src="stats.js?v=7e2d42d28e"></script>
+<script src="core.js?v=4537d12b18"></script>
+<script src="sb-config.js?v=4537d12b18"></script>
+<script src="stats.js?v=4537d12b18"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2278,7 +2278,43 @@ function render(){
  if(!RESCHK&&L.store._ready)setTimeout(resultsCheck,700);
  if(L.store._ready)shareUi();
  if(L.store._ready&&window.GCS&&!TOUR)GCS.screen(statPath(),document.querySelector('header h1')?.textContent||'');
+ navSync();
 }
+// phone Back button (Brian 2026-12-14): every screen and pop-up gets a browser history entry, so Android Back goes back one
+// screen (game → week list → Home) or closes the open pop-up, instead of leaving the app. Home is the root: Back there exits.
+const OVSEL='.whys,#shs,#funo,#ix,.grqr,#grshow,#tw',ESCOV='.whys,#ix,#grshow,#tw'; // ESCOV pop-ups close themselves on Escape (cleans up their listeners)
+let NAVREST=false,NAVSKIP=0;
+function navNow(){const s={v:view};
+ if(view==='gut'){s.V=VIEW;s.W=gutWk;s.P=PRAC;if(VIEW==='one')s.O=ONE}
+ else if(view==='team'){s.I=PIC;s.N=NEEDS;s.K=PEEK}
+ else if(view==='groups'&&window.GR){s.g=GR.screen;s.c=GR.cur}
+ return s}
+const navKey=s=>{if(!s)return '{"v":"home"}';const k={...s};delete k.O;delete k.d;delete k.y;delete k.ov;delete k.pk;return JSON.stringify(k)};
+const navOv=()=>{const a=document.querySelectorAll(OVSEL);return a.length?a[a.length-1]:null};
+function navSync(){if(NAVREST||TOUR)return;const cur=history.state||{},now=navNow();
+ if(navKey(cur)===navKey(now)){if(cur.O!==now.O)history.replaceState({...cur,O:now.O},'');return}
+ if(view==='home'&&(cur.d||0)>0&&!cur.ov){history.go(-cur.d);return}   // back to the root entry, so Back on Home exits
+ if(!cur.ov&&(cur.d||0)>0&&cur.pk===navKey(now)){NAVSKIP++;history.back();return} // in-app Back / All games: pop, don't stack
+ if(cur.ov&&!navOv()){history.replaceState({...now,d:cur.d||0,pk:navKey(cur)},'');return} // a pop-up just led to this screen: take its place
+ try{history.replaceState({...cur,y:scrollY},'')}catch(e){}
+ history.pushState({...now,d:(cur.d||0)+1,pk:navKey(cur)},'')}
+function navRestore(s){s=s||{v:'home'};if(navKey(s)===navKey(navNow())&&s.O===navNow().O)return;
+ NAVREST=true;try{view=s.v||'home';
+  if(view==='gut'){VIEW=s.V||'list';gutWk=s.W??L.D.current_week;PRAC=!!s.P;ONE=s.O??null}
+  if(view==='team'){PIC=!!s.I;NEEDS=!!s.N;PEEK=s.K??null}
+  if(view==='groups'&&window.GR){GR.screen=s.g||'list';GR.cur=s.c??GR.cur}
+  render()}finally{NAVREST=false}
+ scrollTo(0,s.y||0)}
+function navClose(o){if(o.matches(ESCOV))document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ if(o.isConnected)o.remove();if(!document.querySelector('.whys'))document.body.classList.remove('noscroll')}
+addEventListener('popstate',e=>{if(NAVSKIP){NAVSKIP--;return}
+ const o=navOv();if(o){NAVREST=true;try{navClose(o)}finally{NAVREST=false}navRestore(e.state);return}
+ if(e.state&&e.state.ov){history.back();return}                           // a pop-up entry with nothing open: step past it
+ navRestore(e.state)});
+new MutationObserver(()=>{if(NAVREST)return;const open=!!navOv(),st=history.state||{};
+ if(open&&!st.ov)history.pushState({...st,ov:1,d:(st.d||0)+1},'');
+ else if(!open&&st.ov){NAVSKIP++;history.back()}}).observe(document.body,{childList:true});
+try{history.replaceState({v:'home',d:0},'')}catch(e){}                   // the app always opens on Home
 // anonymous screen names for GoatCounter (stats.js); nothing about the person or their picks
 function statPath(){if(view==='gut')return PRAC?'/practice':VIEW==='one'?'/picks/game':'/picks';if(view==='team')return PIC?'/playoff-picture':NEEDS?'/playoffs/what-they-need':'/playoffs';return '/'+view}
 const PALS=[['stadium','Stadium','#15171c','#2c323d','#ffd60a'],['contrast','High contrast','#000000','#ffffff','#ffe600']]; // trimmed to two (2026-12-09); any other saved choice falls back to Stadium
@@ -2293,4 +2329,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=7e2d42d28e"></script></body></html>
+<script src="groups.js?v=4537d12b18"></script></body></html>
