@@ -810,15 +810,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='266b828ebf';
+<script>window.GC_BUILD='20100a561d';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=266b828ebf"></script>
-<script src="sb-config.js?v=266b828ebf"></script>
-<script src="stats.js?v=266b828ebf"></script>
+<script src="core.js?v=20100a561d"></script>
+<script src="sb-config.js?v=20100a561d"></script>
+<script src="stats.js?v=20100a561d"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1435,7 +1435,7 @@ function teamView(){
     ${items.some(i=>i.tb)?`<div class="tbdiv"><span>Only matters in a tiebreaker</span></div><ul class="ckl tbl">${items.filter(i=>i.tb).map(it=>row({...it,sub:it.sub.split(' · ')[0],lo:null,sw:0,d:null,why:tbTxt(it.tb,T)})).join('')}</ul>`:''}
     ${small.length?`<details class="sec" data-sec="dm"><summary><span class="sx" aria-hidden="true">+</span><b>Can't affect the ${E(nick(T))}</b><small class="note">${small.length} game${small.length>1?'s':''}</small></summary><div class="sb"><p class="note" style="margin:0">${small.map(r=>E(r.g.a+' @ '+r.g.h)).join(' · ')}</p></div></details>`:''}
     ${goal==='po'&&!t.cpo&&!t.epo&&t.po>=.005?`<div class="sdist" aria-label="Chance of each seed">${(()=>{const v=[...sd,1-t.po],mx=Math.max(...v,.01);return v.map((x,j)=>`<div class="${j===7?'out':''}"><span>${x>=.005?Math.round(x*100)+'%':''}</span><i style="height:${x>0?Math.max(2,Math.round(x/mx*56)):0}px"></i><small>${j===7?'Out':'#'+(j+1)}</small></div>`).join('')})()}</div><p class="note" style="margin:2px 0 0;text-align:center;font-size:12px">Chance of each playoff seed</p>`:''}
-    ${path&&goal==='po'?`<section class="path"><h3>How the ${E(nick(T))} get in</h3>${path.found?`<p>Win out${path.must.length?`, and these have to happen this week: <b>${path.must.map(E).join(', ')}</b>`:''}${path.helps.length?`. Biggest help this week: <b>${path.helps.map(x=>E(x)+' wins').join(', ')}</b>`:''}.</p>`:`<p>No path found in our simulations, but the ${E(nick(T))} aren't mathematically eliminated yet.</p>`}</section>`:''}
+    ${path&&goal==='po'?`<section class="path"><h3>How the ${E(nick(T))} get in</h3>${path.found?`<p>Win out${path.must.length?`, and these have to happen this week: <b>${path.must.map(E).join(', ')}</b>`:''}${path.helps.length?`. Biggest help this week: <b>${path.helps.map(x=>E(x)+' wins').join(', ')}</b>`:''}.</p>`:`<p>None of our test seasons found a way in for the ${E(nick(T))}. The NFL math hasn't fully ruled them out yet, so a very rare path may still exist.</p>`}</section>`:''}
 `}
    </section>`})()}</fieldset>
   ${goal?seasonBlock(t,T,goal,c):''}
@@ -2190,4 +2190,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=266b828ebf"></script></body></html>
+<script src="groups.js?v=20100a561d"></script></body></html>
