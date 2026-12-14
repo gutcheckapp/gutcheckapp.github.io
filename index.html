@@ -800,6 +800,12 @@ header .hr h1{min-width:0}
 .whyp h5{margin:14px 0 4px;color:var(--yel);font-size:14px;letter-spacing:.06em;text-transform:uppercase}.whyp p{margin:6px 0}
 .wex{margin:4px 0;padding-left:22px}.wex li{margin:4px 0}.wex li.wif{font-weight:800;list-style:none;margin-left:-22px;margin-top:10px}.wex ul{margin:2px 0;padding-left:18px;font-weight:400}
 .wfoot{margin-top:12px!important;font-size:13px}
+.wg .wayc{color:var(--yel);border:2px solid var(--yel);cursor:pointer;background:#ffd60a14}.wg .wayc:active{background:#ffd60a33}.waynote{margin-top:8px}
+.wwk{margin:14px 0 4px;color:var(--yel);font:800 14px Archivo,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.wayl{list-style:none;margin:0;padding:0}.wayl li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff14;font-size:16px}
+.wayl li i{flex:none;width:20px;height:20px;border:2px solid #fffa;border-radius:5px}.wayl li.own{font-weight:800}.wayl li.own i{border-color:var(--yel)}
+.wayl li small{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
+.wshare{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:0;background:#2f7cf6;color:#fff;font-weight:800;font-size:16px}
 .wclose{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:0;background:var(--yel);color:#111;font-weight:800;font-size:16px}
 body.noscroll{overflow:hidden}
 .hero.out{padding-bottom:64px}.estamp{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) rotate(-6deg);border:4px solid #ff5a5a;color:#ff5a5a;font:900 26px Archivo,sans-serif;letter-spacing:.08em;padding:2px 14px;border-radius:10px;background:#1a0b0bee;z-index:3;white-space:nowrap}
@@ -816,15 +822,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='419ee403b9';
+<script>window.GC_BUILD='331f43ffde';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=419ee403b9"></script>
-<script src="sb-config.js?v=419ee403b9"></script>
-<script src="stats.js?v=419ee403b9"></script>
+<script src="core.js?v=331f43ffde"></script>
+<script src="sb-config.js?v=331f43ffde"></script>
+<script src="stats.js?v=331f43ffde"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1476,11 +1482,12 @@ function everyWay(t,T){const cb=ewFix(t);if(!cb||!cb.rows||!cb.rows.length)retur
  const n=cb.games.length,pc=ewCell,rows=ewRows(cb);
  const body=rows.map(r=>{const w=t.w+[...r.c].filter(x=>x==='W').length,l=t.l+[...r.c].filter(x=>x==='L').length;
   return [...r.c].map(x=>`<div class="${x==='W'?'w':'l'}">${x}</div>`).join('')+`<div class="rec">${w}–${l}${t.tie?'–'+t.tie:''}</div>`+
-  ['po','dv','s1'].map(k=>{const[c,x]=pc(r,k);return `<div class="p ${c}">${x}</div>`}).join('')}).join('');
+  ['po','dv','s1'].map(k=>{const[c,x]=pc(r,k);return k==='po'&&r.way&&r.pox===0?`<div class="p wayc" data-way="${r.c}" role="button" tabindex="0" aria-label="One sure way in when they go ${w}–${l}">${x} ›</div>`:`<div class="p ${c}">${x}</div>`}).join('')}).join('');
+ const anyWay=cb.rows.some(r=>r.way&&r.pox===0);
  const hd=cb.games.map(g=>`<div class="h">${g.home?'vs':'at'}${badge(g.o)}</div>`).join('');
  return `<details class="ewy"${EWOPEN?' open':''}><summary><span><b>Rest of season, game by game</b><small>Every way the last ${n===1?'game':n+' games'} can go</small></span><i aria-hidden="true">›</i></summary>
  <p class="note">Each row is one way their last ${n===1?'game':n+' games'} can turn out, best first. <b class="gold">IN</b> means mathematically guaranteed and OUT means it can't happen. The odds use Vegas lines for every other game.</p>
- <div class="wg" style="--n:${n}" role="table" aria-label="Every way the season can go">${hd}<div class="h">Record</div><div class="h">Play&shy;offs</div><div class="h">Div</div><div class="h">#1 seed</div>${body}</div></details>`}
+ <div class="wg" style="--n:${n}" role="table" aria-label="Every way the season can go">${hd}<div class="h">Record</div><div class="h">Play&shy;offs</div><div class="h">Div</div><div class="h">#1 seed</div>${body}</div>${anyWay?`<p class="note waynote">Long shot? Tap a yellow <b>›</b> to see one sure way in.</p>`:''}</details>`}
 let EWOPEN=false;document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('ewy'))EWOPEN=e.target.open},true);
 function condTxt(c,T){
  if(c.k==='game')return `the ${nick(c.w)} beat the ${nick(c.l)} (week ${c.wk})`;
@@ -1560,6 +1567,7 @@ function bindTeam(){
  document.querySelectorAll('[data-peek]').forEach(b=>b.onclick=()=>{PEEK=b.dataset.peek;render();scrollTo(0,0)});
  const bk=document.querySelector('[data-back]');if(bk)bk.onclick=()=>{PEEK=null;render();scrollTo(0,0)};
  const mn=document.querySelector('[data-mine]');if(mn)mn.onclick=()=>{MYT=PEEK;PEEK=null;try{localStorage.setItem('gc.team',MYT)}catch(e){};toast(MYT+' is your team');render();scrollTo(0,0)};
+ document.querySelectorAll('[data-way]').forEach(b=>{const go=()=>openWay(CUR,b.dataset.way);b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
  document.querySelectorAll('[data-why]').forEach(b=>{const go=()=>{const P=L.D.po;openWhy(b.dataset.why,CUR,goalsFor(P,CUR).cur)};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
  document.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true'){toast(b.dataset.rg==='dv'?'The division is settled':b.dataset.rg==='s1'?'The #1 seed is settled':'Playoff spot is settled');return}RGSEL[CUR]=b.dataset.rg;const y=scrollY;render();scrollTo(0,y)});
  document.querySelectorAll('details.sec').forEach(d=>d.ontoggle=()=>{const x=d.querySelector('.sx');if(x)x.textContent=d.open?'−':'+'});
@@ -1599,6 +1607,80 @@ function openWhy(gid,T,goal){const P=L.D.po,g=(P.games||[]).find(x=>x.id===gid);
  document.body.appendChild(sh);document.body.classList.add('noscroll');
  const close=()=>{sh.remove();document.body.classList.remove('noscroll');document.removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
  sh.onclick=e=>{if(e.target===sh||e.target.closest('[data-whyx]'))close()};document.addEventListener('keydown',esc);sh.querySelector('[data-whyx]').focus({preventScroll:true});sh.querySelector('.whyp').scrollTop=0}
+// a long-shot row of the game-by-game table: one set of results that puts the team in for sure (pipeline way_in)
+const DAYW={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};
+function wayData(T,c){const P=L.D.po,t=P.teams[T],cb=ewFix(t),r=cb&&cb.rows.find(x=>x.c===c);if(!r||!r.way)return null;
+ const own=cb.games.map((g,i)=>({wk:g.wk,own:1,w:c[i]==='W'?T:g.o,l:c[i]==='W'?g.o:T})),nw=[...c].filter(x=>x==='W').length,nl=c.length-nw;
+ const w=t.w+nw,l=t.l+nl,rec=`${w}–${l}${t.tie?'–'+t.tie:''}`;
+ const head=nl===0?`${nick(T)} win out (${rec})`:nw===0?`${nick(T)} lose out (${rec})`:`${nick(T)} go ${nw}–${nl} (${rec})`;
+ const all=own.concat(r.way.map(x=>({...x,own:0}))),wks=[...new Set(all.map(x=>x.wk))].sort((a,b)=>a-b);
+ const weeks=wks.map(k=>({wk:k,items:all.filter(x=>x.wk===k).sort((a,b)=>b.own-a.own)}));
+ const odds=r.po<5?'under 1%':Math.max(1,Math.round(r.po/10))+'%';
+ return {T,c,r,head,weeks,odds,n:r.way.length}}
+const wayTxt=(x,T)=>x.own?(x.w===T?`${nick(T)} beat the ${nick(x.l)}`:`${nick(T)} lose to the ${nick(x.w)}`):`${nick(x.w)} beat ${nick(x.l)}`;
+function openWay(T,c){const D=wayData(T,c);if(!D)return;try{GCS.ev('open-way-in')}catch(e){}
+ const sh=document.createElement('div');sh.id='whys';sh.className='whys';
+ sh.innerHTML=`<div class="whyp" role="dialog" aria-modal="true" aria-labelledby="wayT"><div class="grab" aria-hidden="true"></div>
+  <h3 id="wayT">${E(D.head)}</h3><p class="wsub">Our odds for this row: ${D.odds}. It's a long shot, but it can happen.</p>
+  <p><span class="wpill">ONE SURE WAY IN</span></p>
+  <h5>If all of this happens, the ${E(nick(T))} are in</h5>
+  ${D.weeks.map(W=>{const dy=[...new Set(W.items.map(x=>x.d).filter(d=>d&&DAYW[d]))];return `<div class="wwk">Week ${W.wk}</div><ul class="wayl">${W.items.map(x=>`<li class="${x.own?'own':''}"><i aria-hidden="true"></i><span>${E(wayTxt(x,T))}</span>${x.own?'<small>their game</small>':x.d&&DAYW[x.d]?`<small>${DAYW[x.d]}</small>`:''}</li>`).join('')}</ul>`}).join('')}
+  <p class="note wfoot">Guaranteed by the NFL tiebreaker rules, ties in any other game included. It's one way in; there can be others. Games not listed don't matter for this path.</p>
+  <button class="wshare" data-wsh>Share this path</button>
+  <button class="wclose" data-whyx>Got it</button></div>`;
+ document.body.appendChild(sh);document.body.classList.add('noscroll');
+ const close=()=>{sh.remove();document.body.classList.remove('noscroll');document.removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
+ sh.onclick=e=>{if(e.target===sh||e.target.closest('[data-whyx]'))close()};document.addEventListener('keydown',esc);
+ sh.querySelector('[data-wsh]').onclick=()=>{close();shareWay(T,c)};
+ sh.querySelector('[data-whyx]').focus({preventScroll:true});sh.querySelector('.whyp').scrollTop=0}
+async function drawWay(T,c,size){const D=wayData(T,c),P=L.D.po,W=1080,story=size==='story',H=story?1920:1350;
+ try{await document.fonts.ready}catch(e){}
+ let icon=null;try{icon=new Image();icon.src='icon-192.png';await icon.decode()}catch(e){icon=null}
+ const spl=await spLogo(),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const F=(w,s,f)=>`${w} ${s}px ${f==='n'?'"Archivo Narrow","Arial Narrow"':'Archivo,Arial'},sans-serif`;
+ const rr=(X,Y,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)};
+ const txt=(s,X,Y,font,col,al)=>{x.font=font;x.fillStyle=col;x.textAlign=al||'left';x.fillText(s,X,Y);x.textAlign='left'};
+ const footH=story?300:150,FY=H-footH,M=64,CW=W-2*M,tc=L.TEAMC[T]||['#333','#777','#fff'];
+ const gr=x.createLinearGradient(0,0,0,FY);gr.addColorStop(0,'#0f3d1c');gr.addColorStop(1,'#07210f');x.fillStyle=gr;x.fillRect(0,0,W,FY);
+ const bY=story?150:44,bH=story?112:96;shareBanner(x,`How the ${nick(T)} get in`,64,bY,bH,'#ffd60a','#111111');
+ let y=bY+bH+(story?70:54);
+ rr(M,y-38,58,58,12);x.fillStyle=tc[0];x.fill();x.lineWidth=3;x.strokeStyle=tc[1];x.stroke();txt(T,M+29,y-1,F(800,19,'a'),tc[2],'center');
+ txt(D.head,M+76,y,F(800,44,'n'),'#fff');y+=story?56:50;
+ txt(`One sure way in · Week ${P.week} · our odds ${D.odds}`,M,y,F(600,26,'a'),'#c9d6cc');y+=story?40:28;
+ // lay out weeks in one or two columns, shrinking until it fits
+ const top=y,bot=FY-(story?70:52);
+ const layout=(cols,k)=>{const colW=(CW-(cols-1)*30)/cols,hW=56*k,hI=46*k;const hs=D.weeks.map(Wk=>hW+Wk.items.length*hI);
+  const tot=hs.reduce((a,b)=>a+b,0);if(cols===1)return {colW,k,cols:[D.weeks.map((w,i)=>i)],h:tot};
+  let best=null;for(let s=1;s<D.weeks.length;s++){const a=hs.slice(0,s).reduce((p,q)=>p+q,0),b=tot-a,m=Math.max(a,b);if(!best||m<best.h)best={colW,k,cols:[[...Array(s).keys()],[...Array(D.weeks.length-s).keys()].map(i=>i+s)],h:m}}return best};
+ let L1=null;for(const cols of [1,2]){for(let k=1.1;k>=.62;k-=.02){const l=layout(cols,k);if(l.h<=bot-top){L1=l;break}}if(L1&&(cols===2||L1.k>=.9))break;if(cols===1)L1=null}
+ if(!L1)L1=layout(2,.62);
+ const {k,colW}=L1;
+ L1.cols.forEach((ci,cn)=>{let yy=top,X=M+cn*(colW+30);ci.forEach(i=>{const Wk=D.weeks[i];
+  const dy=[...new Set(Wk.items.map(z=>z.d).filter(d=>d&&DAYW[d]))];
+  txt(`WEEK ${Wk.wk}`,X,yy+40*k,F(800,Math.round(30*k),'a'),'#ffd60a');x.font=F(800,Math.round(30*k),'a');const tw=x.measureText(`WEEK ${Wk.wk}`).width+14;x.fillStyle='rgba(255,214,10,.35)';x.fillRect(X+tw,yy+30*k,colW-tw,3);yy+=56*k;
+  Wk.items.forEach(it=>{const bs=Math.round(28*k);rr(X+2,yy+6*k,bs,bs,6);x.lineWidth=3;x.strokeStyle=it.own?'#ffd60a':'rgba(255,255,255,.75)';x.stroke();
+   let s=wayTxt(it,T)+(!it.own&&it.d&&DAYW[it.d]?` (${it.d})`:''),fz=Math.round(31*k);const fnt=()=>F(it.own?800:600,fz,'a');x.font=fnt();while(x.measureText(s).width>colW-bs-24&&fz>16){fz--;x.font=fnt()}
+   txt(s,X+bs+18,yy+31*k,fnt(),'#fff');yy+=46*k})})});
+ txt("Guaranteed by NFL tiebreakers, ties included. Other games don't matter.",W/2,FY-(story?30:20),F(600,Math.round(story?27:24),'a'),'#c9d6cc','center');
+ shareFooter(x,{W,FY,footH,fmid:story?FY+84:FY+footH/2,story,icon,F,txt,rr,logo:spl,tag:'Every line guaranteed by NFL tiebreakers'});
+ return cv}
+let WSZ='post';
+async function shareWay(T,c){try{GCS.ev('share-way-in')}catch(e){}let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
+ const P=L.D.po,paint=async()=>{sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share this path"><div class="shh"><b>Share how the ${E(nick(T))} get in</b><button data-shx aria-label="Close">✕</button></div>
+  <div class="shimg"><p class="note">Generating…</p></div>
+  <div class="segc" role="group" aria-label="Size" style="margin-top:8px"><button data-ssz="post" aria-pressed="${WSZ==='post'}">Post size</button><button data-ssz="story" aria-pressed="${WSZ==='story'}">Story size</button></div>
+  <button class="sharebtn shr" data-sgo><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share or post</button></div>`;
+  sh.querySelector('[data-shx]').onclick=()=>sh.remove();sh.onclick=e=>{if(e.target===sh)sh.remove()};
+  sh.querySelectorAll('[data-ssz]').forEach(b=>b.onclick=()=>{WSZ=b.dataset.ssz;paint()});
+  const cv=await drawWay(T,c,WSZ),blob=await new Promise(r=>cv.toBlob(r,'image/png')),u=URL.createObjectURL(blob);
+  sh.querySelector('.shimg').innerHTML=`<img src="${u}" alt="How the ${E(nick(T))} get in">`;
+  sh.querySelector('[data-sgo]').onclick=async()=>{const file=new File([blob],`how-the-${T.toLowerCase()}-get-in.png`,{type:'image/png'}),text=`How the ${nick(T)} still get in: one sure way, game by game. ${TAGS[T]||''} ${SHARE.play||SHARE.full}`.replace(/\s+/g,' ');
+   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
+   const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+   try{await navigator.clipboard.writeText(text)}catch(e){}
+   toast('Image saved, and the post text is copied. Paste it with the image.')}};
+ await paint()}
+window.GC_drawWay=drawWay;
 function rootChip(it){const c=L.TEAMC[it.w]||['#444','#888','#fff'],n=nick(it.w);return `<span class="rchip${n.length>8?' lg':''}" style="background:${c[0]};color:${c[2]};border-color:${c[1]}"><small>Root for</small>${E(n)}</span>`}
 function rootTag(it){return it.st==='yes'?'<span class="rtag y">✓ Happened</span>':it.st==='no'?'<span class="rtag n">✕ Didn’t happen</span>':''}
 // ---- share image: Checklist (default) or Headline style; post 1080x1350 or story 1080x1920
@@ -2211,4 +2293,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=419ee403b9"></script></body></html>
+<script src="groups.js?v=331f43ffde"></script></body></html>
