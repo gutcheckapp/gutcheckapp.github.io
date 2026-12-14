@@ -822,15 +822,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='331f43ffde';
+<script>window.GC_BUILD='7e2d42d28e';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=331f43ffde"></script>
-<script src="sb-config.js?v=331f43ffde"></script>
-<script src="stats.js?v=331f43ffde"></script>
+<script src="core.js?v=7e2d42d28e"></script>
+<script src="sb-config.js?v=7e2d42d28e"></script>
+<script src="stats.js?v=7e2d42d28e"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1482,12 +1482,12 @@ function everyWay(t,T){const cb=ewFix(t);if(!cb||!cb.rows||!cb.rows.length)retur
  const n=cb.games.length,pc=ewCell,rows=ewRows(cb);
  const body=rows.map(r=>{const w=t.w+[...r.c].filter(x=>x==='W').length,l=t.l+[...r.c].filter(x=>x==='L').length;
   return [...r.c].map(x=>`<div class="${x==='W'?'w':'l'}">${x}</div>`).join('')+`<div class="rec">${w}–${l}${t.tie?'–'+t.tie:''}</div>`+
-  ['po','dv','s1'].map(k=>{const[c,x]=pc(r,k);return k==='po'&&r.way&&r.pox===0?`<div class="p wayc" data-way="${r.c}" role="button" tabindex="0" aria-label="One sure way in when they go ${w}–${l}">${x} ›</div>`:`<div class="p ${c}">${x}</div>`}).join('')}).join('');
+  ['po','dv','s1'].map(k=>{const[c,x]=pc(r,k);return k==='po'&&r.way&&r.pox===0?`<div class="p wayc" data-way="${r.c}" role="button" tabindex="0" aria-label="Most likely sure way in when they go ${w}–${l}">${x} ›</div>`:`<div class="p ${c}">${x}</div>`}).join('')}).join('');
  const anyWay=cb.rows.some(r=>r.way&&r.pox===0);
  const hd=cb.games.map(g=>`<div class="h">${g.home?'vs':'at'}${badge(g.o)}</div>`).join('');
  return `<details class="ewy"${EWOPEN?' open':''}><summary><span><b>Rest of season, game by game</b><small>Every way the last ${n===1?'game':n+' games'} can go</small></span><i aria-hidden="true">›</i></summary>
  <p class="note">Each row is one way their last ${n===1?'game':n+' games'} can turn out, best first. <b class="gold">IN</b> means mathematically guaranteed and OUT means it can't happen. The odds use Vegas lines for every other game.</p>
- <div class="wg" style="--n:${n}" role="table" aria-label="Every way the season can go">${hd}<div class="h">Record</div><div class="h">Play&shy;offs</div><div class="h">Div</div><div class="h">#1 seed</div>${body}</div>${anyWay?`<p class="note waynote">Long shot? Tap a yellow <b>›</b> to see one sure way in.</p>`:''}</details>`}
+ <div class="wg" style="--n:${n}" role="table" aria-label="Every way the season can go">${hd}<div class="h">Record</div><div class="h">Play&shy;offs</div><div class="h">Div</div><div class="h">#1 seed</div>${body}</div>${anyWay?`<p class="note waynote">Long shot? Tap a yellow <b>›</b> to see the most likely sure way in.</p>`:''}</details>`}
 let EWOPEN=false;document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('ewy'))EWOPEN=e.target.open},true);
 function condTxt(c,T){
  if(c.k==='game')return `the ${nick(c.w)} beat the ${nick(c.l)} (week ${c.wk})`;
@@ -1622,10 +1622,10 @@ function openWay(T,c){const D=wayData(T,c);if(!D)return;try{GCS.ev('open-way-in'
  const sh=document.createElement('div');sh.id='whys';sh.className='whys';
  sh.innerHTML=`<div class="whyp" role="dialog" aria-modal="true" aria-labelledby="wayT"><div class="grab" aria-hidden="true"></div>
   <h3 id="wayT">${E(D.head)}</h3><p class="wsub">Our odds for this row: ${D.odds}. It's a long shot, but it can happen.</p>
-  <p><span class="wpill">ONE SURE WAY IN</span></p>
-  <h5>If all of this happens, the ${E(nick(T))} are in</h5>
+  <p><span class="wpill">MOST LIKELY SURE WAY IN</span></p>
+  <h5>Root for all of these, and they're in</h5>
   ${D.weeks.map(W=>{const dy=[...new Set(W.items.map(x=>x.d).filter(d=>d&&DAYW[d]))];return `<div class="wwk">Week ${W.wk}</div><ul class="wayl">${W.items.map(x=>`<li class="${x.own?'own':''}"><i aria-hidden="true"></i><span>${E(wayTxt(x,T))}</span>${x.own?'<small>their game</small>':x.d&&DAYW[x.d]?`<small>${DAYW[x.d]}</small>`:''}</li>`).join('')}</ul>`}).join('')}
-  <p class="note wfoot">Guaranteed by the NFL tiebreaker rules, ties in any other game included. It's one way in; there can be others. Games not listed don't matter for this path.</p>
+  <p class="note wfoot">Guaranteed by the NFL tiebreaker rules, ties in any other game included. Of the sure ways in we found, this is the likeliest. There are others. Games not listed don't matter for this path.</p>
   <button class="wshare" data-wsh>Share this path</button>
   <button class="wclose" data-whyx>Got it</button></div>`;
  document.body.appendChild(sh);document.body.classList.add('noscroll');
@@ -1646,7 +1646,7 @@ async function drawWay(T,c,size){const D=wayData(T,c),P=L.D.po,W=1080,story=size
  let y=bY+bH+(story?70:54);
  rr(M,y-38,58,58,12);x.fillStyle=tc[0];x.fill();x.lineWidth=3;x.strokeStyle=tc[1];x.stroke();txt(T,M+29,y-1,F(800,19,'a'),tc[2],'center');
  txt(D.head,M+76,y,F(800,44,'n'),'#fff');y+=story?56:50;
- txt(`One sure way in · Week ${P.week} · our odds ${D.odds}`,M,y,F(600,26,'a'),'#c9d6cc');y+=story?40:28;
+ txt(`Most likely sure way in · Week ${P.week} · our odds ${D.odds}`,M,y,F(600,26,'a'),'#c9d6cc');y+=story?40:28;
  // lay out weeks in one or two columns, shrinking until it fits
  const top=y,bot=FY-(story?70:52);
  const layout=(cols,k)=>{const colW=(CW-(cols-1)*30)/cols,hW=56*k,hI=46*k;const hs=D.weeks.map(Wk=>hW+Wk.items.length*hI);
@@ -1674,7 +1674,7 @@ async function shareWay(T,c){try{GCS.ev('share-way-in')}catch(e){}let sh=documen
   sh.querySelectorAll('[data-ssz]').forEach(b=>b.onclick=()=>{WSZ=b.dataset.ssz;paint()});
   const cv=await drawWay(T,c,WSZ),blob=await new Promise(r=>cv.toBlob(r,'image/png')),u=URL.createObjectURL(blob);
   sh.querySelector('.shimg').innerHTML=`<img src="${u}" alt="How the ${E(nick(T))} get in">`;
-  sh.querySelector('[data-sgo]').onclick=async()=>{const file=new File([blob],`how-the-${T.toLowerCase()}-get-in.png`,{type:'image/png'}),text=`How the ${nick(T)} still get in: one sure way, game by game. ${TAGS[T]||''} ${SHARE.play||SHARE.full}`.replace(/\s+/g,' ');
+  sh.querySelector('[data-sgo]').onclick=async()=>{const file=new File([blob],`how-the-${T.toLowerCase()}-get-in.png`,{type:'image/png'}),text=`How the ${nick(T)} still get in: the most likely sure way, game by game. ${TAGS[T]||''} ${SHARE.play||SHARE.full}`.replace(/\s+/g,' ');
    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
    const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
    try{await navigator.clipboard.writeText(text)}catch(e){}
@@ -2293,4 +2293,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=331f43ffde"></script></body></html>
+<script src="groups.js?v=7e2d42d28e"></script></body></html>
