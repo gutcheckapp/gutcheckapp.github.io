@@ -417,7 +417,7 @@
     },
     setOU(gid, ou) { const g = L.D.byId[gid]; if (!g || L.started(g)) return; this._ou(gid, o => L.ouRev(o) ? { ...o, ou, ts: Date.now() } : null); },
     skipTot(gid, on) { this._ou(gid, o => L.ouRev(o) ? null : { ...o, tsk: on ? 1 : undefined, first: on ? undefined : o.first }); },
-    ouFirst(gid) { this._ou(gid, o => ({ ...o, first: 1, tsk: undefined })); },
+    ouFirst(gid, off) { this._ou(gid, o => ({ ...o, first: off ? undefined : 1, tsk: undefined })); },
     setTop(week, ids) { const g = this.state.gut; g.top = { ...(g.top || {}), [L.D.season + '-' + week]: [...ids] }; this.save(); },
     getTop(week) { return ((this.state.gut.top || {})[L.D.season + '-' + week]) || []; },
     isLocked(week) { return !!(this.state.gut.locked && this.state.gut.locked[L.D.season + '-' + week]); },
