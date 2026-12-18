@@ -612,6 +612,28 @@ fieldset.gstep.done[data-step="2"]>.gsb{opacity:.7}
 fieldset.gstep.todo{border:2px dashed var(--rule)}fieldset.gstep.todo>legend{color:var(--mute);opacity:.75}fieldset.gstep.todo>legend .n{background:transparent;border:2px solid currentColor;color:inherit;width:26px;height:26px}
 fieldset.gstep.todo>.gsb{opacity:.4}
 fieldset.gstep .gfoot{margin:6px 0 0}
+.ouq{text-align:center;color:var(--mute);font:600 16px/1.35 Archivo,sans-serif;margin:6px 8px 0}
+.p2 .p2h.ou{margin-top:14px;font-size:40px}.p2 .p2h.ou small{font:600 20px Archivo,sans-serif;color:var(--mute);margin-left:6px}.p2 .p2h.ou.ghost{font-size:16px;min-height:48px}
+.p2 .p2s.ous{grid-template-columns:repeat(4,1fr)}.p2 .p2s.ous button{font:700 20px "Archivo Narrow",sans-serif}
+.oupair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.oubtn{min-height:68px;border-radius:14px;background:#2c3440;color:#fff;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.oubtn b{font:700 20px "Archivo Narrow",sans-serif}.oubtn em{font:500 14px Archivo,sans-serif;font-style:normal;opacity:.85}
+.oubtn.on{border-color:var(--yel);background:#3a4452}.oubtn.on small{font:800 12px Archivo,sans-serif;letter-spacing:.06em;color:var(--yel)}.oubtn.dim{opacity:.4}.oubtn:disabled{cursor:default}
+fieldset.gstep.on .oubtn:not(.dim):not(:disabled){box-shadow:0 0 0 3px var(--yel);animation:gpul 1.6s ease-in-out infinite}
+fieldset.gstep>legend .opt{font:700 12px Archivo,sans-serif;letter-spacing:.06em;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:3px 8px}
+.gsum .ouchg{flex:none;min-height:36px;padding:0 12px;border-radius:99px;background:transparent;border:1px solid var(--rule);color:var(--ink);font:600 14px Archivo,sans-serif}
+.gsum .res{font-size:12px;vertical-align:middle}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
+.p2v.tflip div:last-of-type b{animation:vflip .7s ease-out}.p2v.tflip .gstamp{animation:gstamp .3s .7s both}
+.srow3 .rt .ouw{display:block;color:var(--mute);font:600 12px Archivo,sans-serif}
+/* tinted boxes (Brian 2026-12-18): the step you're on glows yellow inside, finished steps get a gray fill, steps ahead stay faded */
+fieldset.gstep{transition:background .3s}
+fieldset.gstep.on{background:linear-gradient(180deg,rgba(255,214,10,.13),rgba(255,214,10,.05))}
+fieldset.gstep.done{background:#1a2027;border-color:#2a323c}
+fieldset.gstep.todo{background:transparent;opacity:.75}
+fieldset.gstep.gin{animation:gin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes gin{0%{transform:translateY(18px) scale(.98);opacity:.35;box-shadow:0 0 0 0 rgba(255,214,10,0)}60%{box-shadow:0 0 0 8px rgba(255,214,10,.35),0 0 36px rgba(255,214,10,.5)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){fieldset.gstep.on .oubtn,fieldset.gstep.gin{animation:none}}
 fieldset.gstep.on .gfoot .gn{box-shadow:0 0 0 3px rgba(255,255,255,.2),0 0 20px rgba(255,214,10,.6)}
 .gsum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 4px;color:var(--mute);font:600 16px Archivo,sans-serif}
 .gsum b{font:700 24px "Archivo Narrow",sans-serif;color:var(--ink);opacity:.85;text-align:right}
@@ -822,15 +844,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='84725734b8';
+<script>window.GC_BUILD='7d790fb595';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=84725734b8"></script>
-<script src="sb-config.js?v=84725734b8"></script>
-<script src="stats.js?v=84725734b8"></script>
+<script src="core.js?v=7d790fb595"></script>
+<script src="sb-config.js?v=7d790fb595"></script>
+<script src="stats.js?v=7d790fb595"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -937,6 +959,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,summary,i
  if(d.lockg!=null||d.act==='lockall'||d.act==='lock')return; // lock sounds play after the result is known
  if(d.dec||d.u||d.qp)return SFX.play('choose');
  SFX.play('tap');},true);
+// confetti (Brian 2026-12-18): dead-on line or total, winning results night. Skipped when the phone asks for less motion.
+function confetti(el,n){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return}catch(e){}
+ const cv=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.className='confetti';cv.width=W*dpr;cv.height=H*dpr;document.body.appendChild(cv);
+ const x=cv.getContext('2d');x.scale(dpr,dpr);const r=el&&el.getBoundingClientRect?el.getBoundingClientRect():{left:W/2,top:H/3,width:0,height:0};
+ const ox=r.left+r.width/2,oy=r.top+r.height/2,C=['#ffd60a','#ffffff','#34c759','#ffd60a','#5ac8fa'];
+ const P=Array.from({length:n||160},()=>{const a=-Math.PI/2+(Math.random()-.5)*2.2,sp=6+Math.random()*9;return {x:ox,y:oy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,w:5+Math.random()*6,h:8+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:C[Math.random()*C.length|0]}});
+ const t0=performance.now();(function f(t){const k=(t-t0)/2400;x.clearRect(0,0,W,H);
+  P.forEach(p=>{p.vy+=.26;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=Math.max(0,1-Math.max(0,k-.6)/.4);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,Math.abs(p.h*Math.cos(p.r*2)));x.restore()});
+  if(k<1)requestAnimationFrame(f);else cv.remove()})(t0)}
 // after locking: thunk, then win / loss / nailed when the game is already final (practice weeks)
 function lockSound(ids){
  SFX.play('lock');const gut=L.store.gut();let best=null;
@@ -1002,7 +1033,7 @@ function resultsCheck(){if(RESCHK||!L.D)return;RESCHK=true;const D=L.D;let show=
  const go=o.querySelector('[data-rgo]');go.onclick=()=>{go.disabled=true;go.textContent='…';const ms=[...o.querySelectorAll('.rnm')],tot=o.querySelector('.rnt .n');let wn=0,ls=0,ps=0;
   it.forEach((i,j)=>setTimeout(()=>{const m=ms[j];m.className='rnm go '+i.res;m.textContent=i.res==='W'?'✓':i.res==='L'?'✕':'P';m.setAttribute('aria-label',i.res==='W'?'win':i.res==='L'?'loss':'push');
    i.res==='W'?wn++:i.res==='L'?ls++:ps++;tot.textContent=`${wn}–${ls}${ps?'–'+ps:''}`;SFX.play(i.res==='W'?'win':i.res==='L'?'loss':'push')},350+j*520));
-  setTimeout(()=>{o.querySelector('.rnt').insertAdjacentHTML('beforeend',`<span class="tag">${tag}</span>`);if(rec.W>rec.L)SFX.play('nailed');
+  setTimeout(()=>{o.querySelector('.rnt').insertAdjacentHTML('beforeend',`<span class="tag">${tag}</span>`);if(rec.W>rec.L){SFX.play('nailed');confetti(o.querySelector('.rnt'))}
    go.disabled=false;go.classList.add('shr');go.innerHTML='<svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my results';go.onclick=()=>{funClose();sharePicks(w)}},350+it.length*520+250)}}
 
 const NX=true;document.documentElement.toggleAttribute('data-nx',true); // the New look is now the only look
@@ -1036,7 +1067,7 @@ function preview(g,revealed,mpLine){
 
 // ---------- Picks: per game, 1) your line (slider) → Vegas reveal → 2) your pick (tap a team; saved, changeable until kickoff, locks at kickoff)
 let PRAC=false; // practice (past weeks) mode, only from Settings → Try a past week; ends when you leave Picks
-let JUSTREV=null,BOXV=' md';const barR=v=>Math.max(14,Math.abs(v||0)+2);
+let JUSTREV=null,JUSTTOT=null,OUOPEN=null,LASTON=null,BOXV=' md';const barR=v=>Math.max(14,Math.abs(v||0)+2);
 function gut(){
  const D=L.D; if(gutWk==null)gutWk=D.current_week;
  const wks=L.weeks().filter(w=>L.weekGames(w).some(g=>g.l!=null)).reverse();
@@ -1083,6 +1114,26 @@ function gut(){
   return `<div class="p2${cf?' cflip':''}">${box}${say?`<p class="p2y">${say}</p>`:''}<div class="sides">${sb(g.a)}${sb(g.h)}</div>
    ${shut&&v.dec!=='pass'?'':`<button class="nopick" data-side="pass" aria-pressed="${v.dec==='pass'}" ${shut?'disabled':''}>${v.dec==='pass'?'✓ No pick':'No pick'}</button>`}
    ${window.GR?GR.starBtn(g,v,side,shut):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
+ // over/under (Brian 2026-12-18, option A): optional step after the spread pick. Set your total blind, lock it,
+ // then Vegas's total shows and you pick Over / Under / No pick. Own record; never part of rank or groups.
+ const ouBlock=g=>{const v=gut.picks[g.id],shut=closed(g)||st(g)==='D';
+  if(!L.ouRev(v)){const t=v.tm,set=t!=null;
+   return `<div class="p2 ou1"><p class="ouq">How many points will both teams score, combined?</p><p class="p2h ou${set?'':' ghost'}" aria-live="polite">${set?`${t}<small>points</small>`:'Tap below to set your total'}</p>
+    <div class="p2s ous"><button data-tot="-1" aria-label="One point less">−1</button><button data-tot="-0.5" aria-label="Half point less">−½</button><button data-tot="0.5" aria-label="Half point more">+½</button><button data-tot="1" aria-label="One point more">+1</button></div>
+    <button class="commit lk" data-tlock ${set?'':'disabled'}>Lock my total</button>
+    <button class="skipl" data-tskip>Skip over/under</button><button class="skipl" data-tstraight style="margin-top:0">Seen the Vegas total? Just pick over or under</button></div>`}
+  const rt=v.rt,res=L.ouRes(g,v),fl=JUSTTOT===g.id?' tflip':'',d=v.tm!=null?Math.round((v.tm-rt)*10)/10:null,gp=d==null?null:Math.abs(d);
+  const stamp=gp==null?'':gp===0?'<i class="gstamp dead">DEAD ON<small>EXACTLY VEGAS</small></i>':`<i class="gstamp${gp>3?' bold':''}">${gp===.5?'½':gp} PT${gp<=1?'':'S'} OFF<small>${gp>3?'BOLD READ':'SHARP EYE'}</small></i>`;
+  const say=v.tq||d==null?'':d===0?'You matched Vegas <b>exactly</b>.':`You think <b>${Math.abs(d)} ${d>0?'more':'fewer'} point${Math.abs(d)===1?'':'s'}</b> than Vegas.`;
+  const ob=k=>{const on=v.ou===k,lo=Math.floor(rt)+(rt%1?1:0)+(k==='o'?(rt%1?0:1):0),hi=Math.ceil(rt)-(rt%1?1:0)-(k==='u'?(rt%1?0:1):0);
+   return `<button class="oubtn${on?' on':''}${v.ou&&v.ou!=='pass'&&!on?' dim':''}" data-ou="${k}" aria-pressed="${on}" ${shut?'disabled':''}>${on?'<small>✓ YOUR PICK</small>':''}<b>${k==='o'?'Over':'Under'} ${rt}</b><em>${k==='o'?`${lo} or more points`:`${hi} or fewer points`}</em></button>`};
+  const stl=st(g)==='D'?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span> <span class="note">${g.as_+g.hs} points scored</span>`:''):shut?(v.ou?'':'Kicked off without a pick.'):v.ou?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:'';
+  return `<div class="p2"><div class="p2v${fl}${BOXV}${stamp?' hasst':''}">${v.tq?'':`<div class="y"><span>You</span><b>${v.tm} points</b></div>`}<div><span>Vegas</span><b>${rt} points</b></div>${stamp}</div>${say?`<p class="p2y">${say}</p>`:''}
+   <div class="oupair">${ob('o')}${ob('u')}</div>${shut&&v.ou!=='pass'?'':`<button class="nopick" data-ou="pass" aria-pressed="${v.ou==='pass'}" ${shut?'disabled':''}>${v.ou==='pass'?'✓ No pick':'No pick'}</button>`}${stl?`<p class="stl">${stl}</p>`:''}</div>`};
+ const ouSum=g=>{const v=gut.picks[g.id],res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
+  if(v.tsk||!L.ouRev(v))return `<div class="gsum"><span>Over/under</span><b>Skipped</b>${ch}</div>`;
+  const pk=v.ou==='o'?`Over ${v.rt}`:v.ou==='u'?`Under ${v.rt}`:'No pick';
+  return `<div class="gsum"><span>${v.tq?'Vegas '+v.rt:'Your total '+v.tm}</span><b>${pk}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</b>${ch}</div>`};
  // ---- one game
  if(VIEW==='one'&&games.length){
   if(!ONE||!games.some(g=>g.id===ONE)) ONE=(games.find(g=>!closed(g)&&(st(g)!=='D'))||games[0]).id;
@@ -1110,8 +1161,15 @@ function gut(){
    :step(1,'Make your line','done',`<div class="gsum"><span>Your line ${v.qp?'':'🔒'}</span><b>${v.qp?'Skipped':E(words(g,v.m))}</b></div>`);
   const ghost=`<p class="ghint">Lock your line first. Then Vegas shows up here.</p><div class="gghost" aria-hidden="true"><i>${E(nick(g.a))}</i><i>${E(nick(g.h))}</i></div>`;
   const s2=step(2,'Make your pick',!rev?'todo':picked?'done':'on',rev?body:ghost);
-  const s3=step(3,'Next game',picked?'on':'todo',foot);
-  return `<div class="one">${head}${score}${s1}${s2}${s3}</div>${info}`;
+  // over/under step: only when Vegas has a total (or you already locked one), and not on practice weeks
+  const ouOn=gutWk>=L.D.current_week&&(g.tl!=null||L.ouRev(v||{}))&&!(closed(g)&&!(v&&L.ouRev(v)&&v.ou));
+  if(!ouOn){const s3=step(3,'Next game',picked?'on':'todo',foot);return `<div class="one">${head}${score}${s1}${s2}${s3}</div>${info}`}
+  const ouDone=picked&&(closed(g)||s==='D'||(v.tsk||(L.ouRev(v)&&v.ou))&&OUOPEN!==g.id);
+  const ouSt=!picked?'todo':ouDone?'done':'on';
+  const s3=step(3,'Over/under',ouSt,ouSt==='todo'?'<p class="ghint">Optional. Make your pick first, then guess the total points.</p>':ouSt==='done'?ouSum(g):ouBlock(g)).replace('</legend>',ouSt==='on'?'<span class="opt">OPTIONAL</span></legend>':'</legend>');
+  const s4=step(4,'Next game',ouDone?'on':'todo',foot);
+  JUSTTOT=null;
+  return `<div class="one">${head}${score}${s1}${s2}${s3}${s4}</div>${info}`;
  }
  // ---- week list
  const need=g=>{if(closed(g))return null;const s=st(g),v=gut.picks[g.id];return s==='A'||s==='B'?'line':s==='C'&&!v.dec?'pick':null};
@@ -1124,6 +1182,7 @@ function gut(){
   else if(v.dec==='pass'){o='<i class="o d" aria-hidden="true">✓</i>';rt='<span class="rt m">no pick</span>'}
   else{const side=sideOf(g,v),res=s==='D'?L.cover(g,side,l):null;o='<i class="o d" aria-hidden="true">✓</i>';rt=`<span class="rt">${E(sideTxt(g,side,l))}${res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</span>`}
   {const og=offGap(g,v);if(og!=null&&v.dec&&L.isRev(gut,g,v))rt=rt.replace(/<\/span>$/,`<small class="off">${offN(og)} off</small></span>`)}
+  if(v&&L.ouRev(v)&&(v.ou==='o'||v.ou==='u')){const r=L.ouRes(g,v);rt=rt.replace(/<\/span>$/,`<small class="ouw">${v.ou==='o'?'Over':'Under'} ${v.rt}${r?` · ${r==='W'?'WIN':r==='L'?'LOSS':'PUSH'}`:''}</small></span>`)}
   return `<button class="srow3" data-open="${E(g.id)}" aria-label="${E('Open '+nick(g.a)+' at '+nick(g.h))}">${o}<span class="mu"><b>${E(nick(g.a))} at ${E(nick(g.h))}</b><small>${showScore(g)?`Final ${E(g.a)} ${g.as_}, ${E(g.h)} ${g.hs}`:E(shortKick(g))}</small></span>${rt}<span class="chev" aria-hidden="true">›</span></button>`};
  const ow=offWeek(gutWk);
  const br=L.betRecord(gut,{week:gutWk}),pkN=pickItems(gutWk).length,nSet=games.filter(g=>gut.picks[g.id]).length;
@@ -1193,6 +1252,21 @@ function bindGut(){if(window.GR)GR.bindStar();
   L.store.setDecision(id,v.dec===dec&&dec!=='pass'?undefined:dec,1);
   const nv=L.store.gut().picks[id];if(nv&&L.isLk(L.store.gut(),g,nv))lockSound([id]);
   keep(()=>{});if(nv&&nv.dec&&gutWk>=L.D.current_week)slateCheck(gutWk)});
+ // the step that just lit up slides in and comes into view (Brian 2026-12-18: animations to show what's happening)
+ {const on=document.querySelector('.one fieldset.gstep.on'),key=on?ONE+':'+on.dataset.step:null;
+  if(on&&LASTON&&LASTON.split(':')[0]===ONE&&LASTON!==key){on.classList.add('gin');const r=on.getBoundingClientRect();if(r.bottom>innerHeight-80||r.top<60)setTimeout(()=>{try{on.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})}catch(e){}},120)}
+  LASTON=key}
+ // dead on: confetti when the stamp lands (spread card flips first, the total right away)
+ {const ds=document.querySelector('.p2v.cflip .gstamp.dead');if(ds)setTimeout(()=>{SFX.play('nailed');confetti(ds)},1750);
+  const dt=document.querySelector('.p2v.tflip .gstamp.dead');if(dt)setTimeout(()=>{SFX.play('nailed');confetti(dt)},900);
+  else if(document.querySelector('.p2v.tflip'))SFX.play('lock')}
+ // over/under step
+ document.querySelectorAll('[data-tot]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.store.gut().picks[id];if(!v)return;const cur=v.tm??44.5;keep(()=>L.store.setTot(id,Math.max(20,Math.min(80,cur+ +b.dataset.tot))));try{SFX.tap()}catch(x){}});
+ const tl=document.querySelector('[data-tlock]');if(tl)tl.onclick=()=>{L.store.revealTot(ONE);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
+ const tsk=document.querySelector('[data-tskip]');if(tsk)tsk.onclick=()=>{L.store.skipTot(ONE,1);OUOPEN=null;keep(()=>{})};
+ const tsr=document.querySelector('[data-tstraight]');if(tsr)tsr.onclick=()=>{L.store.revealTot(ONE,1);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
+ const tch=document.querySelector('[data-tchg]');if(tch)tch.onclick=()=>{const id=ONE,v=L.store.gut().picks[id];if(v&&v.tsk)L.store.skipTot(id,0);OUOPEN=id;keep(()=>{})};
+ document.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.store.gut().picks[id];if(!v)return;const k=b.dataset.ou;L.store.setOU(id,v.ou===k&&k!=='pass'?undefined:k);OUOPEN=k&&v.ou!==k?null:id;keep(()=>{})});
  const sp=document.querySelector('[data-act=sharepicks]');if(sp)sp.onclick=()=>sharePicks(gutWk);
  const rw=$('#resetWk');if(rw)rw.onclick=()=>{if(!rw.dataset.sure){rw.dataset.sure=1;rw.textContent='Erase this week’s picks? Tap again';return}L.store.resetWeek(gutWk);toast('Week '+gutWk+' cleared');render();scrollTo(0,0)};
 }
@@ -1263,6 +1337,7 @@ function recordView(){
  <h2>Closer than Vegas <span class="note">· personal</span></h2>${cl.n?`<p class="note" style="margin-top:0">Just for you, not part of your rank: whose line landed nearer the final margin. Closer than Vegas on <b class="yel">${cl.you} of ${cl.you+cl.vegas}</b> (${L.pct(cl.pct)}).</p>`:''}${cl.n?`<table class="ls"><tbody><tr><td>You were closer</td><td class="n good">${cl.you}</td></tr><tr><td>Vegas was closer</td><td class="n">${cl.vegas}</td></tr><tr><td>Dead even</td><td class="n">${cl.tie}</td></tr><tr><td>Nailed it (exact margin)</td><td class="n yel">${cl.nailed}</td></tr></tbody></table>
   ${wkC.length>1?`<p class="note">By week: ${wkC.map(x=>`Wk ${x.w} ${x.c.you}/${x.c.n}`).join(' · ')}</p>`:''}`:'<p class="note">Graded once games you set a line on are final.</p>'}
  <h2>Your picks</h2>${all.n?`<div class="ro" style="position:static"><div><div class="num ${all.pct>=all.be?'good':'bad'}">${L.pct(all.pct)}</div><span>win % vs the spread</span></div><div><div class="num">${L.rec(all)}</div><span>record</span></div></div><p class="note">52.4% is the break-even mark against the spread.</p>`:`<p class="note">Make your picks this week. Each one gets graded here when its game ends.</p>`}
+ ${(()=>{const o=L.ouRecord(gut,{mode});if(!o.n&&!o.open&&!o.you&&!o.vegas)return '';return `<h2>Over/under</h2>${o.n?`<div class="ro" style="position:static"><div><div class="num ${o.pct>=o.be?'good':'bad'}">${L.pct(o.pct)}</div><span>win % on totals</span></div><div><div class="num">${L.rec(o)}</div><span>record</span></div></div><table class="ls"><tbody><tr><td>Your overs</td><td class="n">${o.o.w}–${o.o.l}</td></tr><tr><td>Your unders</td><td class="n">${o.u.w}–${o.u.l}</td></tr>${o.you+o.vegas?`<tr><td>Your total closer than Vegas<small>just for you</small></td><td class="n">${o.you} of ${o.you+o.vegas}</td></tr>`:''}</tbody></table><p class="note">Kept apart from your spread record and rank.</p>`:'<p class="note">Your over/under picks get graded here when their games end. Kept apart from your spread record.</p>'}`})()}
  <h2>With or against your line</h2><table class="ls"><thead><tr><th>Your pick</th><th class="n">Record</th><th class="n">Win %</th></tr></thead><tbody>
   <tr><td>Went with my line</td><td class="n">${L.rec(bet)}</td><td class="n ${cls(bet)}">${pc(bet)}</td></tr>
   <tr><td>Went against my line</td><td class="n">${L.rec(fade)}</td><td class="n ${cls(fade)}">${pc(fade)}</td></tr>
@@ -1276,7 +1351,7 @@ function recordView(){
  <h2>Line shopping</h2><p class="note">${sh.n?`On ${sh.n} picks the best book beat the consensus ${sh.better} time${sh.better===1?'':'s'}, worth <b class="yel">${sh.pts.toFixed(1)} points</b>${sh.saved?`, improving ${sh.saved} result${sh.saved===1?'':'s'}`:''}.`:'Appears once live sportsbook odds are connected.'}</p>
  ${wk?`<h2>Week by week</h2><table class="ls stick"><colgroup><col style="width:30%"><col style="width:35%"><col style="width:35%"></colgroup><thead><tr><th>Week</th><th class="n">Your picks</th><th class="n">Your lines</th></tr></thead><tbody>${wk}</tbody></table>`:''}`;
 }
-const RMAIN=['Your picks','With or against your line','Week by week'];const RORDER=['Your picks','With or against your line','Week by week','Your reads by gap size','Closing line value','Line shopping','Raw gut lines','Closer than Vegas'],ROPEN=['Your picks','With or against your line'];
+const RMAIN=['Your picks','Over/under','With or against your line','Week by week'];const RORDER=['Your picks','Over/under','With or against your line','Week by week','Your reads by gap size','Closing line value','Line shopping','Raw gut lines','Closer than Vegas'],ROPEN=['Your picks','With or against your line'];
 function panelize(html){
  const parts=html.split('<h2>');const head=parts.shift();
  const secs=parts.map(p=>{const i=p.indexOf('</h2>'),t=p.slice(0,i),body=p.slice(i+5),plain=t.replace(/<[^>]+>/g,'').replace('· personal','').trim();return {t,body,plain}});
@@ -2330,4 +2405,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=84725734b8"></script></body></html>
+<script src="groups.js?v=7d790fb595"></script></body></html>
