@@ -79,9 +79,9 @@
   const fresh = v => Math.max(v.ts || 0, v.rev || 0, v.lk || 0);
   function merge(local, remote) {
     const out = JSON.parse(JSON.stringify(local || {})), rg = (remote && remote.gut) || {};
-    const lg = out.gut = out.gut || { picks: {}, submitted: {} }; lg.picks = lg.picks || {};
+    const lg = out.gut = out.gut || { picks: {}, submitted: {} }; lg.picks = lg.picks || {}; if (rg.picks) L.ouMigrate(rg);
     Object.entries(rg.picks || {}).forEach(([id, v]) => { const l = lg.picks[id]; if (!l || (v.lk && !l.lk) || (!(l.lk && !v.lk) && fresh(v) > fresh(l))) lg.picks[id] = v });
-    ['submitted', 'locked', 'top'].forEach(k => { if (rg[k]) lg[k] = { ...rg[k], ...(lg[k] || {}) } });
+    ['submitted', 'locked', 'top', 'ou'].forEach(k => { if (rg[k]) lg[k] = { ...rg[k], ...(lg[k] || {}) } });
     const byId = {}; [...((remote && remote.profiles) || []), ...(out.profiles || [])].forEach(p => byId[p.id] = p); out.profiles = Object.values(byId);
     if (!out.books && remote && remote.books) out.books = remote.books;
     return out;

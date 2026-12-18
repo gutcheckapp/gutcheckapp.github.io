@@ -626,6 +626,14 @@ fieldset.gstep>legend .opt{font:700 12px Archivo,sans-serif;letter-spacing:.06em
 .rnail{margin:10px 0 0;text-align:center;font-size:15px;color:var(--ink)}.rnail b{color:var(--yel)}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 .p2v.tflip div:last-of-type b{animation:vflip .7s ease-out}.p2v.tflip .gstamp{animation:gstamp .3s .7s both}
+.panel{margin:22px -10px 0;padding:4px 10px 16px;border-radius:22px}
+.panel.sp{background:#14222e}.panel.ou{background:#16261c}.panel.gi2{background:#1c1f24}
+.panel>.ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 6px 2px}
+.panel>.ph b{font:800 28px/1 "Archivo Narrow",sans-serif;text-transform:uppercase;color:#fff;letter-spacing:.02em}.panel>.ph small{font:600 14px Archivo,sans-serif;color:var(--mute);text-align:right}
+.panel fieldset.gstep>legend{font-size:19px}.panel fieldset.gstep>legend .n{width:24px;height:24px;font-size:14px}
+.panel fieldset.gi{border:0;padding:0;margin:0;box-shadow:none}.panel fieldset.gi>legend{display:none}
+.oufirst{display:flex;width:100%;align-items:center;justify-content:space-between;margin-top:10px;min-height:52px;padding:0 16px;border-radius:14px;background:transparent;border:2px solid var(--yel);color:var(--yel);font:700 18px "Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+fieldset.gstep.todo>.gsb:has(.oufirst){opacity:1}
 .srow3 .rt .ouw{display:block;color:var(--mute);font:600 12px Archivo,sans-serif}
 /* tinted boxes (Brian 2026-12-18): the step you're on glows yellow inside, finished steps get a gray fill, steps ahead stay faded */
 fieldset.gstep{transition:background .3s}
@@ -845,15 +853,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='3789cb2ff1';
+<script>window.GC_BUILD='ff858b1507';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=3789cb2ff1"></script>
-<script src="sb-config.js?v=3789cb2ff1"></script>
-<script src="stats.js?v=3789cb2ff1"></script>
+<script src="core.js?v=ff858b1507"></script>
+<script src="sb-config.js?v=ff858b1507"></script>
+<script src="stats.js?v=ff858b1507"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -961,9 +969,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,summary,i
  if(d.dec||d.u||d.qp)return SFX.play('choose');
  SFX.play('tap');},true);
 // nailed it (Brian 2026-12-18): the final landed exactly on your blind line (margin) or your total (points)
-function nailOne(g,v){if(!g||!v||g.m==null||v.mode!=='live')return [];const out=[],gut=L.store.gut();
- if(!v.qp&&L.isRev(gut,g,v)&&v.m===g.m)out.push(`your line ${v.m===0?'Even':nick(v.m>0?g.h:g.a)+' by '+Math.abs(v.m)}`);
- if(v.tm!=null&&!v.tq&&L.ouRev(v)&&g.hs!=null&&v.tm===g.hs+g.as_)out.push(`your total ${v.tm}`);return out}
+function nailOne(g,v){if(!g||g.m==null)return [];const out=[],gut=L.store.gut(),o=L.ouOf(gut,g.id);
+ if(v&&v.mode==='live'&&!v.qp&&L.isRev(gut,g,v)&&v.m===g.m)out.push(`your line ${v.m===0?'Even':nick(v.m>0?g.h:g.a)+' by '+Math.abs(v.m)}`);
+ if(o&&o.mode!=='practice'&&o.tm!=null&&!o.tq&&L.ouRev(o)&&g.hs!=null&&o.tm===g.hs+g.as_)out.push(`your total ${o.tm}`);return out}
 function nailsOf(w){const gut=L.store.gut();return L.weekGames(w).map(g=>{const n=nailOne(g,gut.picks[g.id]);return n.length?`${nick(g.a)} at ${nick(g.h)}: ${n.join(' and ')}`:null}).filter(Boolean)}
 // confetti (Brian 2026-12-18): dead-on line or total, winning results night. Skipped when the phone asks for less motion.
 function confetti(el,n){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return}catch(e){}
@@ -1075,6 +1083,7 @@ function preview(g,revealed,mpLine){
 
 // ---------- Picks: per game, 1) your line (slider) → Vegas reveal → 2) your pick (tap a team; saved, changeable until kickoff, locks at kickoff)
 let PRAC=false; // practice (past weeks) mode, only from Settings → Try a past week; ends when you leave Picks
+let OUON=true;try{OUON=localStorage.getItem('gc.ou')!=='0'}catch(e){} // Settings → Over/under picks (Brian 2026-12-18: starts on)
 let JUSTREV=null,JUSTTOT=null,OUOPEN=null,LASTON=null,BOXV=' md';const barR=v=>Math.max(14,Math.abs(v||0)+2);
 function gut(){
  const D=L.D; if(gutWk==null)gutWk=D.current_week;
@@ -1124,7 +1133,7 @@ function gut(){
    ${window.GR?GR.starBtn(g,v,side,shut):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
  // over/under (Brian 2026-12-18, option A): optional step after the spread pick. Set your total blind, lock it,
  // then Vegas's total shows and you pick Over / Under / No pick. Own record; never part of rank or groups.
- const ouBlock=g=>{const v=gut.picks[g.id],shut=closed(g)||st(g)==='D';
+ const ouBlock=g=>{const v=L.ouOf(gut,g.id)||{},shut=closed(g)||st(g)==='D';
   if(!L.ouRev(v)){const t=v.tm,set=t!=null;
    return `<div class="p2 ou1"><p class="ouq">How many points will both teams score, combined?</p><p class="p2h ou${set?'':' ghost'}" aria-live="polite">${set?`${t}<small>points</small>`:'Tap below to set your total'}</p>
     <div class="p2s ous"><button data-tot="-1" aria-label="One point less">−1</button><button data-tot="-0.5" aria-label="Half point less">−½</button><button data-tot="0.5" aria-label="Half point more">+½</button><button data-tot="1" aria-label="One point more">+1</button></div>
@@ -1139,7 +1148,7 @@ function gut(){
   return `<div class="p2"><div class="p2v${fl}${BOXV}${stamp?' hasst':''}">${v.tq?'':`<div class="y"><span>You</span><b>${v.tm} points</b></div>`}<div><span>Vegas</span><b>${rt} points</b></div>${stamp}</div>${say?`<p class="p2y">${say}</p>`:''}
    ${st(g)==='D'&&v.tm!=null&&!v.tq&&v.tm===g.hs+g.as_?`<div class="cv nail"><b>Nailed it!</b><span>Your total was exactly the ${v.tm} points scored · Vegas ${rt}</span></div>`:''}
    <div class="oupair">${ob('o')}${ob('u')}</div>${shut&&v.ou!=='pass'?'':`<button class="nopick" data-ou="pass" aria-pressed="${v.ou==='pass'}" ${shut?'disabled':''}>${v.ou==='pass'?'✓ No pick':'No pick'}</button>`}${stl?`<p class="stl">${stl}</p>`:''}</div>`};
- const ouSum=g=>{const v=gut.picks[g.id],res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
+ const ouSum=g=>{const v=L.ouOf(gut,g.id)||{},res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
   if(v.tsk||!L.ouRev(v))return `<div class="gsum"><span>Over/under</span><b>Skipped</b>${ch}</div>`;
   const pk=v.ou==='o'?`Over ${v.rt}`:v.ou==='u'?`Under ${v.rt}`:'No pick';
   return `<div class="gsum"><span>${v.tq?'Vegas '+v.rt:'Your total '+v.tm}</span><b>${pk}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</b>${ch}</div>`};
@@ -1155,10 +1164,10 @@ function gut(){
   const body=rev?pickBlock(g):closed(g)?`<p class="stl">Kicked off. Picks are closed.</p>`:lineBlock(g);
   const sec=(k,title,sub,html)=>`<details class="sec" data-sec="${k}" ${SEC[k]?'open':''}><summary><span class="sx" aria-hidden="true">${SEC[k]?'−':'+'}</span><b>${title}</b>${sub?`<small class="note">${sub}</small>`:''}</summary><div class="sb">${html}</div></details>`;
   const inj=injBlock(g);
-  const info=`<fieldset class="gsec gi"><legend>Game info</legend>
+  const info=`<section class="panel gi2"><div class="ph"><b>Game info</b><small>odds · injuries · preview</small></div><fieldset class="gsec gi"><legend>Game info</legend>
    ${rev&&g.bk?sec('best','Best odds','your books',bestBlock(g,v.rl??g.l)):''}
    ${sec('inj','Injuries',inj?E(`${g.a} −${g.ia.toFixed(1)} · ${g.h} −${g.ih.toFixed(1)} pts`):'none listed',inj||'<p class="note" style="margin:0">No key absences reported.</p>')}
-   ${sec('pv','Game preview','ranks · last 5',preview(g,rev))}</fieldset>`;
+   ${sec('pv','Game preview','ranks · last 5',preview(g,rev))}</fieldset></section>`;
   JUSTREV=null;
   const score=showScore(g)?`<div class="p2">${scoreRow(g)+(v?verdict(g,v):'')}</div>`:'';
   if(closed(g)&&!rev)return `<div class="one"><fieldset class="gsec"><legend>${kick}</legend>${head}${score}${body}</fieldset>${foot}</div>${info}`;
@@ -1166,19 +1175,26 @@ function gut(){
   // a finished step goes gray (step 1 shrinks to one line), steps still ahead are dashed and faded.
   const picked=rev&&(!!v.dec||closed(g)||s==='D');
   const step=(n,title,state,html)=>`<fieldset class="gstep ${state}" data-step="${n}"><legend><span class="n" aria-hidden="true">${state==='done'?'✓':n}</span>${title}${state==='done'?'<span class="sr"> (done)</span>':''}</legend><div class="gsb">${html}</div></fieldset>`;
-  const s1=!rev?step(1,'Make your line','on',body)
-   :step(1,'Make your line','done',`<div class="gsum"><span>Your line ${v.qp?'':'🔒'}</span><b>${v.qp?'Skipped':E(words(g,v.m))}</b></div>`);
+  // shaded sections (Brian 2026-12-18, option B): The spread (line + pick), Over/under, Game info each on their own panel
+  const panel=(cls,t,sub,html)=>`<section class="panel ${cls}"><div class="ph"><b>${t}</b><small>${sub}</small></div>${html}</section>`;
+  const s1=!rev?step(1,'Your line','on',body)
+   :step(1,'Your line','done',`<div class="gsum"><span>Your line ${v.qp?'':'🔒'}</span><b>${v.qp?'Skipped':E(words(g,v.m))}</b></div>`);
   const ghost=`<p class="ghint">Lock your line first. Then Vegas shows up here.</p><div class="gghost" aria-hidden="true"><i>${E(nick(g.a))}</i><i>${E(nick(g.h))}</i></div>`;
-  const s2=step(2,'Make your pick',!rev?'todo':picked?'done':'on',rev?body:ghost);
-  // over/under step: only when Vegas has a total (or you already locked one), and not on practice weeks
-  const ouOn=gutWk>=L.D.current_week&&(g.tl!=null||L.ouRev(v||{}))&&!(closed(g)&&!(v&&L.ouRev(v)&&v.ou));
-  if(!ouOn){const s3=step(3,'Next game',picked?'on':'todo',foot);return `<div class="one">${head}${score}${s1}${s2}${s3}</div>${info}`}
-  const ouDone=picked&&(closed(g)||s==='D'||(v.tsk||(L.ouRev(v)&&v.ou))&&OUOPEN!==g.id);
-  const ouSt=!picked?'todo':ouDone?'done':'on';
-  const s3=step(3,'Over/under',ouSt,ouSt==='todo'?'<p class="ghint">Optional. Make your pick first, then guess the total points.</p>':ouSt==='done'?ouSum(g):ouBlock(g)).replace('</legend>',ouSt==='on'?'<span class="opt">OPTIONAL</span></legend>':'</legend>');
-  const s4=step(4,'Next game',ouDone?'on':'todo',foot);
+  const s2=step(2,'Your pick',!rev?'todo':picked?'done':'on',rev?body:ghost);
+  // over/under step: only when it's switched on, Vegas has a total (or you already locked one), and not on practice weeks
+  const o=L.ouOf(gut,g.id)||{},ouOn=OUON&&gutWk>=L.D.current_week&&(g.tl!=null||L.ouRev(o))&&!(closed(g)&&!(L.ouRev(o)&&o.ou));
+  const SP=(a,b)=>panel('sp','The spread','who wins, by how much',a+b);
+  if(!ouOn){const s3=step(3,'Next game',picked?'on':'todo',foot);return `<div class="one">${head}${score}${SP(s1,s2)}${s3}</div>${info}`}
+  const ouFin=closed(g)||s==='D'||(!!o.tsk||(L.ouRev(o)&&!!o.ou))&&OUOPEN!==g.id;
+  // you can do the over/under first (Brian 2026-12-18): then it moves to the top as step 1 and your line waits below
+  const top=!!o.first&&!o.tsk,ouSt=top?(ouFin?'done':'on'):!picked?'todo':ouFin?'done':'on';
+  const ouHtml=ouSt==='todo'?`<p class="ghint">Optional. Guess the total points now or after your pick.</p>${!closed(g)&&g.tl!=null?'<button class="oufirst" data-tfirst><span>Do over/under first</span><span aria-hidden="true">›</span></button>':''}`:ouSt==='done'?ouSum(g):ouBlock(g);
+  const S3=n=>panel('ou','Over/under','total points · optional',step(n,'Your total',ouSt,ouHtml));
+  const S4=step(4,'Next game',picked&&ouFin?'on':'todo',foot);
   JUSTTOT=null;
-  return `<div class="one">${head}${score}${s1}${s2}${s3}${s4}</div>${info}`;
+  if(top){const l1=!rev?step(2,'Your line',ouSt==='on'?'todo':'on',body):s1.replace('data-step="1"','data-step="2"');
+   return `<div class="one">${head}${score}${S3(1)}${SP(l1,s2.replace('data-step="2"','data-step="3"').replace('aria-hidden="true">2<','aria-hidden="true">3<'))}${S4}</div>${info}`}
+  return `<div class="one">${head}${score}${SP(s1,s2)}${S3(3)}${S4}</div>${info}`;
  }
  // ---- week list
  const need=g=>{if(closed(g))return null;const s=st(g),v=gut.picks[g.id];return s==='A'||s==='B'?'line':s==='C'&&!v.dec?'pick':null};
@@ -1191,7 +1207,7 @@ function gut(){
   else if(v.dec==='pass'){o='<i class="o d" aria-hidden="true">✓</i>';rt='<span class="rt m">no pick</span>'}
   else{const side=sideOf(g,v),res=s==='D'?L.cover(g,side,l):null;o='<i class="o d" aria-hidden="true">✓</i>';rt=`<span class="rt">${E(sideTxt(g,side,l))}${res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</span>`}
   {const og=offGap(g,v);if(og!=null&&v.dec&&L.isRev(gut,g,v))rt=rt.replace(/<\/span>$/,`<small class="off">${offN(og)} off</small></span>`)}
-  if(v&&L.ouRev(v)&&(v.ou==='o'||v.ou==='u')){const r=L.ouRes(g,v);rt=rt.replace(/<\/span>$/,`<small class="ouw">${v.ou==='o'?'Over':'Under'} ${v.rt}${r?` · ${r==='W'?'WIN':r==='L'?'LOSS':'PUSH'}`:''}</small></span>`)}
+  {const o=L.ouOf(gut,g.id);if(OUON&&o&&L.ouRev(o)&&(o.ou==='o'||o.ou==='u')){const r=L.ouRes(g,o);rt=rt.replace(/<\/span>$/,`<small class="ouw">${o.ou==='o'?'Over':'Under'} ${o.rt}${r?` · ${r==='W'?'WIN':r==='L'?'LOSS':'PUSH'}`:''}</small></span>`)}}
   return `<button class="srow3" data-open="${E(g.id)}" aria-label="${E('Open '+nick(g.a)+' at '+nick(g.h))}">${o}<span class="mu"><b>${E(nick(g.a))} at ${E(nick(g.h))}</b><small>${showScore(g)?`Final ${E(g.a)} ${g.as_}, ${E(g.h)} ${g.hs}`:E(shortKick(g))}</small></span>${rt}<span class="chev" aria-hidden="true">›</span></button>`};
  const ow=offWeek(gutWk);
  const br=L.betRecord(gut,{week:gutWk}),pkN=pickItems(gutWk).length,nSet=games.filter(g=>gut.picks[g.id]).length;
@@ -1272,12 +1288,13 @@ function bindGut(){if(window.GR)GR.bindStar();
   const dt=document.querySelector('.p2v.tflip .gstamp.dead');if(dt)setTimeout(()=>{SFX.play('nailed');confetti(dt)},900);
   else if(document.querySelector('.p2v.tflip'))SFX.play('lock')}
  // over/under step
- document.querySelectorAll('[data-tot]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.store.gut().picks[id];if(!v)return;const cur=v.tm??44.5;keep(()=>L.store.setTot(id,Math.max(20,Math.min(80,cur+ +b.dataset.tot))));try{SFX.tap()}catch(x){}});
+ document.querySelectorAll('[data-tot]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id)||{};const cur=v.tm??44.5;keep(()=>L.store.setTot(id,Math.max(20,Math.min(80,cur+ +b.dataset.tot))));try{SFX.tap()}catch(x){}});
  const tl=document.querySelector('[data-tlock]');if(tl)tl.onclick=()=>{L.store.revealTot(ONE);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
  const tsk=document.querySelector('[data-tskip]');if(tsk)tsk.onclick=()=>{L.store.skipTot(ONE,1);OUOPEN=null;keep(()=>{})};
  const tsr=document.querySelector('[data-tstraight]');if(tsr)tsr.onclick=()=>{L.store.revealTot(ONE,1);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
- const tch=document.querySelector('[data-tchg]');if(tch)tch.onclick=()=>{const id=ONE,v=L.store.gut().picks[id];if(v&&v.tsk)L.store.skipTot(id,0);OUOPEN=id;keep(()=>{})};
- document.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.store.gut().picks[id];if(!v)return;const k=b.dataset.ou;L.store.setOU(id,v.ou===k&&k!=='pass'?undefined:k);OUOPEN=k&&v.ou!==k?null:id;keep(()=>{})});
+ const tfi=document.querySelector('[data-tfirst]');if(tfi)tfi.onclick=()=>{L.store.ouFirst(ONE);OUOPEN=ONE;keep(()=>{})};
+ const tch=document.querySelector('[data-tchg]');if(tch)tch.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(v&&v.tsk)L.store.skipTot(id,0);OUOPEN=id;keep(()=>{})};
+ document.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(!v)return;const k=b.dataset.ou;L.store.setOU(id,v.ou===k&&k!=='pass'?undefined:k);OUOPEN=k&&v.ou!==k?null:id;keep(()=>{})});
  const sp=document.querySelector('[data-act=sharepicks]');if(sp)sp.onclick=()=>sharePicks(gutWk);
  const rw=$('#resetWk');if(rw)rw.onclick=()=>{if(!rw.dataset.sure){rw.dataset.sure=1;rw.textContent='Erase this week’s picks? Tap again';return}L.store.resetWeek(gutWk);toast('Week '+gutWk+' cleared');render();scrollTo(0,0)};
 }
@@ -1384,7 +1401,7 @@ ${window.GR?GR.accountBox():''}
  <fieldset class="gsec"><legend>Your team</legend><section class="set">${MYT?`<div class="myteam">${badge(MYT)}<b>${E((CITY[MYT]||'')+' '+nick(MYT))}</b><button data-setteam>Change</button></div>`:`<button class="btn2" data-setteam>Choose your team</button>`}</section></fieldset>
  <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-intro style="margin-bottom:10px"><span><b>What is Gut Check?</b><small>The app in three lines.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
  <fieldset class="gsec"><legend>Look &amp; feel</legend><section class="set"><h3 class="subh">Colors</h3><div class="pals" role="group" aria-label="Color scheme">${PALS.map(([id,n,a,b,c])=>`<button data-pal="${id}" aria-pressed="${id===cur}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></span>${E(n)}</button>`).join('')}</div></section><section class="set"><h3 class="subh">Sound &amp; feel</h3><label class="bk" style="min-height:44px"><input type="checkbox" id="sfxT" ${SFX.on?'checked':''}> Sounds</label><label class="bk" style="min-height:44px"><input type="checkbox" id="vibT" ${SFX.vib?'checked':''}> Vibration on taps (Android)</label></section></fieldset>
- <fieldset class="gsec"><legend>Picks</legend><section class="set"><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Line shopping only checks the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
+ <fieldset class="gsec"><legend>Picks</legend><section class="set"><label class="bk" style="min-height:44px"><input type="checkbox" id="ouT" ${OUON?'checked':''}> Over/under picks</label><p class="note" style="margin:2px 0 14px">An optional step on every game: guess the total points, then pick over or under. Turn off to only pick the spread.</p><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Line shopping only checks the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
  <fieldset class="gsec"><legend>Your data</legend><section class="set">${window.GCS&&GCS.code()?`<label class="bk" style="min-height:44px"><input type="checkbox" id="cntT" ${localStorage.getItem('gc.nocount')==='1'?'':'checked'}> Count my visits</label><p class="note" style="margin:4px 0 12px">Anonymous counts of visits and which screens get used, so we know what to improve. No cookies, nothing about you or your picks.</p>`:''}<p class="note" style="margin:0">${L.store.synced()?'Your picks are saved to your account and follow you across devices.':'Your picks are saved on this phone only.'}<br>Stats and injuries updated ${E(locT(D.updated))}.${D.lines_updated?` Lines updated ${E(locT(D.lines_updated))}.`:''} ${E(locT(D.inj_note||''))}</p></section><section class="set"><h3 class="subh">Reset</h3>
  <div class="row"><button class="danger" data-reset="week">Start week ${wk} picks over</button></div>
  <div class="row"><button class="danger" data-reset="gut">Erase all picks</button></div>
@@ -1397,6 +1414,7 @@ function bindSettings(){
 if(window.GR)GR.bindAccount();
  const cn=$('#cntT');if(cn)cn.onchange=()=>{GCS.setOn(cn.checked);toast(cn.checked?'Counting on':'Your visits won’t be counted')};
  document.querySelectorAll('[data-book]').forEach(c=>c.onchange=()=>{L.store.setBooks([...document.querySelectorAll('[data-book]:checked')].map(x=>x.dataset.book));toast('Saved')});
+ const ot=$('#ouT');if(ot)ot.onchange=()=>{OUON=ot.checked;try{localStorage.setItem('gc.ou',OUON?'1':'0')}catch(e){}};
  const sx=$('#sfxT');if(sx)sx.onchange=()=>{SFX.set(sx.checked,null);if(sx.checked)SFX.play('win')};const vb=$('#vibT');if(vb)vb.onchange=()=>SFX.set(null,vb.checked);
  const tp=$('[data-tryp]');if(tp)tp.onclick=()=>{PRAC=true;gutWk=L.D.current_week-1;ONE=null;VIEW='list';view='gut';render();scrollTo(0,0)};
  const sc=$('#scT');if(sc)sc.onchange=()=>{SHOWSC=sc.checked;try{localStorage.setItem('gc.scores',SHOWSC?'1':'0')}catch(e){};toast('Saved')};
@@ -2416,4 +2434,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=3789cb2ff1"></script></body></html>
+<script src="groups.js?v=ff858b1507"></script></body></html>

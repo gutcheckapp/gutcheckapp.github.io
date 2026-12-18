@@ -234,14 +234,23 @@
   };
   // ----- over/under (Brian 2026-12-18): optional, after the spread pick. tm = your blind total, rt = Vegas total
   // when you revealed it, ou = 'o' | 'u' | 'pass', tq = picked straight (saw Vegas first), tsk = skipped. Own record.
+  // Kept in gut.ou[gameId], apart from the spread pick, so it can be done first (Brian 2026-12-18) and a line change never wipes it.
   L.ouRev = v => !!(v && v.rt != null);
+  L.OUF = ['tm', 'rt', 'ou', 'tq', 'tsk', 'trev'];
+  L.ouMigrate = function (gut) {   // move over/under fields saved on spread picks (first version) into gut.ou
+    gut.ou = gut.ou || {}; Object.entries(gut.picks || {}).forEach(([id, v]) => {
+      if (!v || !L.OUF.some(k => v[k] != null)) return; const o = { ...(gut.ou[id] || {}), mode: v.mode || 'live' }, nv = { ...v };
+      L.OUF.forEach(k => { if (v[k] != null && o[k] == null) o[k] = v[k]; delete nv[k]; }); gut.ou[id] = o; gut.picks[id] = nv; });
+    return gut;
+  };
+  L.ouOf = (gut, id) => (gut.ou || {})[id] || null;
   L.ouRes = function (g, v) {   // 'W' | 'L' | 'P' | null
     if (!g || !v || g.hs == null || g.as_ == null || !L.ouRev(v) || (v.ou !== 'o' && v.ou !== 'u')) return null;
     const pts = g.hs + g.as_, d = (v.ou === 'o' ? 1 : -1) * (pts - v.rt); return d > 0 ? 'W' : d < 0 ? 'L' : 'P';
   };
   L.ouRecord = function (gut, opt) {
     opt = opt || {}; const r = { w: 0, l: 0, p: 0, n: 0, open: 0, o: { w: 0, l: 0 }, u: { w: 0, l: 0 }, you: 0, vegas: 0 };
-    Object.entries(gut.picks || {}).forEach(([id, v]) => {
+    Object.entries(gut.ou || {}).forEach(([id, v]) => {
       const g = L.D.byId[id]; if (!g || !L.ouRev(v) || !L.started(g) && g.m == null) return;
       if (opt.mode && v.mode !== opt.mode) return; if (opt.week && g.w !== opt.week) return;
       if (g.hs != null && g.as_ != null && v.tm != null && !v.tq) { const pts = g.hs + g.as_, a = Math.abs(v.tm - pts), b = Math.abs(v.rt - pts); if (a < b) r.you++; else if (b < a) r.vegas++; }
@@ -311,7 +320,7 @@
     db: null, uid: null, state: { profiles: [], gut: { picks: {}, submitted: {} }, books: null },
     async init(onChange) {
       try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) this.state = s; } catch (e) { }
-      this.state.gut = this.state.gut || { picks: {}, submitted: {} };
+      this.state.gut = this.state.gut || { picks: {}, submitted: {} }; L.ouMigrate(this.state.gut);
       onChange && onChange();
       try {
         if (!(root.claude && root.claude.use)) return;
@@ -365,11 +374,11 @@
     },
     resetWeek(week) {
       const g = this.state.gut, p = { ...g.picks }, s = { ...g.submitted };
-      L.weekGames(week).forEach(x => delete p[x.id]); delete s[L.D.season + '-' + week];
+      const ou = { ...(g.ou || {}) }; L.weekGames(week).forEach(x => { delete p[x.id]; delete ou[x.id]; }); delete s[L.D.season + '-' + week]; g.ou = ou;
       const lk = { ...(g.locked || {}) }; delete lk[L.D.season + '-' + week];
       g.picks = p; g.submitted = s; g.locked = lk; this.save();
     },
-    resetGut() { this.state.gut = { picks: {}, submitted: {}, locked: {} }; this.save(); },
+    resetGut() { this.state.gut = { picks: {}, submitted: {}, locked: {}, ou: {} }; this.save(); },
     setDecision(gid, dec, u) {
       const g = this.state.gut, v = g.picks[gid], x = L.D.byId[gid]; if (!v) return;
       const nv = { ...v, dec, u: dec && dec !== 'pass' ? (u || v.u || 1) : undefined };
@@ -400,14 +409,15 @@
       gs.picks = { ...gs.picks, [gid]: nv }; this.save();
     },
     // over/under: only after the spread step; the total can change until it's revealed, the pick until kickoff
-    setTot(gid, tm) { const gs = this.state.gut, v = gs.picks[gid]; if (!v || L.ouRev(v)) return; gs.picks = { ...gs.picks, [gid]: { ...v, tm, tsk: undefined } }; this.save(); },
+    _ou(gid, f) { const gs = this.state.gut; gs.ou = gs.ou || {}; const o = gs.ou[gid] || { mode: 'live' }, n = f(o); if (!n) return; gs.ou = { ...gs.ou, [gid]: n }; this.save(); },
+    setTot(gid, tm) { this._ou(gid, o => L.ouRev(o) ? null : { ...o, tm, tsk: undefined }); },
     revealTot(gid, straight) {
-      const g = L.D.byId[gid], gs = this.state.gut, v = gs.picks[gid]; if (!g || !v || g.tl == null || L.ouRev(v)) return;
-      if (!straight && v.tm == null) return;
-      gs.picks = { ...gs.picks, [gid]: { ...v, rt: g.tl, trev: Date.now(), tq: straight ? 1 : undefined, tm: straight ? undefined : v.tm, tsk: undefined } }; this.save();
+      const g = L.D.byId[gid]; if (!g || g.tl == null) return;
+      this._ou(gid, o => L.ouRev(o) || (!straight && o.tm == null) ? null : { ...o, rt: g.tl, trev: Date.now(), tq: straight ? 1 : undefined, tm: straight ? undefined : o.tm, tsk: undefined });
     },
-    setOU(gid, ou) { const g = L.D.byId[gid], gs = this.state.gut, v = gs.picks[gid]; if (!g || !v || !L.ouRev(v) || L.started(g)) return; gs.picks = { ...gs.picks, [gid]: { ...v, ou, ts: Date.now() } }; this.save(); },
-    skipTot(gid, on) { const gs = this.state.gut, v = gs.picks[gid]; if (!v || L.ouRev(v)) return; gs.picks = { ...gs.picks, [gid]: { ...v, tsk: on ? 1 : undefined } }; this.save(); },
+    setOU(gid, ou) { const g = L.D.byId[gid]; if (!g || L.started(g)) return; this._ou(gid, o => L.ouRev(o) ? { ...o, ou, ts: Date.now() } : null); },
+    skipTot(gid, on) { this._ou(gid, o => L.ouRev(o) ? null : { ...o, tsk: on ? 1 : undefined, first: on ? undefined : o.first }); },
+    ouFirst(gid) { this._ou(gid, o => ({ ...o, first: 1, tsk: undefined })); },
     setTop(week, ids) { const g = this.state.gut; g.top = { ...(g.top || {}), [L.D.season + '-' + week]: [...ids] }; this.save(); },
     getTop(week) { return ((this.state.gut.top || {})[L.D.season + '-' + week]) || []; },
     isLocked(week) { return !!(this.state.gut.locked && this.state.gut.locked[L.D.season + '-' + week]); },
