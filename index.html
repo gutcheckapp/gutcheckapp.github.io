@@ -623,6 +623,7 @@ fieldset.gstep.on .oubtn:not(.dim):not(:disabled){box-shadow:0 0 0 3px var(--yel
 fieldset.gstep>legend .opt{font:700 12px Archivo,sans-serif;letter-spacing:.06em;color:var(--mute);border:1px solid var(--rule);border-radius:99px;padding:3px 8px}
 .gsum .ouchg{flex:none;min-height:36px;padding:0 12px;border-radius:99px;background:transparent;border:1px solid var(--rule);color:var(--ink);font:600 14px Archivo,sans-serif}
 .gsum .res{font-size:12px;vertical-align:middle}
+.rnail{margin:10px 0 0;text-align:center;font-size:15px;color:var(--ink)}.rnail b{color:var(--yel)}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999}
 .p2v.tflip div:last-of-type b{animation:vflip .7s ease-out}.p2v.tflip .gstamp{animation:gstamp .3s .7s both}
 .srow3 .rt .ouw{display:block;color:var(--mute);font:600 12px Archivo,sans-serif}
@@ -844,15 +845,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='7d790fb595';
+<script>window.GC_BUILD='3789cb2ff1';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=7d790fb595"></script>
-<script src="sb-config.js?v=7d790fb595"></script>
-<script src="stats.js?v=7d790fb595"></script>
+<script src="core.js?v=3789cb2ff1"></script>
+<script src="sb-config.js?v=3789cb2ff1"></script>
+<script src="stats.js?v=3789cb2ff1"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -959,6 +960,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,summary,i
  if(d.lockg!=null||d.act==='lockall'||d.act==='lock')return; // lock sounds play after the result is known
  if(d.dec||d.u||d.qp)return SFX.play('choose');
  SFX.play('tap');},true);
+// nailed it (Brian 2026-12-18): the final landed exactly on your blind line (margin) or your total (points)
+function nailOne(g,v){if(!g||!v||g.m==null||v.mode!=='live')return [];const out=[],gut=L.store.gut();
+ if(!v.qp&&L.isRev(gut,g,v)&&v.m===g.m)out.push(`your line ${v.m===0?'Even':nick(v.m>0?g.h:g.a)+' by '+Math.abs(v.m)}`);
+ if(v.tm!=null&&!v.tq&&L.ouRev(v)&&g.hs!=null&&v.tm===g.hs+g.as_)out.push(`your total ${v.tm}`);return out}
+function nailsOf(w){const gut=L.store.gut();return L.weekGames(w).map(g=>{const n=nailOne(g,gut.picks[g.id]);return n.length?`${nick(g.a)} at ${nick(g.h)}: ${n.join(' and ')}`:null}).filter(Boolean)}
 // confetti (Brian 2026-12-18): dead-on line or total, winning results night. Skipped when the phone asks for less motion.
 function confetti(el,n){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return}catch(e){}
  const cv=document.createElement('canvas'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.className='confetti';cv.width=W*dpr;cv.height=H*dpr;document.body.appendChild(cv);
@@ -1033,7 +1039,9 @@ function resultsCheck(){if(RESCHK||!L.D)return;RESCHK=true;const D=L.D;let show=
  const go=o.querySelector('[data-rgo]');go.onclick=()=>{go.disabled=true;go.textContent='…';const ms=[...o.querySelectorAll('.rnm')],tot=o.querySelector('.rnt .n');let wn=0,ls=0,ps=0;
   it.forEach((i,j)=>setTimeout(()=>{const m=ms[j];m.className='rnm go '+i.res;m.textContent=i.res==='W'?'✓':i.res==='L'?'✕':'P';m.setAttribute('aria-label',i.res==='W'?'win':i.res==='L'?'loss':'push');
    i.res==='W'?wn++:i.res==='L'?ls++:ps++;tot.textContent=`${wn}–${ls}${ps?'–'+ps:''}`;SFX.play(i.res==='W'?'win':i.res==='L'?'loss':'push')},350+j*520));
-  setTimeout(()=>{o.querySelector('.rnt').insertAdjacentHTML('beforeend',`<span class="tag">${tag}</span>`);if(rec.W>rec.L){SFX.play('nailed');confetti(o.querySelector('.rnt'))}
+  setTimeout(()=>{o.querySelector('.rnt').insertAdjacentHTML('beforeend',`<span class="tag">${tag}</span>`);
+   const nl=nailsOf(w);if(nl.length)o.querySelector('.rnt').insertAdjacentHTML('afterend',`<p class="rnail">🎯 <b>Nailed it!</b> ${nl.map(x=>E(x)).join(' · ')}</p>`);
+   if(rec.W>rec.L||nl.length){SFX.play('nailed');confetti(o.querySelector(nl.length?'.rnail':'.rnt'),nl.length?200:160)}
    go.disabled=false;go.classList.add('shr');go.innerHTML='<svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my results';go.onclick=()=>{funClose();sharePicks(w)}},350+it.length*520+250)}}
 
 const NX=true;document.documentElement.toggleAttribute('data-nx',true); // the New look is now the only look
@@ -1129,6 +1137,7 @@ function gut(){
    return `<button class="oubtn${on?' on':''}${v.ou&&v.ou!=='pass'&&!on?' dim':''}" data-ou="${k}" aria-pressed="${on}" ${shut?'disabled':''}>${on?'<small>✓ YOUR PICK</small>':''}<b>${k==='o'?'Over':'Under'} ${rt}</b><em>${k==='o'?`${lo} or more points`:`${hi} or fewer points`}</em></button>`};
   const stl=st(g)==='D'?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span> <span class="note">${g.as_+g.hs} points scored</span>`:''):shut?(v.ou?'':'Kicked off without a pick.'):v.ou?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:'';
   return `<div class="p2"><div class="p2v${fl}${BOXV}${stamp?' hasst':''}">${v.tq?'':`<div class="y"><span>You</span><b>${v.tm} points</b></div>`}<div><span>Vegas</span><b>${rt} points</b></div>${stamp}</div>${say?`<p class="p2y">${say}</p>`:''}
+   ${st(g)==='D'&&v.tm!=null&&!v.tq&&v.tm===g.hs+g.as_?`<div class="cv nail"><b>Nailed it!</b><span>Your total was exactly the ${v.tm} points scored · Vegas ${rt}</span></div>`:''}
    <div class="oupair">${ob('o')}${ob('u')}</div>${shut&&v.ou!=='pass'?'':`<button class="nopick" data-ou="pass" aria-pressed="${v.ou==='pass'}" ${shut?'disabled':''}>${v.ou==='pass'?'✓ No pick':'No pick'}</button>`}${stl?`<p class="stl">${stl}</p>`:''}</div>`};
  const ouSum=g=>{const v=gut.picks[g.id],res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
   if(v.tsk||!L.ouRev(v))return `<div class="gsum"><span>Over/under</span><b>Skipped</b>${ch}</div>`;
@@ -1256,6 +1265,8 @@ function bindGut(){if(window.GR)GR.bindStar();
  {const on=document.querySelector('.one fieldset.gstep.on'),key=on?ONE+':'+on.dataset.step:null;
   if(on&&LASTON&&LASTON.split(':')[0]===ONE&&LASTON!==key){on.classList.add('gin');const r=on.getBoundingClientRect();if(r.bottom>innerHeight-80||r.top<60)setTimeout(()=>{try{on.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})}catch(e){}},120)}
   LASTON=key}
+ // nailed it on a final game: confetti once per game
+ {const nc=document.querySelector('.one .cv.nail');if(nc&&ONE&&!FUN.get('nail.'+ONE)){FUN.set('nail.'+ONE);setTimeout(()=>{SFX.play('nailed');confetti(nc,200)},400)}}
  // dead on: confetti when the stamp lands (spread card flips first, the total right away)
  {const ds=document.querySelector('.p2v.cflip .gstamp.dead');if(ds)setTimeout(()=>{SFX.play('nailed');confetti(ds)},1750);
   const dt=document.querySelector('.p2v.tflip .gstamp.dead');if(dt)setTimeout(()=>{SFX.play('nailed');confetti(dt)},900);
@@ -2405,4 +2416,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=7d790fb595"></script></body></html>
+<script src="groups.js?v=3789cb2ff1"></script></body></html>
