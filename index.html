@@ -884,10 +884,14 @@ ol.rail li.on{color:var(--ink)}ol.rail li.on i{background:var(--yel);border-colo
 /* tabs + nav band + big Game info (Brian 2026-12-19) */
 .tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px -10px 0;align-items:end}
 .tabs2 .t2{min-height:52px;border:0;border-radius:18px 18px 0 0;color:var(--ink);font:800 18px "Archivo Narrow",sans-serif;letter-spacing:.03em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.6;transform-origin:bottom;transition:opacity .2s}
-.tabs2 .tsp{background:var(--pnsp)}.tabs2 .tou{background:var(--pnou)}
+/* solid bold tabs (Brian 2026-12-19, option C): bright solid tab + white text, matching stripe on top of its section */
+:root{--tbsp:#2f7fd0;--tbou:#2e9a55;--pnsp:#1a3550;--pnou:#1c3d28}
+:root[data-gl]{--tbsp:#1f6fc0;--tbou:#24884a;--pnsp:#e2eefb;--pnou:#e1f4e6}
+.tabs2 .t2{color:#fff}.tabs2 .tsp{background:var(--tbsp)}.tabs2 .tou{background:var(--tbou)}
+.tabbody.sp>.panel{border-top:6px solid var(--tbsp)}.tabbody.ou>.panel{border-top:6px solid var(--tbou)}
 .tabs2 .t2:not(.on){min-height:44px;margin-bottom:6px;border-radius:14px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .tabs2 .t2.on{opacity:1;min-height:58px;position:relative}
-.tabs2 .t2.on:after{content:'';position:absolute;left:0;right:0;bottom:-8px;height:10px;background:inherit}
+
 .tabbody>.panel{margin-top:0}
 .tabbody.sp>.panel{border-top-left-radius:0}.tabbody.ou>.panel{border-top-right-radius:0}
 .tabsui .tabbody>.panel>.ph b{display:none}.tabsui .tabbody>.panel>.ph{justify-content:center;padding-top:10px}
@@ -901,7 +905,7 @@ ol.rail li.on{color:var(--ink)}ol.rail li.on i{background:var(--yel);border-colo
 .gis .whyp{background:var(--gcard);color:var(--ink)}.gis .grab{background:var(--rule)}
 .gis .gisb>.sec{margin:8px 0}.gis .wclose{margin-top:14px}
 /* light mode, whole app (Settings → Look & feel → Light; Brian 2026-12-18) */
-:root[data-gl]{color-scheme:light;--bg:#eef1f4;--bg2:#ffffff;--btn:#e3e8ee;--ink:#121820;--mute:#536072;--rule:rgba(18,24,32,.14);--edge:rgba(18,24,32,.3);--yel:#f5c400;--ytx:#8a6d00;--head:#ffffff;--headink:#121820;--win:#127a45;--loss:#c62828;--pnsp:#dde8f3;--pnou:#dcefe2;--gcard:#ffffff;--jsp:#1d4f7a;--jou:#1d6b3a}
+:root[data-gl]{color-scheme:light;--bg:#eef1f4;--bg2:#ffffff;--btn:#e3e8ee;--ink:#121820;--mute:#536072;--rule:rgba(18,24,32,.14);--edge:rgba(18,24,32,.3);--yel:#f5c400;--ytx:#8a6d00;--head:#ffffff;--headink:#121820;--win:#127a45;--loss:#c62828;--pnsp:#e2eefb;--pnou:#e1f4e6;--gcard:#ffffff;--jsp:#1d4f7a;--jou:#1d6b3a}
 :root[data-gl] body{background:var(--bg);color:var(--ink)}
 :root[data-gl] .gcard,:root[data-gl] .gsum2,:root[data-gl] .panel .gsum{box-shadow:0 4px 16px rgba(18,24,32,.10)}
 :root[data-gl] .gcard.on{box-shadow:0 6px 20px rgba(18,24,32,.14)}
@@ -971,15 +975,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='7fa104c705';
+<script>window.GC_BUILD='9a3452f319';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=7fa104c705"></script>
-<script src="sb-config.js?v=7fa104c705"></script>
-<script src="stats.js?v=7fa104c705"></script>
+<script src="core.js?v=9a3452f319"></script>
+<script src="sb-config.js?v=9a3452f319"></script>
+<script src="stats.js?v=9a3452f319"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2666,4 +2670,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=7fa104c705"></script></body></html>
+<script src="groups.js?v=9a3452f319"></script></body></html>
