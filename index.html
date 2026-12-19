@@ -903,7 +903,7 @@ ol.rail li.on{color:var(--ink)}ol.rail li.on i{background:var(--yel);border-colo
 .gibig span{flex:1}.gibig b{display:block;font:800 21px "Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}.gibig small{font:500 14px Archivo,sans-serif;color:var(--mute)}
 .gibig em{font-style:normal;font-size:28px;color:var(--mute)}
 .gis .whyp{background:var(--gcard);color:var(--ink)}.gis .grab{background:var(--rule)}
-.gis .gisb>.sec{margin:8px 0}.gis .wclose{margin-top:14px}
+.gis .gisb>.sec{margin:10px 0}.gis .gisb>.sec>summary{min-height:60px}.gis .gisb>.sec>summary b{font:800 22px "Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}.gis .gisb>.sec>summary small{font-size:14px}.gis h3{font-size:26px}.gis .wclose{margin-top:14px}
 /* light mode, whole app (Settings → Look & feel → Light; Brian 2026-12-18) */
 :root[data-gl]{color-scheme:light;--bg:#eef1f4;--bg2:#ffffff;--btn:#e3e8ee;--ink:#121820;--mute:#536072;--rule:rgba(18,24,32,.14);--edge:rgba(18,24,32,.3);--yel:#f5c400;--ytx:#8a6d00;--head:#ffffff;--headink:#121820;--win:#127a45;--loss:#c62828;--pnsp:#e2eefb;--pnou:#e1f4e6;--gcard:#ffffff;--jsp:#1d4f7a;--jou:#1d6b3a}
 :root[data-gl] body{background:var(--bg);color:var(--ink)}
@@ -975,15 +975,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='9a3452f319';
+<script>window.GC_BUILD='e3fcc14d9c';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=9a3452f319"></script>
-<script src="sb-config.js?v=9a3452f319"></script>
-<script src="stats.js?v=9a3452f319"></script>
+<script src="core.js?v=e3fcc14d9c"></script>
+<script src="sb-config.js?v=e3fcc14d9c"></script>
+<script src="stats.js?v=e3fcc14d9c"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1302,13 +1302,12 @@ function gut(){
   const sec=(k,title,sub,html)=>`<details class="sec" data-sec="${k}" ${SEC[k]?'open':''}><summary><span class="sx" aria-hidden="true">${SEC[k]?'−':'+'}</span><b>${title}</b>${sub?`<small class="note">${sub}</small>`:''}</summary><div class="sb">${html}</div></details>`;
   const inj=injBlock(g);
   const info=`<div class="gisb">
-   ${rev&&g.bk?sec('best','Best odds','your books',bestBlock(g,v.rl??g.l)):''}
    ${sec('inj','Injuries',inj?E(`${g.a} −${g.ia.toFixed(1)} · ${g.h} −${g.ih.toFixed(1)} pts`):'none listed',inj||'<p class="note" style="margin:0">No key absences reported.</p>')}
    ${sec('pv','Game preview','ranks · last 5',preview(g,rev))}</div>`;
   JUSTREV=null;
   const score=showScore(g)?`<div class="p2">${scoreRow(g)+(v?verdict(g,v):'')}</div>`:'';
-  // Matchup button (Brian 2026-12-19: big in-page button, renamed from Game info): best odds, injuries, preview in a sheet
-  GIHTML=info;const gib=`<button class="gibig" data-ginfo><i aria-hidden="true">i</i><span><b>Matchup</b><small>best odds · injuries · preview</small></span><em aria-hidden="true">›</em></button>`;
+  // The Matchup button (Brian 2026-12-19): injuries + preview in a sheet. No best odds here: it gives the Vegas line away
+  GIHTML=info;const gib=`<button class="gibig" data-ginfo><i aria-hidden="true">i</i><span><b>The Matchup</b><small>injuries · game preview</small></span><em aria-hidden="true">›</em></button>`;
   if(closed(g)&&!rev)return `<div class="one"><fieldset class="gsec"><legend>${kick}</legend>${head}${score}${body}</fieldset>${gib}<section class="navband" aria-label="Other games">${foot}</section></div>`;
   // steps in boxes (Brian 2026-12-13, option A): 1 line → 2 pick → 3 next game. The step you're on glows yellow,
   // a finished step goes gray (step 1 shrinks to one line), steps still ahead are dashed and faded.
@@ -1384,7 +1383,7 @@ function goPanel(k){const el=document.getElementById('pn-'+k);if(!el)return;cons
 function openGameInfo(){const g=L.D.byId[ONE];if(!g)return;
  const sh=document.createElement('div');sh.id='whys';sh.className='whys gis';
  sh.innerHTML=`<div class="whyp" role="dialog" aria-modal="true" aria-labelledby="giT"><div class="grab" aria-hidden="true"></div>
-  <h3 id="giT">Matchup</h3><p class="wsub">${E(nick(g.a))} at ${E(nick(g.h))} · ${E(shortWhen(g))}</p>${GIHTML}
+  <h3 id="giT">The Matchup</h3><p class="wsub">${E(nick(g.a))} at ${E(nick(g.h))} · ${E(shortWhen(g))}</p>${GIHTML}
   <button class="wclose" data-whyx>Back to my picks</button></div>`;
  document.body.appendChild(sh);document.body.classList.add('noscroll');
  const close=()=>{sh.remove();document.body.classList.remove('noscroll');document.removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
@@ -2670,4 +2669,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=9a3452f319"></script></body></html>
+<script src="groups.js?v=e3fcc14d9c"></script></body></html>
