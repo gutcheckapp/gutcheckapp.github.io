@@ -19,6 +19,13 @@
   const cw = () => L.D.current_week;
   const rec = r => `${r.w}–${r.l}${r.p ? '–' + r.p : ''}`;
   const needTxt = n => n ? `Your best ${n} picks a week count` : 'Every game counts';
+  // playoffs = weeks 19-22; a win is worth more each round (a push is half)
+  const RND = { 19: ['Wild Card', 1], 20: ['Divisional', 2], 21: ['Conference', 3], 22: ['Super Bowl', 5] };
+  const wkName = w => RND[w] ? RND[w][0] : 'Week ' + w;
+  const ph = w => w >= 19 ? 'playoffs' : 'season';
+  const mk = id => (GR.groups.find(x => x.id === id) || {}).phase || 'season';
+  const pts = r => { const v = +r.score || 0; return (Math.round(v * 2) / 2).toString() };
+  const recP = (r, po) => rec(r) + (po ? ` · ${pts(r)} pt${+r.score === 1 ? '' : 's'}` : '');
 
   async function client() {
     if (GR.sb) return GR.sb;
@@ -125,8 +132,8 @@
       <button class="card2 wide" data-grgo="create"><span class="col"><span class="big" style="font-size:clamp(26px,8vw,32px)">Start a group</span><span class="k">Friends, a podcast, the office</span></span><span class="grplus" aria-hidden="true">＋</span></button>
       <button class="grb" data-grgo="list">Join with a code</button><button class="grb" data-grgo="create">Create a group</button></fieldset>`;
     const cards = GR.groups.slice(0, 2).map(g => {
-      const ld = (g.leaders || []).map(x => `${x.rank}. ${E(x.name)} ${rec(x)}`).join('<br>');
-      return `<button class="card2 wide grcard" data-grid="${E(g.id)}"><span class="col"><span class="k">${E(g.name)} · ${g.members} member${g.members === 1 ? '' : 's'}</span><span class="big">${g.my_rank ? '#' + g.my_rank : '—'}</span><span class="s">${rec(g)}${ovTxt ? ' · ' + ovTxt : ''}</span></span><span class="grlead">${ld}<em>Leaderboard ›</em></span></button>`;
+      const po = g.phase === 'playoffs', ld = (g.leaders || []).map(x => `${x.rank}. ${E(x.name)} ${po ? pts(x) + ' pts' : rec(x)}`).join('<br>');
+      return `<button class="card2 wide grcard" data-grid="${E(g.id)}"><span class="col"><span class="k">${po ? '🏆 ' : ''}${E(g.name)} · ${g.members} member${g.members === 1 ? '' : 's'}</span><span class="big">${g.my_rank ? '#' + g.my_rank : '—'}</span><span class="s">${recP(g, po)}${ovTxt && !po ? ' · ' + ovTxt : po ? ' · playoffs' : ''}</span></span><span class="grlead">${ld}<em>Leaderboard ›</em></span></button>`;
     }).join('');
     return `<fieldset class="sbox"><legend>Your groups</legend>${cards}${GR.groups.length > 2 ? `<button class="grb wide" data-grgo="list">All ${GR.groups.length} groups ›</button>` : ''}
       <button class="grb" data-grgo="create">＋ New group</button><button class="grb" data-grgo="list">Join a group</button></fieldset>`;
@@ -206,7 +213,7 @@
   const errP = () => GR.err ? `<p class="grerr" role="alert">${E(GR.err)}</p>` : '';
   function vList() {
     const me = GR.profile ? `<p class="grnote">Playing as <b>${E(GR.profile.name)}</b> · <button class="grlink" data-grname>Change name</button></p>` : '';
-    const list = GR.groups.map(g => `<button class="grrow" data-grid="${E(g.id)}"><span><b>${E(g.name)}</b><small>${g.members} member${g.members === 1 ? '' : 's'} · ${needTxt(g.need)}</small></span><span class="grrk">${g.my_rank ? '#' + g.my_rank : '—'}</span></button>`).join('');
+    const list = GR.groups.map(g => `<button class="grrow" data-grid="${E(g.id)}"><span><b>${E(g.name)}</b><small>${g.kind === 'playoffs' ? '🏆 Playoffs only · ' : ''}${g.members} member${g.members === 1 ? '' : 's'} · ${needTxt(g.need)}</small></span><span class="grrk">${g.my_rank ? '#' + g.my_rank : '—'}</span></button>`).join('');
     return `${back('Home', 'home')}
     ${GR.groups.length ? `<fieldset class="sbox gr1"><legend>Your groups</legend>${list}</fieldset>` : ''}
     <fieldset class="sbox gr1"><legend>Have a code?</legend>
@@ -228,15 +235,18 @@
     if (p.none) return `${back('Home', 'home')}<fieldset class="sbox gr1"><legend>Hmm</legend><p class="grnote">No group has the code <b>${E(GR.code)}</b>. Check it with whoever sent it.</p><button class="grb wide" data-grgo="list">Enter a different code</button></fieldset>`;
     const hosts = (p.hosts || []).length ? `Hosted by ${E(p.hosts.slice(0, 3).join(' & '))} · ` : '';
     return `${back('Home', 'home')}<fieldset class="sbox gr1"><legend>You're invited</legend>
-      <div class="card2 wide grinv"><span class="k">Pick group</span><span class="big">${E(p.name)}</span><span class="s">${hosts}${p.members} member${p.members === 1 ? '' : 's'}</span></div>
-      <ol class="grsteps"><li>Set your own line for each game, before you see Vegas</li><li>Pick a side against the real line</li><li>${E(needTxt(p.need))}. Climb the group leaderboard every week</li></ol>
+      <div class="card2 wide grinv"><span class="k">Pick group</span><span class="big">${E(p.name)}</span><span class="s">${p.kind === 'playoffs' ? '🏆 Playoff contest · ' : ''}${hosts}${p.members} member${p.members === 1 ? '' : 's'}</span></div>
+      <ol class="grsteps"><li>Set your own line for each game, before you see Vegas</li><li>Pick a side against the real line</li><li>${E(needTxt(p.need))}. ${p.kind === 'playoffs' ? 'Wins are worth 1, 2, 3, then 5 points in the Super Bowl' : 'Climb the group leaderboard every week'}</li></ol>
       ${errP()}${p.open ? `<button class="gry wide" data-grjoin ${GR.busy ? 'disabled' : ''}>Join ${E(p.name)}</button>` : '<p class="grnote">This group isn\'t taking new members right now.</p>'}</fieldset>
       <p class="grnote">Free to play. No money, just bragging rights.</p>`;
   }
   function vCreate() {
-    const n = GR.need || 5, mode = GR.needMode || 'all';
+    const n = GR.need || 5, mode = GR.needMode || 'all', kind = GR.kind || (cw() >= 19 ? 'playoffs' : 'season');
     return `${back('Back', 'list')}<h2 class="grh">Create a <span>group</span></h2>
     <fieldset class="sbox gr1"><legend>Name it</legend><input id="grgn" class="grin" maxlength="40" placeholder="The Podcast Crew" value="${E(GR.gname || '')}"></fieldset>
+    <fieldset class="sbox gr1"><legend>Which games?</legend>
+      ${cw() <= 18 ? `<button class="gropt${kind === 'season' ? ' on' : ''}" data-grkind="season"><b>Regular season</b><small>Week ${cw()} through Week 18. Gets its own Playoffs board too.</small></button>` : ''}
+      <button class="gropt${kind === 'playoffs' ? ' on' : ''}" data-grkind="playoffs"><b>🏆 Playoffs only</b><small>Wild Card to the Super Bowl. Wins are worth 1, 2, 3, then 5 points.</small></button></fieldset>
     <fieldset class="sbox gr1"><legend>Which picks count?</legend>
       <button class="gropt${mode === 'all' ? ' on' : ''}" data-grmode="all"><b>Every game</b><small>Everyone picks every game. Most wins leads.</small></button>
       <button class="gropt${mode === 'best' ? ' on' : ''}" data-grmode="best"><b>Best ${n} a week</b><small>Everyone stars their best ${n} picks each week. Only those count.</small></button>
@@ -256,28 +266,32 @@
   }
   function vGroup() {
     const g = GR.groups.find(x => x.id === GR.cur); if (!g) return `${back('Groups', 'list')}<p class="grnote">Loading…</p>`;
-    const key = GR.tab === 'week' ? 'w' + cw() : 'season', b = GR.boards[g.id + ':' + key], ov = GR.overall;
+    const poG = g.kind === 'playoffs', wkTab = !poG || cw() >= 19;
+    let tab = GR.tab; if ((poG && tab === 'season') || (!wkTab && tab === 'week')) tab = 'playoffs';
+    const key = tab === 'week' ? 'w' + cw() : tab === 'hosts' ? g.phase || 'season' : tab, po = key === 'playoffs' || (tab === 'week' && cw() >= 19);
+    const b = GR.boards[g.id + ':' + key], ov = GR.overall;
     const me = b && b.find(r => r.is_me), host = b && me && me.is_host;
-    let rows = b ? (GR.tab === 'hosts' ? b.filter(r => r.is_host) : b) : null;
-    const showRow = r => `<div class="grlb${r.is_me ? ' me' : ''}"><span class="glrk">${r.rank}</span><span class="glnm">${r.is_me ? 'You · ' : ''}${E(r.name)}${r.is_host ? '<i class="host">HOST</i>' : ''}${r.open ? `<small>${r.open} pick${r.open === 1 ? '' : 's'} still in play</small>` : ''}</span><span class="glrc">${rec(r)}</span><span class="glpc">${r.w + r.l ? (100 * r.w / (r.w + r.l)).toFixed(0) + '%' : '—'}</span></div>`;
+    let rows = b ? (tab === 'hosts' ? b.filter(r => r.is_host) : b) : null;
+    const showRow = r => `<div class="grlb${r.is_me ? ' me' : ''}"><span class="glrk">${r.rank}</span><span class="glnm">${r.is_me ? 'You · ' : ''}${E(r.name)}${r.is_host ? '<i class="host">HOST</i>' : ''}${r.open ? `<small>${r.open} pick${r.open === 1 ? '' : 's'} still in play</small>` : ''}</span><span class="glrc">${rec(r)}</span><span class="glpc${po ? ' y' : ''}">${po ? pts(r) : r.w + r.l ? (100 * r.w / (r.w + r.l)).toFixed(0) + '%' : '—'}</span></div>`;
     let body = '';
     if (!rows) body = '<p class="grnote">Loading…</p>';
-    else { if (rows.length > 25 && GR.tab !== 'hosts') { const top = rows.slice(0, 20), mi = rows.findIndex(r => r.is_me); rows = mi >= 20 ? [...top, null, ...rows.slice(Math.max(20, mi - 1), mi + 2)] : top } body = rows.map(r => r ? showRow(r) : '<div class="grgap">⋯</div>').join('') || '<p class="grnote">No hosts yet.</p>'; }
+    else { if (rows.length > 25 && tab !== 'hosts') { const top = rows.slice(0, 20), mi = rows.findIndex(r => r.is_me); rows = mi >= 20 ? [...top, null, ...rows.slice(Math.max(20, mi - 1), mi + 2)] : top } body = rows.map(r => r ? showRow(r) : '<div class="grgap">⋯</div>').join('') || '<p class="grnote">No hosts yet.</p>'; }
     const ovTxt = ov ? (ov.rank ? `#${ov.rank} of ${ov.ranked} overall` : `${ov.need} more graded pick${ov.need === 1 ? '' : 's'} for an overall rank`) : '';
     return `${back('Groups', 'list')}<div class="grtop"><h2 class="grh">${E(g.name)}</h2><button class="shpill" data-grshare="${E(g.code)}" aria-label="Share invite">⤴ Invite</button></div>
-    <p class="grnote">${g.members} member${g.members === 1 ? '' : 's'} · code <b>${E(g.code)}</b> · ${needTxt(g.need)}</p>
+    <p class="grnote">${poG ? '🏆 Playoffs only · ' : ''}${g.members} member${g.members === 1 ? '' : 's'} · code <b>${E(g.code)}</b> · ${needTxt(g.need)}</p>
     ${!GR.real() && Date.now() - (LS.get('gc.gr.nudge') || 0) > 7 * 864e5 ? '<div class="grnudge"><span aria-hidden="true">🔒</span><span><b>Keep your spot</b><small>Sign in so your picks and this group follow you to any device.</small></span><button class="gry" data-grsignin>Sign in</button><button class="grx" data-grnudgex aria-label="Hide for a week">✕</button></div>' : ''}
-    <div class="grme"><div><span class="k">Your rank</span><b>${g.my_rank ? '#' + g.my_rank : '—'}</b><small>in this group</small></div><div><span class="k">Overall</span><b>${ov && ov.rank ? '#' + ov.rank : '—'}</b><small>${E(ovTxt || 'all Gut Check players')}</small></div><div><span class="k">Record</span><b>${rec(g)}</b><small>${g.need ? 'best ' + g.need + ' a week' : 'since you joined'}</small></div></div>
+    <div class="grme"><div><span class="k">Your rank</span><b>${g.my_rank ? '#' + g.my_rank : '—'}</b><small>${g.phase === 'playoffs' ? 'playoffs' : 'in this group'}</small></div><div><span class="k">Overall</span><b>${ov && ov.rank ? '#' + ov.rank : '—'}</b><small>${E(ovTxt || 'all Gut Check players')}</small></div><div><span class="k">${g.phase === 'playoffs' ? 'Points' : 'Record'}</span><b>${g.phase === 'playoffs' ? pts(g) : rec(g)}</b><small>${g.phase === 'playoffs' ? rec(g) + ' in the playoffs' : g.need ? 'best ' + g.need + ' a week' : 'since you joined'}</small></div></div>
     ${g.need ? `<p class="grnote">Star your best picks on the Picks screen. Your first ${g.need} starred picks each week count here.</p>` : ''}
-    <div class="grseg" role="tablist"><button data-grtab="season" aria-selected="${GR.tab === 'season'}">Season</button><button data-grtab="week" aria-selected="${GR.tab === 'week'}">Week ${cw()}</button><button data-grtab="hosts" aria-selected="${GR.tab === 'hosts'}">Hosts</button></div>
-    <fieldset class="sbox gr1"><legend>Leaderboard</legend><div class="grlb hd"><span class="glrk"></span><span class="glnm">Player</span><span class="glrc">Record</span><span class="glpc">Win</span></div>${body}</fieldset>
-    <p class="grnote">Ranked by wins against the Vegas line (a push is half). Everyone's picks stay hidden until kickoff.</p>${errP()}
+    <div class="grseg" role="tablist">${poG ? '' : `<button data-grtab="season" aria-selected="${tab === 'season'}">Season</button>`}<button data-grtab="playoffs" aria-selected="${tab === 'playoffs'}">Playoffs</button>${wkTab ? `<button data-grtab="week" aria-selected="${tab === 'week'}">${E(wkName(cw()))}</button>` : ''}<button data-grtab="hosts" aria-selected="${tab === 'hosts'}">Hosts</button></div>
+    ${po ? `<div class="grrnd" aria-label="Points per win">${[19, 20, 21, 22].map(w => `<span class="${cw() === w ? 'on' : ''}">${RND[w][0]}<b>${RND[w][1]}</b></span>`).join('')}</div>` : ''}
+    <fieldset class="sbox gr1"><legend>${key === 'playoffs' ? 'Playoff leaderboard' : tab === 'week' ? E(wkName(cw())) : key === 'season' && cw() >= 19 ? 'Final season standings' : 'Leaderboard'}</legend><div class="grlb hd"><span class="glrk"></span><span class="glnm">Player</span><span class="glrc">Record</span><span class="glpc">${po ? 'Pts' : 'Win'}</span></div>${body}</fieldset>
+    <p class="grnote">${po ? `${cw() < 19 ? 'Starts with the Wild Card round after Week 18, and everyone starts 0–0. ' : ''}Ranked by points: a win is worth 1, 2, 3, then 5 in the Super Bowl, and a push is half.` : `Ranked by wins against the Vegas line (a push is half).${!poG && cw() <= 18 ? ' Counts through Week 18. The playoffs get their own board.' : ''}`} Everyone's picks stay hidden until kickoff.</p>${errP()}
     ${host || g.is_owner ? '<button class="gry wide" data-grshow>📺 Show mode for the stream</button>' : ''}
     ${g.is_owner ? '<button class="grb wide" data-grgo="admin">Group settings</button>' : '<button class="grb wide" data-grleave>Leave group</button>'}`;
   }
   function vAdmin() {
     const g = GR.groups.find(x => x.id === GR.cur); if (!g) return vList();
-    const b = GR.boards[g.id + ':season'] || [], mode = g.need ? 'best' : 'all', n = g.need || 5;
+    const b = GR.boards[g.id + ':' + mk(g.id)] || [], mode = g.need ? 'best' : 'all', n = g.need || 5;
     const mem = b.map(r => `<div class="grmem"><span>${E(r.name)}${r.is_me ? ' (you)' : ''}</span><button class="grchip${r.is_host ? ' on' : ''}" data-grhost="${E(r.user_id)}" aria-pressed="${r.is_host}">${r.is_host ? '🎙 Host' : 'Make host'}</button>${r.is_me ? '' : `<button class="grchip x" data-grkick="${E(r.user_id)}" aria-label="Remove ${E(r.name)}">${GR.kick === r.user_id ? 'Tap to remove' : '✕'}</button>`}</div>`).join('');
     return `${back(g.name, 'group')}<h2 class="grh">Group <span>settings</span></h2>
     <fieldset class="sbox gr1"><legend>Name</legend><div class="grjoin"><input id="grrn" class="grin" maxlength="40" value="${E(g.name)}"><button class="gry" data-grrename>Save</button></div></fieldset>
@@ -309,15 +323,19 @@
   async function doCreate() {
     const name = (GR.gname || '').trim(); if (name.length < 2) throw new Error('Give your group a name.');
     if (!await needName({ title: 'Create ' + name, btn: 'Create group', back: 'create', then: () => busy(doCreate) })) return;
-    const g = await rpc('create_group', { p_name: name, p_need: GR.needMode === 'best' ? (GR.need || 5) : null });
-    await loadMe(); syncPicks(); GR.gname = ''; go('created', { cur: g.id });
+    const kind = GR.kind || (cw() >= 19 ? 'playoffs' : 'season'), need = GR.needMode === 'best' ? (GR.need || 5) : null;
+    const g = await rpc('create_group', { p_name: name, p_need: need, p_kind: kind }).catch(e => { if (kind === 'playoffs') throw new Error('Playoff groups open soon.'); return rpc('create_group', { p_name: name, p_need: need }) });
+    await loadMe(); syncPicks(); GR.gname = ''; GR.kind = null; go('created', { cur: g.id });
   }
   async function loadBoard(id, key) {
-    const rows = await rpc('group_board', { p_group: id, p_week: key === 'season' ? null : cw() }); GR.boards[id + ':' + key] = rows || [];
+    const wk = key[0] === 'w' ? +key.slice(1) : null;
+    // older database (before the playoff update) has no p_phase: fall back so groups keep working
+    const rows = await rpc('group_board', { p_group: id, p_week: wk, p_phase: wk ? ph(wk) : key }).catch(e => key === 'playoffs' ? [] : rpc('group_board', { p_group: id, p_week: wk })); GR.boards[id + ':' + key] = rows || [];
   }
   function openGroup(id) {
-    go('group', { cur: id, tab: GR.cur === id ? GR.tab : 'season', kick: null, delArm: false });
-    (async () => { try { await Promise.all([loadBoard(id, 'season'), loadBoard(id, 'w' + cw()), loadMe()]) } catch (e) { GR.err = msg(e) } if (X().view === 'groups') rr() })();
+    const g = GR.groups.find(x => x.id === id) || {};
+    go('group', { cur: id, tab: GR.cur === id ? GR.tab : mk(id), kick: null, delArm: false });
+    (async () => { try { await Promise.all([g.kind === 'playoffs' ? null : loadBoard(id, 'season'), loadBoard(id, 'playoffs'), g.kind === 'playoffs' && cw() < 19 ? null : loadBoard(id, 'w' + cw()), loadMe()]) } catch (e) { GR.err = msg(e) } if (X().view === 'groups') rr() })();
   }
   async function updGroup(patch) {
     const sb = await client(), { error } = await sb.from('groups').update(patch).eq('id', GR.cur); if (error) throw error; await loadMe();
@@ -366,13 +384,14 @@
     $$('[data-grcopy]').forEach(b => b.onclick = () => copy(b.dataset.grcopy, 'Code copied'));
     $$('[data-grqr]').forEach(b => b.onclick = () => showQr(b.dataset.grqr));
     $$('[data-grtab]').forEach(b => b.onclick = () => { GR.tab = b.dataset.grtab; rr() });
+    $$('[data-grkind]').forEach(b => b.onclick = () => { GR.gname = ($('#grgn') || {}).value || GR.gname; GR.kind = b.dataset.grkind; rr() });
     const sh = $('[data-grshow]'); if (sh) sh.onclick = () => openShow(GR.cur);
     const lv = $('[data-grleave]'); if (lv) lv.onclick = () => { if (!GR.leaveArm) { GR.leaveArm = true; lv.textContent = 'Tap again to leave'; return } busy(async () => { const sb = await client(); const { error } = await sb.from('group_members').delete().eq('group_id', GR.cur).eq('user_id', GR.user.id); if (error) throw error; GR.leaveArm = false; await loadMe(); go('list') }) };
     const rn = $('[data-grrename]'); if (rn) rn.onclick = () => { const n = $('#grrn').value.trim(); busy(async () => { if (n.length < 2) throw new Error('Give your group a name.'); await updGroup({ name: n }); toast('Saved') }) };
     $$('[data-grset]').forEach(b => b.onclick = () => busy(async () => { const n = +b.dataset.grset; await updGroup({ need: n || null }); toast('Saved') }));
     $$('[data-gropen]').forEach(b => b.onclick = () => busy(async () => { await updGroup({ open: b.dataset.gropen === '1' }) }));
-    $$('[data-grhost]').forEach(b => b.onclick = () => busy(async () => { const sb = await client(), r = (GR.boards[GR.cur + ':season'] || []).find(x => x.user_id === b.dataset.grhost); const { error } = await sb.from('group_members').update({ is_host: !(r && r.is_host) }).eq('group_id', GR.cur).eq('user_id', b.dataset.grhost); if (error) throw error; await loadBoard(GR.cur, 'season') }));
-    $$('[data-grkick]').forEach(b => b.onclick = () => { const u = b.dataset.grkick; if (GR.kick !== u) { GR.kick = u; rr(); return } busy(async () => { const sb = await client(); const { error } = await sb.from('group_members').delete().eq('group_id', GR.cur).eq('user_id', u); if (error) throw error; GR.kick = null; await Promise.all([loadBoard(GR.cur, 'season'), loadMe()]) }) });
+    $$('[data-grhost]').forEach(b => b.onclick = () => busy(async () => { const sb = await client(), r = (GR.boards[GR.cur + ':' + mk(GR.cur)] || []).find(x => x.user_id === b.dataset.grhost); const { error } = await sb.from('group_members').update({ is_host: !(r && r.is_host) }).eq('group_id', GR.cur).eq('user_id', b.dataset.grhost); if (error) throw error; await loadBoard(GR.cur, mk(GR.cur)) }));
+    $$('[data-grkick]').forEach(b => b.onclick = () => { const u = b.dataset.grkick; if (GR.kick !== u) { GR.kick = u; rr(); return } busy(async () => { const sb = await client(); const { error } = await sb.from('group_members').delete().eq('group_id', GR.cur).eq('user_id', u); if (error) throw error; GR.kick = null; await Promise.all([loadBoard(GR.cur, mk(GR.cur)), loadMe()]) }) });
     const dl = $('[data-grdel]'); if (dl) dl.onclick = () => { if (!GR.delArm) { GR.delArm = true; rr(); return } busy(async () => { const sb = await client(); const { error } = await sb.from('groups').delete().eq('id', GR.cur); if (error) throw error; GR.delArm = false; await loadMe(); go('list') }) };
   };
 
@@ -396,7 +415,7 @@
   async function loadShow() {
     const S = GR.show; if (!S) return; const g = S.games[S.i];
     try {
-      if (S.mode === 'board') { await loadBoard(S.gid, 'season'); S.qr = S.qr || await qrSvg(inviteUrl((GR.groups.find(x => x.id === S.gid) || {}).code || ''), 6) }
+      if (S.mode === 'board') { await loadBoard(S.gid, mk(S.gid)); S.qr = S.qr || await qrSvg(inviteUrl((GR.groups.find(x => x.id === S.gid) || {}).code || ''), 6) }
       else if (g) S.data[g.id] = await rpc('show_game', { p_group: S.gid, p_game: g.id });
     } catch (e) { S.err = msg(e) }
     if (GR.show === S) paintShow();
@@ -404,11 +423,11 @@
   function paintShow() {
     const S = GR.show, o = $('#grshow'); if (!S || !o) return;
     const grp = GR.groups.find(x => x.id === S.gid) || {}, g = S.games[S.i];
-    const head = `<div class="sh-top"><span class="sh-brand">Gut <b>Check</b> <em>· ${E(grp.name || '')}</em></span><span class="sh-live"><i></i>${S.mode === 'board' ? 'LEADERBOARD' : g ? 'WEEK ' + g.w + ' · ' + E(shortKick(g)) : 'WEEK ' + cw()}</span><button class="sh-x" data-shx aria-label="Exit show mode">✕</button></div>`;
+    const head = `<div class="sh-top"><span class="sh-brand">Gut <b>Check</b> <em>· ${E(grp.name || '')}</em></span><span class="sh-live"><i></i>${S.mode === 'board' ? (mk(S.gid) === 'playoffs' ? 'PLAYOFF LEADERBOARD' : 'LEADERBOARD') : g ? E(wkName(g.w).toUpperCase()) + ' · ' + E(shortKick(g)) : E(wkName(cw()).toUpperCase())}</span><button class="sh-x" data-shx aria-label="Exit show mode">✕</button></div>`;
     let body;
     if (S.mode === 'board') {
-      const b = GR.boards[S.gid + ':season'] || [], hosts = b.filter(r => r.is_host), chat = b.filter(r => !r.is_host).slice(0, 5);
-      const row = (r, i) => `<div class="sh-row"><span class="sh-rk${i === 0 ? ' y' : ''}">${i + 1}</span><span class="sh-nm">${E(r.name)}</span><span class="sh-ln">${rec(r)}</span></div>`;
+      const po = mk(S.gid) === 'playoffs', b = GR.boards[S.gid + ':' + mk(S.gid)] || [], hosts = b.filter(r => r.is_host), chat = b.filter(r => !r.is_host).slice(0, 5);
+      const row = (r, i) => `<div class="sh-row"><span class="sh-rk${i === 0 ? ' y' : ''}">${i + 1}</span><span class="sh-nm">${E(r.name)}</span><span class="sh-ln">${po ? pts(r) + ' pts' : rec(r)}</span></div>`;
       body = `<div class="sh-cols"><div class="sh-box"><h3>The hosts</h3>${hosts.map(row).join('') || '<p class="sh-note">No hosts yet</p>'}</div><div class="sh-box"><h3>Top of the chat</h3>${chat.map(row).join('') || '<p class="sh-note">Be the first to join</p>'}</div></div>
       <div class="sh-join"><span class="sh-qr">${S.qr || ''}</span><span>Join the crew: <b>${E(location.host + location.pathname.replace(/index\.html$/, '').replace(/\/$/, ''))}</b> · code <b>${E(grp.code || '')}</b></span></div>`;
     } else if (!g) body = '<p class="sh-note">No games with lines this week yet.</p>';
@@ -482,8 +501,9 @@
 .grme .k{font:800 11px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffd60a}
 .grme b{font:800 clamp(24px,7.5vw,30px)/1.05 "Archivo Narrow",sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.4)}.grme small{font-size:12px;line-height:1.25;opacity:.95}
 .grseg{display:flex;background:#1a211d;border-radius:12px;padding:4px}
-.grseg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;font:800 17px "Archivo Narrow",sans-serif;color:var(--mute)}
+.grseg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;padding:0 3px;font:800 16px "Archivo Narrow",sans-serif;color:var(--mute)}
 .grseg button[aria-selected=true]{background:#ffd60a;color:#111}
+.grrnd{display:flex;gap:6px;margin:10px 0 0}.grrnd span{flex:1;text-align:center;border-radius:10px;background:#1a211d;padding:6px 0;font:700 13px "Archivo Narrow",sans-serif;color:var(--mute)}.grrnd b{display:block;font-size:18px;color:var(--ink)}.grrnd span.on{outline:2px solid #ffd60a}.glpc.y{color:#ffd60a;font-weight:800}
 .grlb{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--rule)}
 .grlb.hd{font:700 11px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-top:0}
 .grlb .glrk{width:28px;text-align:center;font:800 20px "Archivo Narrow",sans-serif;color:var(--mute)}
