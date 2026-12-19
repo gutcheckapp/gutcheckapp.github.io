@@ -858,7 +858,7 @@ body.noscroll{overflow:hidden}
 .jump button{min-height:50px;border-radius:999px;border:2px solid transparent;color:#fff;font:700 17px "Archivo Narrow",sans-serif;letter-spacing:.03em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px}
 .jump .jsp{background:var(--jsp)}.jump .jou{background:var(--jou)}
 .jump .on{border-color:var(--yel);box-shadow:0 0 0 2px var(--bg),0 0 14px rgba(255,214,10,.45)}
-.jump .jck,.gsum2 .jck{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;background:#34c759;color:#06200f;font:800 12px Archivo,sans-serif;font-style:normal}
+.jump .jck,.tabs2 .jck,.gsum2 .jck{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;background:#34c759;color:#06200f;font:800 12px Archivo,sans-serif;font-style:normal}
 ol.rail{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 4px;position:relative}
 ol.rail:before{content:'';position:absolute;left:16.5%;right:16.5%;top:15px;height:3px;background:var(--rule)}
 ol.rail .rfill{position:absolute;left:16.5%;top:15px;height:3px;background:#34c759;transition:width .5s}
@@ -880,11 +880,24 @@ ol.rail li.on{color:var(--ink)}ol.rail li.on i{background:var(--yel);border-colo
 .gwait{margin-top:12px;border:2px dashed var(--rule);border-radius:16px;padding:14px;text-align:center;color:var(--mute);font:500 15px/1.4 Archivo,sans-serif}
 .gwait .oufirst{margin-top:10px}
 .gfoot.go .gn{box-shadow:0 0 0 3px rgba(255,255,255,.2),0 0 20px rgba(255,214,10,.6)}
-.one{padding-bottom:64px}
-.gipill{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:15;display:flex;justify-content:center;pointer-events:none}
-.gipill button{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--edge);background:var(--gcard);color:var(--ink);font:700 16px "Archivo Narrow",sans-serif;letter-spacing:.03em;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
-.gipill button i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--yel);color:#15171c;font:800 12px Archivo,sans-serif}
-.gipill small{font:500 12px Archivo,sans-serif;color:var(--mute);letter-spacing:0}
+.one{padding-bottom:16px}
+/* tabs + nav band + big Game info (Brian 2026-12-19) */
+.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px -10px 0;align-items:end}
+.tabs2 .t2{min-height:52px;border:0;border-radius:18px 18px 0 0;color:var(--ink);font:800 18px "Archivo Narrow",sans-serif;letter-spacing:.03em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;opacity:.6;transform-origin:bottom;transition:opacity .2s}
+.tabs2 .tsp{background:var(--pnsp)}.tabs2 .tou{background:var(--pnou)}
+.tabs2 .t2:not(.on){min-height:44px;margin-bottom:6px;border-radius:14px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.tabs2 .t2.on{opacity:1;min-height:58px;position:relative}
+.tabs2 .t2.on:after{content:'';position:absolute;left:0;right:0;bottom:-8px;height:10px;background:inherit}
+.tabbody>.panel{margin-top:0}
+.tabbody.sp>.panel{border-top-left-radius:0}.tabbody.ou>.panel{border-top-right-radius:0}
+.tabsui .tabbody>.panel>.ph b{display:none}.tabsui .tabbody>.panel>.ph{justify-content:center;padding-top:10px}
+.navband{margin:22px -16px 0;padding:6px 16px 14px;background:color-mix(in srgb,var(--ink) 6%,var(--bg));border-top:2px solid var(--edge);border-bottom:2px solid var(--edge)}
+.navband:before{content:'Other games';display:block;text-align:center;font:700 12px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:6px 0 0}
+.navband .gfoot{margin:8px 0 0}
+.gibig{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:16px 0 0;padding:10px 16px;border-radius:16px;border:2px solid var(--edge);background:var(--gcard);color:var(--ink);text-align:left}
+.gibig i{font-style:normal;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--yel);color:#15171c;font:800 18px Archivo,sans-serif}
+.gibig span{flex:1}.gibig b{display:block;font:800 21px "Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}.gibig small{font:500 14px Archivo,sans-serif;color:var(--mute)}
+.gibig em{font-style:normal;font-size:28px;color:var(--mute)}
 .gis .whyp{background:var(--gcard);color:var(--ink)}.gis .grab{background:var(--rule)}
 .gis .gisb>.sec{margin:8px 0}.gis .wclose{margin-top:14px}
 /* light mode, whole app (Settings → Look & feel → Light; Brian 2026-12-18) */
@@ -892,8 +905,7 @@ ol.rail li.on{color:var(--ink)}ol.rail li.on i{background:var(--yel);border-colo
 :root[data-gl] body{background:var(--bg);color:var(--ink)}
 :root[data-gl] .gcard,:root[data-gl] .gsum2,:root[data-gl] .panel .gsum{box-shadow:0 4px 16px rgba(18,24,32,.10)}
 :root[data-gl] .gcard.on{box-shadow:0 6px 20px rgba(18,24,32,.14)}
-:root[data-gl] .gipill button{box-shadow:0 6px 18px rgba(18,24,32,.25)}
-:root[data-gl] .p2 .p2v.md{background:#e8edf2;color:var(--ink)}:root[data-gl] .p2 .p2v.md div+div{border-top-color:rgba(18,24,32,.14)}
+:root[data-gl] :root[data-gl] .p2 .p2v.md{background:#e8edf2;color:var(--ink)}:root[data-gl] .p2 .p2v.md div+div{border-top-color:rgba(18,24,32,.14)}
 :root[data-gl] .p2 .p2v span,:root[data-gl] .p2 .p2y b{color:var(--ytx)}
 :root[data-gl] .gcard.on{border-color:#e0b400}
 :root[data-gl] fieldset.gsec>legend{color:var(--ytx)}
@@ -959,15 +971,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='0b06bffdca';
+<script>window.GC_BUILD='23844cadc3';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=0b06bffdca"></script>
-<script src="sb-config.js?v=0b06bffdca"></script>
-<script src="stats.js?v=0b06bffdca"></script>
+<script src="core.js?v=23844cadc3"></script>
+<script src="sb-config.js?v=23844cadc3"></script>
+<script src="stats.js?v=23844cadc3"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1198,6 +1210,7 @@ function ouAvg(g){const S=L.D.season,done=L.D.games.filter(x=>x.s===S&&x.hs!=nul
 let GLIGHT=false;try{GLIGHT=localStorage.getItem('gc.gl')==='1'}catch(e){}
 function glApply(){const on=GLIGHT&&document.documentElement.dataset.pal!=='contrast',r=document.documentElement;if(on===r.hasAttribute('data-gl'))return;r.toggleAttribute('data-gl',on);
  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(r).getPropertyValue('--bg').trim()}
+let TABSEL={};
 let JUSTREV=null,JUSTTOT=null,OUOPEN=null,SPOPEN=null,GIHTML='',LASTON=null,BOXV=' md';const barR=v=>Math.max(14,Math.abs(v||0)+2);
 function gut(){
  const D=L.D; if(gutWk==null)gutWk=D.current_week;
@@ -1290,14 +1303,15 @@ function gut(){
    ${sec('pv','Game preview','ranks · last 5',preview(g,rev))}</div>`;
   JUSTREV=null;
   const score=showScore(g)?`<div class="p2">${scoreRow(g)+(v?verdict(g,v):'')}</div>`:'';
-  GIHTML=info;const gip=`<div class="gipill"><button data-ginfo><i aria-hidden="true">i</i>Game info<small>odds · injuries · preview</small></button></div>`;
-  if(closed(g)&&!rev)return `<div class="one"><fieldset class="gsec"><legend>${kick}</legend>${head}${score}${body}</fieldset>${foot}</div>${gip}`;
+  // Matchup button (Brian 2026-12-19: big in-page button, renamed from Game info): best odds, injuries, preview in a sheet
+  GIHTML=info;const gib=`<button class="gibig" data-ginfo><i aria-hidden="true">i</i><span><b>Matchup</b><small>best odds · injuries · preview</small></span><em aria-hidden="true">›</em></button>`;
+  if(closed(g)&&!rev)return `<div class="one"><fieldset class="gsec"><legend>${kick}</legend>${head}${score}${body}</fieldset>${gib}<section class="navband" aria-label="Other games">${foot}</section></div>`;
   // steps in boxes (Brian 2026-12-13, option A): 1 line → 2 pick → 3 next game. The step you're on glows yellow,
   // a finished step goes gray (step 1 shrinks to one line), steps still ahead are dashed and faded.
   const picked=rev&&(!!v.dec||closed(g)||s==='D');
   // game screen, guided stack (Brian 2026-12-18, option A): each section has a 3-step rail
   // (Your line → Vegas → Your pick) and shows only the card you're on; a finished section shrinks to one line.
-  // Jump buttons at the top switch between The spread and Over/under. Game info is a pill that opens a sheet, any time.
+  // Colored tabs switch between The spread and Over/under. Matchup opens a sheet any time.
   const rail=(lb,cur)=>`<ol class="rail" aria-label="Steps">${lb.map((l,i)=>{const k=i+1<cur?'done':i+1===cur?'on':'';return `<li class="${k}"${k==='on'?' aria-current="step"':''}><i aria-hidden="true">${k==='done'?'✓':i+1}</i>${l}${k==='done'?'<span class="sr"> (done)</span>':''}</li>`}).join('')}<b class="rfill" style="width:${Math.min(2,cur-1)*34}%" aria-hidden="true"></b></ol>`;
   const card=(html,on)=>`<div class="gcard${on?' on':''}">${html}</div>`;
   const panel=(cls,t,sub,html)=>`<section class="panel ${cls}" id="pn-${cls}"><div class="ph"><b>${t}</b><small>${sub}</small></div>${html}</section>`;
@@ -1319,18 +1333,24 @@ function gut(){
   const SP=panel('sp','The spread',spDone?'done':'who wins, by how much',spBody);
   const nextOn=picked&&(ouSt==='off'||ouSt==='done');
   const foot2=foot.replace('class="gfoot"',`class="gfoot${nextOn?' go':''}"`);
-  let ouP='',jump='';
+  let ouP='',jump='',sel='sp';
   if(ouSt!=='off'){
    const ouCur=L.ouRev(o)?(o.ou?4:3):1;
    const ouBody=ouSt==='todo'?`<div class="gwait">Optional. Guess the total points now or after your spread pick.${!closed(g)&&g.tl!=null?'<button class="oufirst" data-tfirst><span>Do over/under first</span><span aria-hidden="true">›</span></button>':''}</div>`
     :ouSt==='done'?ouSum(g):rail(OUR,o.tq&&ouCur===1?2:ouCur)+card(ouBlock(g),true);
    ouP=panel('ou','Over/under',ouSt==='done'?'done':'total points · optional',ouBody);
-   const jb=(k,t,stt)=>`<button class="j${k} ${stt}" data-jump="${k}">${stt==='done'?'<i class="jck" aria-hidden="true">✓</i>':''}${t}</button>`;
+   // colored tabs (Brian 2026-12-19): each tab is its section's color and the open one runs straight into its panel,
+   // so it's obvious which one you're on. One section shows at a time.
    const act=top&&ouSt==='on'?'ou':(!picked||SPOPEN===g.id)&&live2&&!spWait?'sp':ouSt==='on'?'ou':'';
-   jump=`<div class="jump" role="group" aria-label="Sections">${jb('sp','The spread',act==='sp'?'on':picked?'done':'')}${jb('ou','Over/under',act==='ou'?'on':ouSt==='done'?'done':'')}</div>`;
+   sel=TABSEL[g.id]||act||(top?'ou':'sp');
+   const tb=(k,t,dn)=>`<button class="t2 t${k}${sel===k?' on':''}" data-jump="${k}" role="tab" aria-selected="${sel===k}">${dn?'<i class="jck" aria-hidden="true">✓</i>':''}${t}</button>`;
+   jump=`<div class="tabs2" role="tablist" aria-label="Sections">${tb('sp','The spread',picked)}${tb('ou','Over/under',ouSt==='done')}</div>`;
   }
   JUSTTOT=null;
-  return `<div class="one">${head}${score}${jump}${top?ouP+SP:SP+ouP}${foot2}</div>${gip}`;
+
+  const nav=`<section class="navband" aria-label="Other games">${foot2}</section>`;
+  const secs=ouSt==='off'?SP:`${jump}<div class="tabbody ${sel}">${sel==='ou'?ouP:SP}</div>`;
+  return `<div class="one tabsui">${head}${score}${secs}${gib}${nav}</div>`;
  }
  // ---- week list
  const need=g=>{if(closed(g))return null;const s=st(g),v=gut.picks[g.id];return s==='A'||s==='B'?'line':s==='C'&&!v.dec?'pick':null};
@@ -1360,7 +1380,7 @@ function goPanel(k){const el=document.getElementById('pn-'+k);if(!el)return;cons
 function openGameInfo(){const g=L.D.byId[ONE];if(!g)return;
  const sh=document.createElement('div');sh.id='whys';sh.className='whys gis';
  sh.innerHTML=`<div class="whyp" role="dialog" aria-modal="true" aria-labelledby="giT"><div class="grab" aria-hidden="true"></div>
-  <h3 id="giT">Game info</h3><p class="wsub">${E(nick(g.a))} at ${E(nick(g.h))} · ${E(shortWhen(g))}</p>${GIHTML}
+  <h3 id="giT">Matchup</h3><p class="wsub">${E(nick(g.a))} at ${E(nick(g.h))} · ${E(shortWhen(g))}</p>${GIHTML}
   <button class="wclose" data-whyx>Back to my picks</button></div>`;
  document.body.appendChild(sh);document.body.classList.add('noscroll');
  const close=()=>{sh.remove();document.body.classList.remove('noscroll');document.removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
@@ -1423,7 +1443,7 @@ function bindGut(){if(window.GR)GR.bindStar();
  document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.skip,g=L.D.byId[id];if(!g||g.l==null)return;L.store.setGut(id,g.l,mode,{qp:1});L.store.revealGame(id);JUSTREV=id;ONE=id;setView('one')});
  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{const id=ONE,g=L.D.byId[id],v=L.store.gut().picks[id];if(!g||!v)return;const t=b.dataset.side,l=v.rl??g.l,diff=v.m-l,read=v.qp||diff===0?null:(diff>0?g.h:g.a);
   const dec=t==='pass'?'pass':read?(t===read?'bet':'fade'):(t===g.h?'home':'away');
-  L.store.setDecision(id,v.dec===dec&&dec!=='pass'?undefined:dec,1);SPOPEN=null;
+  L.store.setDecision(id,v.dec===dec&&dec!=='pass'?undefined:dec,1);SPOPEN=null;delete TABSEL[id];
   const nv=L.store.gut().picks[id];if(nv&&L.isLk(L.store.gut(),g,nv))lockSound([id]);
   keep(()=>{});if(nv&&nv.dec&&gutWk>=L.D.current_week)slateCheck(gutWk)});
  // the step that just lit up slides in and comes into view (Brian 2026-12-18: animations to show what's happening)
@@ -1443,16 +1463,17 @@ function bindGut(){if(window.GR)GR.bindStar();
   tb.addEventListener('pointerdown',e=>{dn=true;try{tb.setPointerCapture(e.pointerId)}catch(x){};last=at(e);show(last)});
   tb.addEventListener('pointermove',e=>{if(!dn)return;const x=at(e);if(x!==last){last=x;show(x);try{SFX.tap()}catch(z){}}});
   tb.addEventListener('pointerup',()=>{if(dn&&last!=null)keep(()=>L.store.setTot(id,last));dn=false})}
- const tl=document.querySelector('[data-tlock]');if(tl)tl.onclick=()=>{{const v=L.ouOf(L.store.gut(),ONE)||{};if(v.tm==null)L.store.setTot(ONE,ouAvg(L.D.byId[ONE]).v)}L.store.revealTot(ONE);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
+ const tl=document.querySelector('[data-tlock]');if(tl)tl.onclick=()=>{delete TABSEL[ONE];{const v=L.ouOf(L.store.gut(),ONE)||{};if(v.tm==null)L.store.setTot(ONE,ouAvg(L.D.byId[ONE]).v)}L.store.revealTot(ONE);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
  const tsk=document.querySelector('[data-tskip]');if(tsk)tsk.onclick=()=>{L.store.skipTot(ONE,1);OUOPEN=null;keep(()=>{})};
  const tsr=document.querySelector('[data-tstraight]');if(tsr)tsr.onclick=()=>{L.store.revealTot(ONE,1);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
  const tfi=document.querySelector('[data-tfirst]');if(tfi)tfi.onclick=()=>{L.store.ouFirst(ONE);OUOPEN=ONE;render();goPanel('ou')};
  // jump buttons: The spread / Over/under (Brian 2026-12-18). Over/under not started yet = do it now; The spread while
  // the total is waiting on you (you started with the over/under) = put the spread back first
  document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{const k=b.dataset.jump,id=ONE;
-  if(k==='ou'&&document.querySelector('[data-tfirst]')){L.store.ouFirst(id);OUOPEN=id;render()}
-  else if(k==='sp'&&document.querySelector('#pn-sp .gwait')){L.store.ouFirst(id,1);render()}
-  goPanel(k)});
+  const o=L.ouOf(L.store.gut(),id)||{},v=L.store.gut().picks[id];
+  if(k==='ou'&&!o.first&&!L.ouRev(o)&&!o.tsk&&!(v&&v.dec)){L.store.ouFirst(id);OUOPEN=id}
+  else if(k==='sp'&&o.first&&!L.ouRev(o)&&!(v&&L.isRev(L.store.gut(),L.D.byId[id],v))){L.store.ouFirst(id,1)}
+  TABSEL[id]=k;const y=scrollY;render();const t=document.querySelector('.tabs2');if(t&&t.getBoundingClientRect().top<0)scrollTo(0,t.getBoundingClientRect().top+scrollY-8);else scrollTo(0,y)});
  const sch=document.querySelector('[data-schg]');if(sch)sch.onclick=()=>{SPOPEN=ONE;keep(()=>{})};
  const gin=document.querySelector('[data-ginfo]');if(gin)gin.onclick=openGameInfo;
  const tch=document.querySelector('[data-tchg]');if(tch)tch.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(v&&v.tsk)L.store.skipTot(id,0);OUOPEN=id;keep(()=>{})};
@@ -2645,4 +2666,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=0b06bffdca"></script></body></html>
+<script src="groups.js?v=23844cadc3"></script></body></html>
