@@ -30,7 +30,7 @@
   async function client() {
     if (GR.sb) return GR.sb;
     if (!window.supabase) await lib('supabase.js');
-    GR.sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gc.sb.auth', detectSessionInUrl: false } });
+    GR.sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gc.sb.auth', detectSessionInUrl: false, flowType: 'pkce' } });   // pkce: Google and reset links come back as ?code=
     return GR.sb;
   }
   async function session(create) {
@@ -178,7 +178,7 @@
       const opt = { provider: 'google', options: { redirectTo: here() } };
       const r = !login && GR.user && GR.user.is_anonymous ? await sb.auth.linkIdentity(opt) : await sb.auth.signInWithOAuth(opt);
       if (r.error) { if (!login && /manual linking|disabled/i.test(r.error.message)) return google(true, ret); throw r.error }
-    } catch (e) { welOff(); GR.err = msg(e); go('signin', { acBack: ret || (X().view === 'settings' ? 'settings' : GR.acBack || 'settings') }) }
+    } catch (e) { welOff(); go('signin', { err: msg(e), acBack: ret || (X().view === 'settings' ? 'settings' : GR.acBack || 'settings') }) }
   }
   function vSignin() {
     const mode = GR.acMode || 'create';
@@ -190,7 +190,38 @@
       <label class="grlab" for="acpw">Password <span style="font-weight:500">(6 or more characters)</span></label><input id="acpw" class="grin" type="password" autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}" value="${E(GR.acPw || '')}">
       ${errP()}<button class="gry wide" data-acgo ${GR.busy ? 'disabled' : ''}>${mode === 'create' ? 'Create account' : 'Sign in'}</button>
       <button class="grlink" data-acmode style="align-self:center;min-height:44px">${mode === 'create' ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
-      <p class="grnote small">${mode === 'create' ? 'Write your password down. Password reset emails aren\'t set up yet.' : 'Signing in switches this device to that account. Picks on this device come along.'}</p></fieldset>`;
+      ${mode === 'login' ? '<button class="grlink" data-acforgot style="align-self:center;min-height:44px">Forgot password?</button>' : ''}
+      <p class="grnote small">${mode === 'create' ? 'Already made an account? Tap "Sign in" above.' : 'Signing in switches this device to that account. Picks on this device come along.'}</p></fieldset>`;
+  }
+  // ---------- forgot password: email a reset link, then set a new password ----------
+  function vForgot() {
+    if (GR.fgSent) return `${back('Back', 'signin')}<h2 class="grh">Check your <span>email</span></h2>
+    <fieldset class="sbox gr1"><legend>Reset link sent</legend><p class="grnote">If <b>${E(GR.acEmail || '')}</b> has a Gut Check account, a reset link is on its way from <b>gridiron.gut.check@gmail.com</b>. It can take a minute, so check spam too.</p>
+      <p class="grnote">Open the link on <b>this phone</b>, in the same browser, so it can sign you in.</p>
+      <button class="grb wide" data-fgagain>Send it again</button></fieldset>`;
+    return `${back('Back', 'signin')}<h2 class="grh">Forgot <span>password</span></h2>
+    <fieldset class="sbox gr1"><legend>Get a reset link</legend>
+      <label class="grlab" for="fgem">Your account's email</label><input id="fgem" class="grin" type="email" autocomplete="email" inputmode="email" value="${E(GR.acEmail || '')}" placeholder="you@example.com">
+      ${errP()}<button class="gry wide" data-fggo ${GR.busy ? 'disabled' : ''}>Email me a reset link</button>
+      <p class="grnote small">Signed up with Google? You don't need a password. Use Continue with Google instead.</p></fieldset>`;
+  }
+  async function forgotGo() {
+    const email = (GR.acEmail || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Check the email address.');
+    const sb = await client(), { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here() + '?reset=1' });
+    if (error) throw new Error(/rate|seconds/i.test(error.message) ? 'Please wait a minute before asking for another link.' : error.message);
+    LS.set('gc.gr.ret', X().view === 'groups' && GR.acBack === 'home' ? 'home' : 'settings'); GR.fgSent = true;
+  }
+  function vNewpw() {
+    return `<h2 class="grh">New <span>password</span></h2>
+    <fieldset class="sbox gr1"><legend>Pick a new password</legend>
+      <p class="grnote">You're signed in${acctEmail() ? ' as <b>' + E(acctEmail()) + '</b>' : ''}. Set a new password to finish.</p>
+      <label class="grlab" for="nppw">New password <span style="font-weight:500">(6 or more characters)</span></label><input id="nppw" class="grin" type="password" autocomplete="new-password">
+      ${errP()}<button class="gry wide" data-npgo ${GR.busy ? 'disabled' : ''}>Save new password</button></fieldset>`;
+  }
+  async function newpwGo() {
+    const pw = GR.npPw || ''; GR.npPw = ''; if (pw.length < 6) throw new Error('Use a password with 6 or more characters.');
+    const sb = await client(), { error } = await sb.auth.updateUser({ password: pw }); if (error) throw new Error(/different/i.test(error.message) ? 'Pick a password you haven\'t used before.' : error.message);
+    toast('Password saved. You\'re signed in.'); const b = GR.npBack || 'settings'; GR.npBack = null; X().view = b === 'groups' ? 'groups' : b; if (b === 'groups') GR.screen = 'list'; rr(); scrollTo(0, 0);
   }
   async function emailGo() {
     const email = (GR.acEmail || '').trim(), pw = GR.acPw || '';
@@ -347,7 +378,7 @@
   GR.view = function () {
     if (!ON) return '<p class="note">Pick groups are coming soon.</p>';
     const s = GR.screen;
-    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'admin' ? vAdmin() : s === 'signin' ? vSignin() : vList()}</div>`;
+    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'admin' ? vAdmin() : s === 'signin' ? vSignin() : s === 'forgot' ? vForgot() : s === 'newpw' ? vNewpw() : vList()}</div>`;
   };
 
   // ---------- actions ----------
@@ -398,6 +429,11 @@
     if (!ON) return;
     const ae = $('#acem'); if (ae) ae.oninput = () => GR.acEmail = ae.value; const ap = $('#acpw'); if (ap) { ap.oninput = () => GR.acPw = ap.value; ap.onkeydown = e => { if (e.key === 'Enter') { GR.acPw = ap.value; busy(emailGo) } } }
     const ag = $('[data-acgo]'); if (ag) ag.onclick = () => { GR.acEmail = ae.value; GR.acPw = ap.value; busy(emailGo) };
+    const af = $('[data-acforgot]'); if (af) af.onclick = () => { GR.acEmail = ae.value; go('forgot', { fgSent: false }) };
+    const fe = $('#fgem'); if (fe) { fe.oninput = () => GR.acEmail = fe.value; fe.onkeydown = e => { if (e.key === 'Enter') { GR.acEmail = fe.value; busy(forgotGo) } } }
+    const fg = $('[data-fggo]'); if (fg) fg.onclick = () => { GR.acEmail = fe.value; busy(forgotGo) };
+    const fa = $('[data-fgagain]'); if (fa) fa.onclick = () => { GR.fgSent = false; rr() };
+    const npi = $('#nppw'), np = $('[data-npgo]'); if (np) np.onclick = () => { GR.npPw = npi.value; busy(newpwGo) }; if (npi) npi.onkeydown = e => { if (e.key === 'Enter') { GR.npPw = npi.value; busy(newpwGo) } };
     const am = $('[data-acmode]'); if (am) am.onclick = () => { GR.acMode = (GR.acMode || 'create') === 'create' ? 'login' : 'create'; GR.err = ''; rr() };
     const g2 = $('[data-acgoogle2]'); if (g2) g2.onclick = () => google(false);
     const gl = $('[data-acgooglelogin]'); if (gl) gl.onclick = () => { GR.offerLogin = false; google(true) };
@@ -632,14 +668,22 @@ html.grshowing{overflow:hidden}
     let code = null; try { code = localStorage.getItem('gc.join'); localStorage.removeItem('gc.join') } catch (e) { }
     try { const u = new URL(location.href); if (u.searchParams.get('join')) { code = code || u.searchParams.get('join'); u.searchParams.delete('join'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) } } catch (e) { }
     let ret = null; try { ret = localStorage.getItem('gc.oauth'); localStorage.removeItem('gc.oauth') } catch (e) { }
-    try { const u = new URL(location.href); if (u.searchParams.get('code') || u.searchParams.get('error')) { ret = ret || (u.search + '|' + u.hash); ['code', 'error', 'error_code', 'error_description', 'state'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.pathname + (u.search || '')) } else if (/error=/.test(location.hash)) { ret = ret || ('|' + location.hash); history.replaceState(null, '', u.pathname + u.search) } } catch (e) { }
+    try { const u = new URL(location.href); if (u.searchParams.get('code') || u.searchParams.get('error')) { ret = ret || (u.search + '|' + u.hash); ['code', 'error', 'error_code', 'error_description', 'state'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.pathname + (u.search || '')) } else if (/error=|access_token=/.test(location.hash)) { ret = ret || ('|' + location.hash); history.replaceState(null, '', u.pathname + u.search) } } catch (e) { }
     if (ret) {
       const [q, h] = ret.split('|'), P = new URLSearchParams(q || ''), H = new URLSearchParams((h || '').replace(/^#/, '')), back = LS.get('gc.gr.ret') || 'settings'; LS.del('gc.gr.ret');
       const ec = P.get('error_code') || H.get('error_code'), ed = P.get('error_description') || H.get('error_description');
       try {
-        if (P.get('code')) { const sb = await client(); const { data, error } = await sb.auth.exchangeCodeForSession(P.get('code')); if (error) throw error; GR.user = data.user; await afterSignIn(); toast('Signed in with Google'); X().view = back === 'groups' || back === 'home' ? back : 'settings'; rr() }
+        const reset = P.get('reset') || H.get('type') === 'recovery', dest = back === 'groups' || back === 'home' ? back : 'settings';
+        if (P.get('code') || H.get('access_token')) {
+          const sb = await client();
+          const { data, error } = P.get('code') ? await sb.auth.exchangeCodeForSession(P.get('code')) : await sb.auth.setSession({ access_token: H.get('access_token'), refresh_token: H.get('refresh_token') });
+          if (error) throw (reset ? new Error('That reset link didn\'t work here. Open it on the phone and browser where you asked for it, or send a new one.') : error);
+          GR.user = data.user; await afterSignIn();
+          if (reset) { GR.npBack = dest; go('newpw') } else { toast('Signed in with Google'); X().view = dest; rr() }
+        }
+        else if ((ec || ed) && reset) throw new Error('That reset link has expired or was already used. Send a new one.');
         else if (ec || ed) { GR.offerLogin = /already/i.test((ec || '') + (ed || '')); throw new Error(GR.offerLogin ? 'That Google account already has its own Gut Check account.' : (ed || 'Google sign-in didn\'t finish.').replace(/\+/g, ' ')) }
-      } catch (e) { GR.err = msg(e); go('signin', { acBack: back }) }
+      } catch (e) { const m = msg(e); go(/reset link/.test(m) ? 'forgot' : 'signin', { acBack: back === 'home' ? 'home' : 'settings', fgSent: false, acMode: /reset link/.test(m) ? 'login' : GR.acMode, err: m }) }
     }
     if (code) openInvite(code);
     GR.hdr(); setTimeout(GR.hdr, 1500);   // after the Share pill is added, keep the account button last

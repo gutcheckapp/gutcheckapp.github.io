@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-pal="stadium"><head><meta charset="utf-8">
-<script>try{var gq=new URLSearchParams(location.search),gj=gq.get('join');if(gj)localStorage.setItem('gc.join',gj);if(gq.get('code')||gq.get('error')||/error=/.test(location.hash))localStorage.setItem('gc.oauth',location.search+'|'+location.hash)}catch(e){}</script>
+<script>try{var gq=new URLSearchParams(location.search),gj=gq.get('join');if(gj)localStorage.setItem('gc.join',gj);if(gq.get('code')||gq.get('error')||/error=|access_token=/.test(location.hash)){localStorage.setItem('gc.oauth',location.search+'|'+location.hash);history.replaceState(null,'',location.pathname)}}catch(e){}</script>
 <script>/* Moved from chairmanofthe13.github.io/gut-check-data: that old address forwards here with its saved picks and settings in #gcimport=. Phones keep saved data per address, so this carries it over once. If this address already has picks, only fill in what is missing (never overwrite). */
 (function(){try{var m=location.hash.match(/[#&]gcimport=([^&]*)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
 var d=JSON.parse(decodeURIComponent(m[1])),fresh=!localStorage.getItem('linelab.v1'),n=0;
@@ -975,15 +975,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='b95bd57988';
+<script>window.GC_BUILD='920fc89733';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=b95bd57988"></script>
-<script src="sb-config.js?v=b95bd57988"></script>
-<script src="stats.js?v=b95bd57988"></script>
+<script src="core.js?v=920fc89733"></script>
+<script src="sb-config.js?v=920fc89733"></script>
+<script src="stats.js?v=920fc89733"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2669,4 +2669,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=b95bd57988"></script></body></html>
+<script src="groups.js?v=920fc89733"></script></body></html>
