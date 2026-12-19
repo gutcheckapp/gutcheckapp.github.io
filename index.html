@@ -534,7 +534,7 @@ header .hr{display:flex;align-items:center;gap:10px}
 .nds{font:800 13px Archivo,sans-serif;letter-spacing:1.6px;color:var(--yel);text-transform:uppercase;margin:20px 0 6px;display:flex;align-items:center;gap:8px}.nds:after{content:"";flex:1;height:1px;background:var(--rule)}
 .ndc{font:800 12px Archivo,sans-serif;letter-spacing:1px;color:var(--mute);margin:8px 0 4px}
 .nd{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border-radius:12px;padding:10px 12px;margin-bottom:8px;border:1.5px solid var(--yel)}
-.nd .badge{flex:none}.ndh b{font-size:16px}.ndg{margin:8px 0 2px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,216,74,.6)}
+.nd.ndx{border-color:var(--loss)}.nd .badge{flex:none}.ndh b{font-size:16px}.ndg{margin:8px 0 2px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,216,74,.6)}
 .ndw{margin:0;padding-left:22px}.ndw li{margin:3px 0}.ndw .or{color:var(--yel);font-size:13px}
 .ndchips{display:flex;flex-wrap:wrap;gap:6px}.ndchip{display:flex;align-items:center;gap:6px;min-height:36px;border-radius:20px;padding:3px 12px 3px 4px;font-size:14px}.ndchip .badge{width:26px;height:26px;font-size:9px;border-radius:50%}
 .ndrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg2);border:0;border-radius:10px;padding:9px 11px;margin-bottom:6px;font-weight:500;line-height:1.35}.ndrow .badge{flex:none}
@@ -959,15 +959,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='3223647b23';
+<script>window.GC_BUILD='0b06bffdca';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=3223647b23"></script>
-<script src="sb-config.js?v=3223647b23"></script>
-<script src="stats.js?v=3223647b23"></script>
+<script src="core.js?v=0b06bffdca"></script>
+<script src="sb-config.js?v=0b06bffdca"></script>
+<script src="stats.js?v=0b06bffdca"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1639,7 +1639,13 @@ function needsData(){const P=L.D.po,out={AFC:[],NFC:[]},by={};
  const winout=TORD.filter(T=>alive(T)&&(((P.teams[T].road||{}).po)||{}).destiny);
  const help=TORD.filter(T=>{const r=((P.teams[T].road||{}).po)||{};return alive(T)&&!r.destiny&&r.need&&r.need.length}).sort((a,b)=>P.teams[b].po-P.teams[a].po);
  ['AFC','NFC'].forEach(c=>out[c].sort((a,b)=>P.teams[b.T].w-P.teams[a.T].w));
- return {clinch:out,winout,help}}
+ // eliminations this week: every listed way is proven; only short ways (STKMAX results or fewer), "more" when others exist
+ const el={AFC:[],NFC:[]},eb={};
+ (P.elims||[]).filter(n=>P.teams[n.t]&&n.ways&&n.ways.length).forEach(n=>{const ways=n.ways.filter(w=>w.length<=STKMAX);if(ways.length)(eb[n.t]=eb[n.t]||[]).push({...n,ways,more:n.more||n.partial||ways.length<n.ways.length})});
+ Object.entries(eb).forEach(([T,ns])=>{ns.sort((a,b)=>'podvs1'.indexOf(a.g)-'podvs1'.indexOf(b.g));el[P.teams[T].conf].push({T,ns,g:(P.games||[]).find(x=>x.h===T||x.a===T),out:true})});
+ ['AFC','NFC'].forEach(c=>el[c].sort((a,b)=>P.teams[b.T].po-P.teams[a.T].po));
+ return {clinch:out,elim:el,winout,help}}
+const ELIMTXT={po:()=>'are eliminated from the playoffs',dv:t=>`are out of the ${t.div} race`,s1:()=>'are out of the #1 seed race'};
 // this week's stakes for one team: every way it clinches (P.needs) or is eliminated (P.elims) from a goal this week,
 // proven by the NFL tiebreaker rules (ties included). Shown as a card above the goal tabs, plus a note on game rows
 // where the other club can clinch or be eliminated (Brian picked B, 2026-12-18)
@@ -1668,17 +1674,21 @@ function rivalNote(P,T,gid){const g=(P.games||[]).find(x=>x.id===gid);if(!g)retu
    if(!ownOnly(R,n))return;const w=ownWord(R,n.ways[0][0]);const r=P.teams[R];
    out.push(`<small class="rvn ${n.kind}">${n.kind==='in'?'⚠':'✓'} ${E(nick(R))} ${n.kind==='in'?`clinch ${n.g==='dv'?'the '+r.div:n.g==='s1'?'the #1 seed':'a playoff spot'}`:`are ${n.g==='dv'?'out of the '+r.div+' race':n.g==='s1'?'out of the #1 seed race':'eliminated'}`} with a ${E(w)}</small>`)})});
  return out.join('')}
-function needsBtn(){const P=L.D.po;if(!P)return '';const D=needsData(),n=D.clinch.AFC.length+D.clinch.NFC.length;
- return `<button class="needsbtn" data-needs><span><b>What every team needs</b><small>Week ${P.week} · ${n?`${n} team${n>1?'s':''} can clinch this week`:'win-out and clinch scenarios'}</small></span><i aria-hidden="true">›</i></button>`}
+function needsBtn(){const P=L.D.po;if(!P)return '';const D=needsData(),n=D.clinch.AFC.length+D.clinch.NFC.length,m=D.elim.AFC.length+D.elim.NFC.length;
+ const sub=n&&m?`${n} can clinch, ${m} can be eliminated this week`:n?`${n} team${n>1?'s':''} can clinch this week`:m?`${m} team${m>1?'s':''} can be eliminated this week`:'win-out and clinch scenarios';
+ return `<button class="needsbtn" data-needs><span><b>What every team needs</b><small>Week ${P.week} · ${sub}</small></span><i aria-hidden="true">›</i></button>`}
 function recTxt(t){return `${t.w}–${t.l}${t.tie?'–'+t.tie:''}`}
-function needsView(){const P=L.D.po,D=needsData(),any=D.clinch.AFC.length+D.clinch.NFC.length;
- const team=({T,ns,g})=>{const t=P.teams[T],o=g?(g.h===T?g.a:g.h):null;
+function needsView(){const P=L.D.po,D=needsData(),any=D.clinch.AFC.length+D.clinch.NFC.length,anyE=D.elim.AFC.length+D.elim.NFC.length;
+ const team=({T,ns,g,out})=>{const t=P.teams[T],o=g?(g.h===T?g.a:g.h):null;
+  if(out)return `<div class="nd ndx">${badge(T,1)}<div><div class="ndh"><b>${E(nick(T))} (${recTxt(t)})</b>${o?` <span class="note">${g.h===T?'vs':'at'} ${E(nick(o))} (${recTxt(P.teams[o])}) · ${E(shortWhen(g))}</span>`:''}</div>
+  ${ns.map(n=>`<p class="ndg">The ${E(nick(T))} ${ELIMTXT[n.g](t)} with:</p><ol class="ndw">${n.ways.map((w,i)=>`<li>${w.map(c=>E(wayPart(T,c))).join(' + ')}${i<n.ways.length-1?' <b class="or">OR</b>':''}</li>`).join('')}</ol>${n.more?'<p class="note">…plus other, longer combinations.</p>':''}`).join('')}</div></div>`;
   return `<div class="nd">${badge(T,1)}<div><div class="ndh"><b>${E(nick(T))} (${recTxt(t)})</b>${o?` <span class="note">${g.h===T?'vs':'at'} ${E(nick(o))} (${recTxt(P.teams[o])}) · ${E(shortWhen(g))}</span>`:''}</div>
   ${ns.map(n=>`<p class="ndg">${n.partial?`Sure ways the ${E(nick(T))} ${GOALTXT[n.g](t)} (there may be others):`:`The ${E(nick(T))} ${GOALTXT[n.g](t)} with:`}</p><ol class="ndw">${n.ways.map((w,i)=>`<li>${w.length?w.map(c=>E(wayPart(T,c))).join(' + '):'any result'}${i<n.ways.length-1?' <b class="or">OR</b>':''}</li>`).join('')}</ol>${n.more?'<p class="note">…and more ways.</p>':''}`).join('')}</div></div>`};
  return `<div class="peek"><button data-nback>‹ Back</button></div>
   <h2 class="ndt">What they <span>need</span></h2><p class="note" style="margin:0 0 8px">Week ${P.week} · only what the NFL tiebreaker rules guarantee, ties included</p>
   <h3 class="nds">Can clinch this week</h3>
   ${any?['AFC','NFC'].filter(c=>D.clinch[c].length).map(c=>`<p class="ndc">${c}</p>${D.clinch[c].map(team).join('')}`).join(''):`<p class="note">No team can clinch anything this week.</p>`}
+  ${anyE?`<h3 class="nds">Can be eliminated this week</h3>${['AFC','NFC'].filter(c=>D.elim[c].length).map(c=>`<p class="ndc">${c}</p>${D.elim[c].map(team).join('')}`).join('')}`:''}
   ${D.winout.length?`<h3 class="nds">Win out and they're in</h3>${['AFC','NFC'].map(c=>{const ts=D.winout.filter(T=>P.teams[T].conf===c);return ts.length?`<p class="ndc">${c}</p><div class="ndchips">${ts.map(T=>`<button class="ndchip" data-myt2="${T}">${badge(T,1)}${E(nick(T))}</button>`).join('')}</div>`:''}).join('')}`:''}
   ${D.help.length?`<h3 class="nds">Win out + need help</h3>${D.help.map(T=>`<button class="ndrow" data-myt2="${T}">${badge(T,1)}<span><b>${E(nick(T))}</b> win out, and ${E(P.teams[T].road.po.need.map(c=>condTxt(c,T)).join(', and '))}.</span></button>`).join('')}`:''}
   <p class="note" style="margin-top:14px">"Win out" lists are guaranteed ways in. Other paths can still work; each team's screen has the odds.</p>`}
@@ -2175,6 +2185,15 @@ async function drawNeeds(size){const P=L.D.po,D=needsData(),W=1080,story=size===
     rr(M+18,y+16*k,54*k,54*k,12);x.fillStyle=tc[0];x.fill();x.lineWidth=3;x.strokeStyle=tc[1];x.stroke();txt(T,M+18+27*k,y+52*k,F(800,Math.round(19*k),'a'),tc[2],'center');
     txt(head,M+34+54*k,y+50*k,F(800,Math.round(40*k),'n'),'#fff');x.font=F(800,Math.round(40*k),'n');const hw=x.measureText(head).width;txt(sub,M+34+54*k+hw+16,y+50*k,F(500,Math.round(26*k),'a'),'#c9d6cc');
     let yy=y+(70+30)*k;ls.forEach(l=>{txt(l.t,M+(l.g?30:50)+(l.ind?34:0),yy,F(l.g?800:600,Math.round((l.g?30:32)*k),'a'),l.g?'#ffd60a':'#fff');yy+=44*k})}})}))}
+ const anyE=D.elim.AFC.length+D.elim.NFC.length;
+ if(anyE){sec('Can be eliminated this week');
+  ['AFC','NFC'].forEach(c=>D.elim[c].forEach(({T,ns,g})=>{const t=P.teams[T],o=g?(g.h===T?g.a:g.h):null,tc=L.TEAMC[T]||['#444','#888','#fff'];
+   const head=`${nick(T)} (${recTxt(t)})`,sub=o?`${g.h===T?'vs':'at'} ${nick(o)} · ${shortWhen(g)}`:'';
+   const lines=k=>{const out=[];ns.forEach(n=>{out.push({t:`${ELIMTXT[n.g](t).replace(/^are /,'').replace(/^./,ch=>ch.toUpperCase())} with:`,g:1});n.ways.forEach((w,i)=>wrap(`${i+1}. ${w.map(c=>wayPart(T,c)).join(' + ')}${i<n.ways.length-1?'  OR':''}`,F(600,Math.round(32*k),'a'),CW-120).forEach((l,j)=>out.push({t:l,ind:j>0})))});return out};
+   B.push({h:k=>(70+lines(k).length*44+20)*k,d:(y,k)=>{const ls=lines(k),h=(70+ls.length*44+20)*k;rr(M,y,CW,h-12*k,18);x.fillStyle='rgba(255,255,255,.07)';x.fill();x.lineWidth=3;x.strokeStyle='#ff8f8f';x.stroke();
+    rr(M+18,y+16*k,54*k,54*k,12);x.fillStyle=tc[0];x.fill();x.lineWidth=3;x.strokeStyle=tc[1];x.stroke();txt(T,M+18+27*k,y+52*k,F(800,Math.round(19*k),'a'),tc[2],'center');
+    txt(head,M+34+54*k,y+50*k,F(800,Math.round(40*k),'n'),'#fff');x.font=F(800,Math.round(40*k),'n');const hw=x.measureText(head).width;txt(sub,M+34+54*k+hw+16,y+50*k,F(500,Math.round(26*k),'a'),'#c9d6cc');
+    let yy=y+(70+30)*k;ls.forEach(l=>{txt(l.t,M+(l.g?30:50)+(l.ind?34:0),yy,F(l.g?800:600,Math.round((l.g?30:32)*k),'a'),l.g?'#ff8f8f':'#fff');yy+=44*k})}})}))}
  if(D.winout.length){sec("Win out and they're in");['AFC','NFC'].forEach(c=>{const ts=D.winout.filter(T=>P.teams[T].conf===c);if(!ts.length)return;
   const s=ts.map(nick).join(', ');B.push({h:k=>wrap(c+'  '+s,F(600,Math.round(32*k),'a'),CW).length*44*k+10*k,d:(y,k)=>{wrap(c+'  '+s,F(600,Math.round(32*k),'a'),CW).forEach((l,i)=>{if(i===0){txt(c,M,y+34*k,F(800,Math.round(32*k),'a'),'#ffd60a');x.font=F(800,Math.round(32*k),'a');const cw=x.measureText(c+'  ').width;txt(l.slice(c.length+2),M+cw,y+34*k,F(600,Math.round(32*k),'a'),'#fff')}else txt(l,M,y+34*k+i*44*k,F(600,Math.round(32*k),'a'),'#fff')})}})})}
  const helpRows=D.help.map(T=>({T,s:`win out + ${P.teams[T].road.po.need.map(c=>condTxt(c,T)).join(' + ')}`}));
@@ -2626,4 +2645,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=3223647b23"></script></body></html>
+<script src="groups.js?v=0b06bffdca"></script></body></html>
