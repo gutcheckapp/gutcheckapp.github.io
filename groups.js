@@ -107,7 +107,7 @@
     await pullState().catch(e => console.warn('pull', e));
     const sb = await client(), { data } = await sb.from('profiles').select('name').eq('id', GR.user.id).maybeSingle();
     if (!data) { const nm = localName || (GR.user.user_metadata && (GR.user.user_metadata.full_name || GR.user.user_metadata.name)) || ''; const clean = String(nm).trim().slice(0, 20); if (clean.length >= 2) await sb.from('profiles').upsert({ id: GR.user.id, name: clean }, { onConflict: 'id' }) }
-    await loadMe(); await syncPicks();
+    await loadMe(); await syncPicks(); GR.hdr();
   }
 
   // ---------- Best N: star your best picks ----------
@@ -149,7 +149,7 @@
     if (GR.real()) {
       const nm = (GR.profile && GR.profile.name) || acctEmail().split('@')[0] || 'You';
       return `<fieldset class="gsec gracct"><legend>Your account</legend><section class="set">
-      <div class="gracc"><span class="grav">${E(nm[0].toUpperCase())}</span><span><b>${E(nm)}</b><small>Signed in with ${viaGoogle() ? 'Google' : 'email'}${acctEmail() ? ' · ' + E(acctEmail()) : ''}</small></span></div>
+      <div class="gracc"><span class="grav" style="position:relative;overflow:hidden">${photo() ? `<img src="${E(photo())}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : ''}${E(nm[0].toUpperCase())}</span><span><b>${E(nm)}</b><small>Signed in with ${viaGoogle() ? 'Google' : 'email'}${acctEmail() ? ' · ' + E(acctEmail()) : ''}</small></span></div>
       <p class="grok">✓ Picks and groups follow you to every device</p>
       ${GR.profile ? `<p class="grok">✓ Name on group boards: <b>${E(GR.profile.name)}</b> · <button class="grlink" data-grname2>Change</button></p>` : ''}
       <button class="grb wide" data-acout>${GR.outArm ? 'Tap again to sign out of this device' : 'Sign out'}</button></section></fieldset>`;
@@ -169,16 +169,16 @@
       if (!GR.outArm) { GR.outArm = true; rr(); return } GR.outArm = false;
       try { const sb = await client(); await sb.auth.signOut() } catch (e) { }
       GR.user = null; GR.profile = null; GR.groups = []; GR.overall = null; sent = {}; ['gc.gr.me', 'gc.gr.groups', 'gc.gr.overall', 'gc.gr.sent'].forEach(LS.del);
-      toast('Signed out. Your picks stay on this device.'); rr();
+      toast('Signed out. Your picks stay on this device.'); rr(); GR.hdr();
     };
   };
-  async function google(login) {
+  async function google(login, ret) {
     try {
-      const sb = await client(); await session(false); LS.set('gc.gr.ret', X().view === 'groups' ? 'groups' : 'settings');
+      const sb = await client(); await session(false); LS.set('gc.gr.ret', ret || (X().view === 'groups' ? 'groups' : 'settings'));
       const opt = { provider: 'google', options: { redirectTo: here() } };
       const r = !login && GR.user && GR.user.is_anonymous ? await sb.auth.linkIdentity(opt) : await sb.auth.signInWithOAuth(opt);
-      if (r.error) { if (!login && /manual linking|disabled/i.test(r.error.message)) return google(true); throw r.error }
-    } catch (e) { GR.err = msg(e); go('signin', { acBack: X().view === 'settings' ? 'settings' : GR.acBack || 'settings' }) }
+      if (r.error) { if (!login && /manual linking|disabled/i.test(r.error.message)) return google(true, ret); throw r.error }
+    } catch (e) { welOff(); GR.err = msg(e); go('signin', { acBack: ret || (X().view === 'settings' ? 'settings' : GR.acBack || 'settings') }) }
   }
   function vSignin() {
     const mode = GR.acMode || 'create';
@@ -205,7 +205,48 @@
     }
     if (!GR.real()) throw new Error('Check your email to finish signing up.');
     GR.acPw = ''; await afterSignIn(); toast('Signed in'); const b = GR.acBack || 'settings'; GR.acBack = null;
-    if (b === 'settings') { X().view = 'settings'; rr(); scrollTo(0, 0) } else go(b);
+    if (b === 'settings' || b === 'home') { X().view = b; rr(); scrollTo(0, 0) } else go(b);
+  }
+
+  // ---------- sign in first (Brian 2026-12-19, option A) + photo / Sign in button in the header ----------
+  // is this phone signed in to a real (Google or email) account? read the saved session so there is no flash
+  const realCached = () => { if (GR.user) return GR.real(); try { const k = Object.keys(localStorage).find(x => x.indexOf('gc.sb.auth') === 0 && !/code-verifier/.test(x)); const d = k && JSON.parse(localStorage.getItem(k)); const u = d && (d.user || (d.currentSession && d.currentSession.user)); return !!(u && !u.is_anonymous) } catch (e) { return false } };
+  function welOff() { const w = document.getElementById('grwel'); if (w) w.remove(); document.documentElement.classList.remove('grwelon') }
+  GR.welcome = function (again) {
+    if (!ON || document.getElementById('grwel')) return;
+    const d = document.createElement('div'); d.id = 'grwel'; d.className = 'grw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Sign in to Gut Check');
+    d.innerHTML = `<img src="icon-192.png" alt="" class="grwic"><h1 class="grwh">Gut <span>Check</span></h1>
+      <p class="grwp">Set your own line before you see Vegas. Sign in so your picks and groups are saved on every device.</p>
+      <div class="grwb"><button class="grgoo wide" data-wgoogle><span class="g">G</span>Continue with Google</button><button class="gro wide" data-wemail>Use email and a password</button></div>
+      <button class="grwskip" data-wskip>${again ? 'Not now' : 'Just looking? Try it without signing in'}</button><p class="grwsm">Without signing in, picks stay on this phone only.</p>`;
+    document.body.appendChild(d); document.documentElement.classList.add('grwelon');
+    d.querySelector('[data-wgoogle]').onclick = () => google(false, X().view === 'groups' ? 'groups' : 'home');
+    d.querySelector('[data-wemail]').onclick = () => { const v = X().view; welOff(); go('signin', { acMode: 'create', acBack: v === 'settings' ? 'settings' : 'home' }) };
+    d.querySelector('[data-wskip]').onclick = () => { LS.set('gc.gr.skip', Date.now()); welOff(); GR.hdr() };
+  };
+  const photo = () => { const m = (GR.user && GR.user.user_metadata) || {}; return m.avatar_url || m.picture || '' };
+  GR.hdr = function () {
+    if (!ON) return; const hr = document.querySelector('header .hr'); if (!hr) return;
+    let b = document.getElementById('gracb'); if (!b) { b = document.createElement('button'); b.id = 'gracb'; b.onclick = acTap }
+    const real = GR.user ? GR.real() : realCached();
+    if (real) {
+      const nm = (GR.profile && GR.profile.name) || acctEmail().split('@')[0] || '?', ph = photo();
+      b.className = 'gracb av'; b.setAttribute('aria-label', 'Your account: ' + nm);
+      b.innerHTML = ph ? `<img src="${E(ph)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><i>${E(nm[0].toUpperCase())}</i>` : `<i>${E(nm[0].toUpperCase())}</i>`;
+    } else { b.className = 'gracb out'; b.setAttribute('aria-label', 'Sign in'); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Sign in</span>' }
+    hr.appendChild(b);
+  };
+  function acTap(ev) {
+    ev.stopPropagation(); let m = document.getElementById('gracm'); if (m) { m.remove(); return }
+    if (!(GR.user ? GR.real() : realCached())) { GR.welcome(true); return }
+    const nm = (GR.profile && GR.profile.name) || acctEmail().split('@')[0] || 'You', ph = photo();
+    m = document.createElement('div'); m.id = 'gracm'; m.className = 'grw';
+    m.innerHTML = `<div class="gracc"><span class="grav">${ph ? `<img src="${E(ph)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${E(nm[0].toUpperCase())}</span><span><b>${E(nm)}</b><small>Signed in with ${viaGoogle() ? 'Google' : 'email'}</small></span></div>
+      <p class="grok">✓ Picks saved to your account</p><button class="grb wide" data-acset>Account settings</button>`;
+    document.body.appendChild(m);
+    m.onclick = e => e.stopPropagation();
+    m.querySelector('[data-acset]').onclick = () => { m.remove(); X().view = 'settings'; rr(); scrollTo(0, 0) };
+    setTimeout(() => document.addEventListener('click', function off() { const x = document.getElementById('gracm'); if (x) x.remove(); document.removeEventListener('click', off) }), 0);
   }
 
   // ---------- screens ----------
@@ -503,6 +544,24 @@
 .grseg{display:flex;background:#1a211d;border-radius:12px;padding:4px}
 .grseg button{flex:1;min-height:44px;border:0;background:none;border-radius:9px;padding:0 3px;font:800 16px "Archivo Narrow",sans-serif;color:var(--mute)}
 .grseg button[aria-selected=true]{background:#ffd60a;color:#111}
+#grwel{position:fixed;inset:0;z-index:10000;background:#0b120d;display:flex;flex-direction:column;align-items:center;padding:max(28px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));overflow:auto}
+html.grwelon,html.grwelon body{overflow:hidden}
+#grwel .grwic{width:96px;height:96px;border-radius:22px;margin:18px 0 10px}
+#grwel .grwh{font:800 40px "Archivo Narrow",sans-serif;color:#fff;margin:0}#grwel .grwh span{color:#ffd60a}
+#grwel .grwp{text-align:center;color:#c9d1d9;font:500 17px/1.4 Archivo,sans-serif;margin:10px 8px 0;max-width:420px}
+#grwel .grwb{width:100%;max-width:420px;margin-top:28px;display:flex;flex-direction:column;gap:12px}
+#grwel .grwskip{margin-top:auto;background:none;border:0;color:#a7b0bd;font:600 16px Archivo,sans-serif;padding:16px;min-height:48px;text-decoration:underline}
+#grwel .grwsm{text-align:center;color:#7d8794;font:500 13px Archivo,sans-serif;margin:0 0 6px}
+.gracb{flex:none;margin-left:auto;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.gracb.av{width:44px;border:0;background:linear-gradient(135deg,#4f8cff,#7a4dff);box-shadow:0 0 0 2px #ffd60a,0 3px 10px rgba(0,0,0,.4);overflow:hidden;position:relative}
+.gracb.av i{font:800 21px "Archivo Narrow",sans-serif;color:#fff;font-style:normal}
+.gracb.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gracb.out{border:2px solid #ffd60a;background:transparent;color:#ffd60a;gap:5px;padding:0 11px 0 8px;font:800 17px "Archivo Narrow",sans-serif}
+.gracb.out svg{width:22px;height:22px}
+#shpill~.gracb{margin-left:10px}.gracb{order:9}
+@media (max-width:480px){.hr:has(#shpill) .gracb.out{width:44px;padding:0}.hr:has(#shpill) .gracb.out span{display:none}}
+#gracm{position:fixed;top:64px;right:12px;z-index:9000;width:260px;background:#1a211d;border:2px solid #ffd60a;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#gracm .grav{position:relative;overflow:hidden}#gracm .grav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .grrnd{display:flex;gap:6px;margin:10px 0 0}.grrnd span{flex:1;text-align:center;border-radius:10px;background:#1a211d;padding:6px 0;font:700 13px "Archivo Narrow",sans-serif;color:var(--mute)}.grrnd b{display:block;font-size:18px;color:var(--ink)}.grrnd span.on{outline:2px solid #ffd60a}.glpc.y{color:#ffd60a;font-weight:800}
 .grlb{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--rule)}
 .grlb.hd{font:700 11px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-top:0}
@@ -578,11 +637,13 @@ html.grshowing{overflow:hidden}
       const [q, h] = ret.split('|'), P = new URLSearchParams(q || ''), H = new URLSearchParams((h || '').replace(/^#/, '')), back = LS.get('gc.gr.ret') || 'settings'; LS.del('gc.gr.ret');
       const ec = P.get('error_code') || H.get('error_code'), ed = P.get('error_description') || H.get('error_description');
       try {
-        if (P.get('code')) { const sb = await client(); const { data, error } = await sb.auth.exchangeCodeForSession(P.get('code')); if (error) throw error; GR.user = data.user; await afterSignIn(); toast('Signed in with Google'); X().view = back === 'groups' ? 'groups' : 'settings'; rr() }
+        if (P.get('code')) { const sb = await client(); const { data, error } = await sb.auth.exchangeCodeForSession(P.get('code')); if (error) throw error; GR.user = data.user; await afterSignIn(); toast('Signed in with Google'); X().view = back === 'groups' || back === 'home' ? back : 'settings'; rr() }
         else if (ec || ed) { GR.offerLogin = /already/i.test((ec || '') + (ed || '')); throw new Error(GR.offerLogin ? 'That Google account already has its own Gut Check account.' : (ed || 'Google sign-in didn\'t finish.').replace(/\+/g, ' ')) }
       } catch (e) { GR.err = msg(e); go('signin', { acBack: back }) }
     }
     if (code) openInvite(code);
-    if (hasAcct()) { try { await session(false); if (GR.real()) await pullState().catch(e => console.warn('pull', e)); await loadMe(); syncPicks(); if (X().view === 'home' || (X().view === 'groups' && GR.screen !== 'join')) rr() } catch (e) { console.warn('groups start', e) } }
+    GR.hdr(); setTimeout(GR.hdr, 1500);   // after the Share pill is added, keep the account button last
+    if (!ret && !code && !realCached() && !LS.get('gc.gr.skip') && !/[?&]nowel/.test(location.search)) GR.welcome(false);
+    if (hasAcct()) { try { await session(false); if (GR.real()) { welOff(); await pullState().catch(e => console.warn('pull', e)) } await loadMe(); syncPicks(); GR.hdr(); if (X().view === 'home' || (X().view === 'groups' && GR.screen !== 'join')) rr() } catch (e) { console.warn('groups start', e) } }
   });
 })();

@@ -975,15 +975,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='3a42796845';
+<script>window.GC_BUILD='b95bd57988';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=3a42796845"></script>
-<script src="sb-config.js?v=3a42796845"></script>
-<script src="stats.js?v=3a42796845"></script>
+<script src="core.js?v=b95bd57988"></script>
+<script src="sb-config.js?v=b95bd57988"></script>
+<script src="stats.js?v=b95bd57988"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2527,7 +2527,7 @@ var TOUR=null;
 function tour(force){
  if(TOUR)return;
  if(!force){try{if(localStorage.getItem('gc.welcome'))return}catch(e){return}
-  if(view!=='home')return; if(document.getElementById('splash')){clearTimeout(tour.t);tour.t=setTimeout(tour,300);return}
+  if(view!=='home')return; if(document.getElementById('splash')||document.getElementById('grwel')){clearTimeout(tour.t);tour.t=setTimeout(tour,300);return}   // wait for the splash and the sign-in screen
   try{localStorage.setItem('gc.welcome','1')}catch(e){}return intro(true)}   // first launch: the intro screen, then the tour
  document.getElementById('ix')?.remove();
  const D=L.D,st=L.store,w=D.current_week,gut=st.gut();
@@ -2632,7 +2632,7 @@ const navKey=s=>{if(!s)return '{"v":"home"}';const k={...s};delete k.O;delete k.
 const navOv=()=>{const a=document.querySelectorAll(OVSEL);return a.length?a[a.length-1]:null};
 function navSync(){if(NAVREST||TOUR)return;const cur=history.state||{},now=navNow();
  if(navKey(cur)===navKey(now)){if(cur.O!==now.O)history.replaceState({...cur,O:now.O},'');return}
- if(view==='home'&&(cur.d||0)>0&&!cur.ov){history.go(-cur.d);return}   // back to the root entry, so Back on Home exits
+ if(view==='home'&&(cur.d||0)>0&&!cur.ov){if(navSync.g)return;navSync.g=1;setTimeout(()=>navSync.g=0,800);history.go(-cur.d);return}   // back to the root entry, so Back on Home exits (once: a second render before the jump lands would go too far and leave the app)
  if(!cur.ov&&(cur.d||0)>0&&cur.pk===navKey(now)){NAVSKIP++;history.back();return} // in-app Back / All games: pop, don't stack
  if(cur.ov&&!navOv()){history.replaceState({...now,d:cur.d||0,pk:navKey(cur)},'');return} // a pop-up just led to this screen: take its place
  try{history.replaceState({...cur,y:scrollY},'')}catch(e){}
@@ -2646,7 +2646,7 @@ function navRestore(s){s=s||{v:'home'};if(navKey(s)===navKey(navNow())&&s.O===na
  scrollTo(0,s.y||0)}
 function navClose(o){if(o.matches(ESCOV))document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
  if(o.isConnected)o.remove();if(!document.querySelector('.whys'))document.body.classList.remove('noscroll')}
-addEventListener('popstate',e=>{if(NAVSKIP){NAVSKIP--;return}
+addEventListener('popstate',e=>{navSync.g=0;if(NAVSKIP){NAVSKIP--;return}
  const o=navOv();if(o){NAVREST=true;try{navClose(o)}finally{NAVREST=false}navRestore(e.state);return}
  if(e.state&&e.state.ov){history.back();return}                           // a pop-up entry with nothing open: step past it
  navRestore(e.state)});
@@ -2669,4 +2669,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=3a42796845"></script></body></html>
+<script src="groups.js?v=b95bd57988"></script></body></html>
