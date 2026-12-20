@@ -560,7 +560,7 @@ header .hr{display:flex;align-items:center;gap:10px}
 .ppx .cut{display:flex;align-items:center;gap:8px;margin:8px 2px;font:800 12px Archivo,sans-serif;letter-spacing:.1em;color:var(--yel);text-transform:uppercase}.ppx .cut:before,.ppx .cut:after{content:"";flex:1;height:2px;background:var(--yel);opacity:.5}
 .ppx .src{font:500 12px/1.4 Archivo,sans-serif;color:var(--mute);margin:10px 2px 0}
 /* Yellow sections on every main screen (Brian 2026-12-11): the home's broken-border boxes */
-tr.wkgo{cursor:pointer}tr.wkgo:active td,tr.wkgo:focus-visible td{background:rgba(255,214,10,.10)}.wkch{display:inline-block;margin-left:8px;color:var(--yel);font-weight:800;font-size:1.15em;line-height:1}
+tr.wkgo{cursor:pointer}.stick tbody tr.wkgo:nth-child(even) td{background:rgba(255,255,255,.10)}:root[data-pal=day] .stick tbody tr.wkgo:nth-child(even) td,:root[data-pal=concrete] .stick tbody tr.wkgo:nth-child(even) td{background:rgba(0,0,0,.07)}tr.wkgo:active td,tr.wkgo:focus-visible td{background:rgba(255,214,10,.10)}.wkch{display:inline-block;margin-left:8px;color:var(--yel);font-weight:800;font-size:1.15em;line-height:1}
 .wrback{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:var(--btn);color:var(--ink);border:1px solid var(--edge);border-radius:999px;padding:8px 16px;font:700 15px Archivo,sans-serif;margin:8px 0 0}
 .wsum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 4px}.wsum div{background:var(--bg2);border-radius:12px;padding:8px 4px;text-align:center}
 .wsum b{display:block;font:800 26px/1.05 "Archivo Narrow",sans-serif;color:var(--yel)}.wsum span{font:500 12px Archivo,sans-serif;color:var(--mute)}
@@ -999,15 +999,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='d3dd6c46a0';
+<script>window.GC_BUILD='fc2cfacc2a';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=d3dd6c46a0"></script>
-<script src="sb-config.js?v=d3dd6c46a0"></script>
-<script src="stats.js?v=d3dd6c46a0"></script>
+<script src="core.js?v=fc2cfacc2a"></script>
+<script src="sb-config.js?v=fc2cfacc2a"></script>
+<script src="stats.js?v=fc2cfacc2a"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2732,4 +2732,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=d3dd6c46a0"></script></body></html>
+<script src="groups.js?v=fc2cfacc2a"></script></body></html>
