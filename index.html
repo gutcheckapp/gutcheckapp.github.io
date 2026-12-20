@@ -351,6 +351,7 @@ header .hr{display:flex;align-items:center;gap:10px}
 .pks li.drag .pkrow{cursor:grabbing}.pkd{font-size:22px;color:var(--mute);line-height:1}.pkt{flex:1;min-width:0}.pks .pkn{background:var(--yel);border:0;color:var(--on)}
 .pkr b.pkg{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font:700 19px/1.15 "Archivo Narrow",sans-serif}.pkg i{font-style:normal;font-weight:400;font-size:14px;color:var(--mute)}.pkg .badge.sm{width:24px;height:24px;font-size:9px;border-radius:7px}.pktm{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .pkp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:3px}.pkp em{font-style:normal;font:800 20px/1.1 "Archivo Narrow",sans-serif;color:var(--yel);letter-spacing:.02em}:root[data-gl] .pkp em{color:var(--ytx)}
+.sidebtn .sbk,.oubtn .sbk{display:block;font:600 12px Archivo,sans-serif;font-style:normal;opacity:.85;margin-top:2px}small.gbk{display:block;color:var(--mute);font:600 12px Archivo,sans-serif;margin-top:2px}
 .pkmv{display:flex;flex-direction:column;gap:2px}.pkmv button{min-height:24px;width:34px;padding:0;font-size:11px;line-height:1}.pkrm{min-height:40px;width:36px;padding:0}
 .pkx{display:flex;justify-content:flex-end;margin-top:8px}.pkx button{min-height:40px;font-size:14px}
 .steps3{margin:10px 0 6px}.steps3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-height:50px;font-weight:700}.steps3 button small{font-weight:500;font-size:11px;opacity:.8}
@@ -1005,15 +1006,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='4b250e52e0';
+<script>window.GC_BUILD='0c8fafaea4';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=4b250e52e0"></script>
-<script src="sb-config.js?v=4b250e52e0"></script>
-<script src="stats.js?v=4b250e52e0"></script>
+<script src="core.js?v=0c8fafaea4"></script>
+<script src="sb-config.js?v=0c8fafaea4"></script>
+<script src="stats.js?v=0c8fafaea4"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1139,7 +1140,7 @@ function lockSound(ids){
  SFX.play('lock');const gut=L.store.gut();let best=null;
  ids.forEach(id=>{const g=L.D.byId[id],v=gut.picks[id];if(!g||!v||g.m==null)return;
   if(!v.qp&&L.closerOne(g,v).nailed){best='nailed';return}
-  const side=L.betSide(g,v),r=side?L.cover(g,side,v.rl??g.l):null;
+  const side=L.betSide(g,v),r=side?L.cover(g,side,L.gradeLine(g,v,side)):null;
   if(r==='W'&&best!=='nailed')best='win';else if(r==='L'&&!best)best='loss';});
  if(best)setTimeout(()=>SFX.play(best),260);
 }
@@ -1184,7 +1185,7 @@ function offCard(r,w){if(!r.n)return '';
 // streaks for the Home tile: weeks in a row with live picks, and covers in a row
 function streaks(){const D=L.D,gut=L.store.gut(),has=x=>L.weekGames(x).some(g=>{const v=gut.picks[g.id];return v&&v.mode==='live'&&picked(gut,g)});
  let wk=0;for(let x=has(D.current_week)?D.current_week:D.current_week-1;x>=1&&has(x);x--)wk++;
- const res=Object.entries(gut.picks).map(([id,v])=>{const g=D.byId[id];if(!g||v.mode!=='live'||!L.isLk(gut,g,v))return null;const side=L.betSide(g,v),r=side?L.cover(g,side,v.rl??g.l):null;return r&&r!=='P'?{k:g.d+(g.t||''),r}:null})
+ const res=Object.entries(gut.picks).map(([id,v])=>{const g=D.byId[id];if(!g||v.mode!=='live'||!L.isLk(gut,g,v))return null;const side=L.betSide(g,v),r=side?L.cover(g,side,L.gradeLine(g,v,side)):null;return r&&r!=='P'?{k:g.d+(g.t||''),r}:null})
   .filter(Boolean).sort((a,b)=>a.k.localeCompare(b.k));
  let hot=0;for(let i=res.length-1;i>=0&&res[i].r==='W';i--)hot++;return {wk,hot}}
 // results night: the first open after all your live picks for a week are final
@@ -1278,7 +1279,7 @@ function gut(){
    <div class="p2s"><button data-s="-1" aria-label="${E('Half point toward the '+nick(g.a))}">◀</button><button class="ev" data-f="pk" aria-pressed="${fav==='pk'}">EVEN</button><button data-s="1" aria-label="${E('Half point toward the '+nick(g.h))}">▶</button></div>
    <button class="commit lk" data-rev="${E(g.id)}" ${set?'':'disabled'}>Lock my line</button>
    <button class="skipl" data-skip="${E(g.id)}">Seen the Vegas line? Just pick a side</button></div>`};
- const pickBlock=g=>{const v=gut.picks[g.id],l=v.rl??g.l,diff=Math.round((v.m-l)*10)/10,read=v.qp||diff===0?null:(diff>0?g.h:g.a),s=st(g),locked=s==='D',shut=locked||closed(g),side=sideOf(g,v),res=locked&&side?L.cover(g,side,l):null;
+ const pickBlock=g=>{const v=gut.picks[g.id],l=v.rl??g.l,diff=Math.round((v.m-l)*10)/10,read=v.qp||diff===0?null:(diff>0?g.h:g.a),s=st(g),locked=s==='D',shut=locked||closed(g),side=sideOf(g,v),res=locked&&side?L.cover(g,side,L.gradeLine(g,v,side)):null;
   const cf=JUSTREV===g.id&&!v.qp,fl=cf?' cflip':JUSTREV===g.id?' flip':'';
   // gut stamp: how close your blind line was to Vegas (personal only)
   const gap=Math.abs(diff),stamp=v.qp?'':gap===0?'<i class="gstamp dead">DEAD ON<small>EXACTLY VEGAS</small></i>'
@@ -1287,10 +1288,13 @@ function gut(){
    :`<div><span>Vegas</span><b>${E(words(g,l))}</b></div>`;
   const box=`<div class="p2v${fl}${BOXV}${stamp?' hasst':''}">${v.qp?'':`<div class="y"><span>You</span><b>${E(words(g,v.m))}</b></div>`}${vrow}${stamp}</div>`;
   const say=v.qp?'':read?`You like the ${E(nick(read))} <b>${Math.abs(diff)} point${Math.abs(diff)===1?'':'s'}</b> more.`:'You matched Vegas <b>exactly</b>.';
-  const sb=t=>{const c=tc(t),on=side===t;return `<button class="sidebtn${on?' on':''}${side&&!on?' dim':''}" data-side="${E(t)}" aria-pressed="${on}" ${shut?'disabled':''} style="--tc1:${c[0]};--tc2:${c[1]};--tct:${c[2]}">${on?'<small>✓ YOUR PICK</small>':''}<b>${E(sideTxt(g,t,l))}</b><em class="sbx">${E(spreadMeans(t===g.h?-l:l))}</em></button>`};
+  // each button shows the best line you can get for that side right now; once picked, the line you locked in (Brian 2026-12-20)
+  const bkOf=t=>side===t?(v.bestB&&v.bestB.side===t?v.bestB:null):shut?null:L.bestLine(g,t,L.store.state.books),lfor=t=>{if(side===t)return L.gradeLine(g,v,t);const b=bkOf(t);return b?(t===g.h?-b.pt:b.pt):l};
+  const sb=t=>{const c=tc(t),on=side===t,lt=lfor(t),bk=bkOf(t);return `<button class="sidebtn${on?' on':''}${side&&!on?' dim':''}" data-side="${E(t)}" aria-pressed="${on}" ${shut?'disabled':''} style="--tc1:${c[0]};--tc2:${c[1]};--tct:${c[2]}">${on?'<small>✓ YOUR PICK</small>':''}<b>${E(sideTxt(g,t,lt))}</b><em class="sbx">${E(spreadMeans(t===g.h?-lt:lt))}</em>${bk?`<em class="sbk">${on?'Locked at':'Best at'} ${E(bk.t)}</em>`:''}</button>`};
   const stl=locked?(side?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:'<b>Locked.</b>'):'')
    :closed(g)?'Kicked off without a pick.'
-   :v.dec?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:'';
+   :v.dec&&v.dec!=='pass'?`<b class="ok">Saved.</b> ${bkLine(v.bestB)} Change it until ${E(shortKick(g))}.`
+   :v.dec?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:g.bk?'Your pick locks in the best line from your sportsbooks.':'';
   return `<div class="p2${cf?' cflip':''}">${box}${say?`<p class="p2y">${say}</p>`:''}<div class="sides">${sb(g.a)}${sb(g.h)}</div>
    ${shut&&v.dec!=='pass'?'':`<button class="nopick" data-side="pass" aria-pressed="${v.dec==='pass'}" ${shut?'disabled':''}>${v.dec==='pass'?'✓ No pick':'No pick'}</button>`}
    ${window.GR?GR.starBtn(g,v,side,shut):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
@@ -1311,16 +1315,18 @@ function gut(){
   const rt=v.rt,res=L.ouRes(g,v),fl=JUSTTOT===g.id?' tflip':'',d=v.tm!=null?Math.round((v.tm-rt)*10)/10:null,gp=d==null?null:Math.abs(d);
   const stamp=gp==null?'':gp===0?'<i class="gstamp dead">DEAD ON<small>EXACTLY VEGAS</small></i>':`<i class="gstamp${gp>3?' bold':''}">${gp===.5?'½':gp} PT${gp<=1?'':'S'} OFF<small>${gp>3?'BOLD READ':'SHARP EYE'}</small></i>`;
   const say=v.tq||d==null?'':d===0?'You matched Vegas <b>exactly</b>.':`You think <b>${Math.abs(d)} ${d>0?'more':'fewer'} point${Math.abs(d)===1?'':'s'}</b> than Vegas.`;
-  const ob=k=>{const on=v.ou===k,lo=Math.floor(rt)+(rt%1?1:0)+(k==='o'?(rt%1?0:1):0),hi=Math.ceil(rt)-(rt%1?1:0)-(k==='u'?(rt%1?0:1):0);
-   return `<button class="oubtn${on?' on':''}${v.ou&&v.ou!=='pass'&&!on?' dim':''}" data-ou="${k}" aria-pressed="${on}" ${shut?'disabled':''}>${on?'<small>✓ YOUR PICK</small>':''}<b>${k==='o'?'Over':'Under'} ${rt}</b><em>${k==='o'?`${lo} or more points`:`${hi} or fewer points`}</em></button>`};
-  const stl=st(g)==='D'?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span> <span class="note">${g.as_+g.hs} points scored</span>`:''):shut?(v.ou?'':'Kicked off without a pick.'):v.ou?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:'';
+  // Over/Under buttons show the best total you can get now; once picked, the total you locked in
+  const obk=k=>v.ou===k?(v.gt&&v.gt.ou===k?v.gt:null):shut?null:L.bestTot(g,k,L.store.state.books);
+  const ob=k=>{const on=v.ou===k,bk=obk(k),t=on?L.gradeTot(v):bk?bk.pt:rt,lo=Math.floor(t)+(t%1?1:0)+(k==='o'?(t%1?0:1):0),hi=Math.ceil(t)-(t%1?1:0)-(k==='u'?(t%1?0:1):0);
+   return `<button class="oubtn${on?' on':''}${v.ou&&v.ou!=='pass'&&!on?' dim':''}" data-ou="${k}" aria-pressed="${on}" ${shut?'disabled':''}>${on?'<small>✓ YOUR PICK</small>':''}<b>${k==='o'?'Over':'Under'} ${t}</b><em>${k==='o'?`${lo} or more points`:`${hi} or fewer points`}</em>${bk?`<em class="sbk">${on?'Locked at':'Best at'} ${E(bk.t)}</em>`:''}</button>`};
+  const stl=st(g)==='D'?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span> <span class="note">${g.as_+g.hs} points scored</span>`:''):shut?(v.ou?'':'Kicked off without a pick.'):v.ou&&v.ou!=='pass'?`<b class="ok">Saved.</b> ${bkLine(v.gt&&v.gt.ou===v.ou?v.gt:null)} Change it until ${E(shortKick(g))}.`:v.ou?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:g.tb?'Your pick locks in the best total from your sportsbooks.':'';
   return `<div class="p2"><div class="p2v${fl}${BOXV}${stamp?' hasst':''}">${v.tq?'':`<div class="y"><span>You</span><b>${v.tm} points</b></div>`}<div><span>Vegas</span><b>${rt} points</b></div>${stamp}</div>${say?`<p class="p2y">${say}</p>`:''}
    ${st(g)==='D'&&v.tm!=null&&!v.tq&&v.tm===g.hs+g.as_?`<div class="cv nail"><b>Nailed it!</b><span>Your total was exactly the ${v.tm} points scored · Vegas ${rt}</span></div>`:''}
    <div class="oupair">${ob('o')}${ob('u')}</div>${shut&&v.ou!=='pass'?'':`<button class="nopick" data-ou="pass" aria-pressed="${v.ou==='pass'}" ${shut?'disabled':''}>${v.ou==='pass'?'✓ No pick':'No pick'}</button>`}${stl?`<p class="stl">${stl}</p>`:''}</div>`};
  const ouSum=g=>{const v=L.ouOf(gut,g.id)||{},res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
   if(v.tsk||!L.ouRev(v))return `<div class="gsum"><span>Over/under</span><b>Skipped</b>${ch}</div>`;
-  const pk=v.ou==='o'?`Over ${v.rt}`:v.ou==='u'?`Under ${v.rt}`:'No pick';
-  return `<div class="gsum"><span>${v.tq?'Vegas '+v.rt:'Your total '+v.tm}</span><b>${pk}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</b>${ch}</div>`};
+  const pk=v.ou==='o'?`Over ${L.gradeTot(v)}`:v.ou==='u'?`Under ${L.gradeTot(v)}`:'No pick';
+  return `<div class="gsum"><span>${v.tq?'Vegas '+v.rt:'Your total '+v.tm}</span><b>${pk}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${(v.ou==='o'||v.ou==='u')&&v.gt&&v.gt.ou===v.ou?`<small class="gbk">${bkTag(v.gt)}</small>`:''}</b>${ch}</div>`};
  // ---- one game
  if(VIEW==='one'&&games.length){
   if(!ONE||!games.some(g=>g.id===ONE)) ONE=(games.find(g=>!closed(g)&&(st(g)!=='D'))||games[0]).id;
@@ -1351,10 +1357,10 @@ function gut(){
   const card=(html,on)=>`<div class="gcard${on?' on':''}">${html}</div>`;
   const panel=(cls,t,sub,html)=>`<section class="panel ${cls}" id="pn-${cls}"><div class="ph"><b>${t}</b><small>${sub}</small></div>${html}</section>`;
   const SPR=['Your line','Vegas','Your pick'],OUR=['Your total','Vegas','Your pick'];
-  const pickTxt=()=>!v||!v.dec?'':v.dec==='pass'?'No pick':E(sideTxt(g,sideOf(g,v),v.rl??g.l));
+  const pickTxt=()=>!v||!v.dec?'':v.dec==='pass'?'No pick':E(sideTxt(g,sideOf(g,v),L.gradeLine(g,v,sideOf(g,v))));
   const live2=!closed(g)&&s!=='D';
-  const spSum=()=>{const l=v.rl??g.l,res=s==='D'&&v.dec&&v.dec!=='pass'?L.cover(g,sideOf(g,v),l):null;
-   return `<div class="gsum2"><span><i class="jck" aria-hidden="true">✓</i>${v.qp?'':`Line ${E(words(g,v.m))} · `}Vegas ${E(words(g,l))}</span><b>${pickTxt()}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</b>${live2?'<button class="ouchg" data-schg>Change</button>':''}</div>`};
+  const spSum=()=>{const l=v.rl??g.l,res=s==='D'&&v.dec&&v.dec!=='pass'?L.cover(g,sideOf(g,v),L.gradeLine(g,v,sideOf(g,v))):null;
+   return `<div class="gsum2"><span><i class="jck" aria-hidden="true">✓</i>${v.qp?'':`Line ${E(words(g,v.m))} · `}Vegas ${E(words(g,l))}</span><b>${pickTxt()}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${v.dec&&v.dec!=='pass'&&v.bestB&&v.bestB.side===sideOf(g,v)?`<small class="gbk">${bkTag(v.bestB)}</small>`:''}</b>${live2?'<button class="ouchg" data-schg>Change</button>':''}</div>`};
   const spDone=picked&&live2&&SPOPEN!==g.id&&!!v.dec;
   // over/under: only when it's switched on, Vegas has a total (or you already locked one), and not on practice weeks
   const o=L.ouOf(gut,g.id)||{},ouOn=OUON&&gutWk>=L.D.current_week&&(g.tl!=null||L.ouRev(o))&&!(closed(g)&&!(L.ouRev(o)&&o.ou));
@@ -1396,9 +1402,9 @@ function gut(){
   else if(n==='line');
   else if(!v||!v.dec||!L.isRev(gut,g,v)){o='<i class="o x" aria-hidden="true"></i>';rt='<span class="rt m">missed</span>'}
   else if(v.dec==='pass'){o='<i class="o d" aria-hidden="true">✓</i>';rt='<span class="rt m">no pick</span>'}
-  else{const side=sideOf(g,v),res=s==='D'?L.cover(g,side,l):null;o='<i class="o d" aria-hidden="true">✓</i>';rt=`<span class="rt">${E(sideTxt(g,side,l))}${res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</span>`}
+  else{const side=sideOf(g,v),gl=side?L.gradeLine(g,v,side):l,res=s==='D'?L.cover(g,side,gl):null;o='<i class="o d" aria-hidden="true">✓</i>';rt=`<span class="rt">${E(sideTxt(g,side,gl))}${res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}</span>`}
   {const og=offGap(g,v);if(og!=null&&v.dec&&L.isRev(gut,g,v))rt=rt.replace(/<\/span>$/,`<small class="off">${offN(og)} off</small></span>`)}
-  {const o=L.ouOf(gut,g.id);if(OUON&&o&&L.ouRev(o)&&(o.ou==='o'||o.ou==='u')){const r=L.ouRes(g,o);rt=rt.replace(/<\/span>$/,`<small class="ouw">${o.ou==='o'?'Over':'Under'} ${o.rt}${r?` · ${r==='W'?'WIN':r==='L'?'LOSS':'PUSH'}`:''}</small></span>`)}}
+  {const o=L.ouOf(gut,g.id);if(OUON&&o&&L.ouRev(o)&&(o.ou==='o'||o.ou==='u')){const r=L.ouRes(g,o);rt=rt.replace(/<\/span>$/,`<small class="ouw">${o.ou==='o'?'Over':'Under'} ${L.gradeTot(o)}${r?` · ${r==='W'?'WIN':r==='L'?'LOSS':'PUSH'}`:''}</small></span>`)}}
   return `<button class="srow3" data-open="${E(g.id)}" aria-label="${E('Open '+nick(g.a)+' at '+nick(g.h))}">${o}<span class="mu"><b>${E(nick(g.a))} at ${E(nick(g.h))}</b><small>${showScore(g)?`Final ${E(g.a)} ${g.as_}, ${E(g.h)} ${g.hs}`:E(shortKick(g))}</small></span>${rt}<span class="chev" aria-hidden="true">›</span></button>`};
  const ow=offWeek(gutWk);
  const br=L.betRecord(gut,{week:gutWk}),pkN=pickItems(gutWk).length,nSet=games.filter(g=>gut.picks[g.id]).length;
@@ -1438,6 +1444,10 @@ function injBlock(g){
  const side=sd=>{const it=(sd==='h'?g.ihl:g.ial)||[];return `<div><b>${E(sd==='h'?g.h:g.a)} · −${(sd==='h'?g.ih:g.ia).toFixed(1)} pts</b><ul>${it.map(p=>`<li>${E(p.n)} ${E(p.pos)} · <em>${E(p.st)}</em>${p.inj?' · '+E(p.inj):''}</li>`).join('')||'<li>No key absences</li>'}</ul></div>`};
  return `<div class="ir">${side('a')}${side('h')}</div>`;
 }
+// where a locked line came from: book + time of its last update (Brian 2026-12-20: grade on the best line you can get)
+function bkWhen(u){const d=new Date(u);return isNaN(d)?'':d.toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}
+function bkLine(b){return b&&b.t?`Graded on ${E(b.t)}’s number (${b.u?E(bkWhen(b.u)):'when you picked'}).`:''}
+function bkTag(b){return b&&b.t?`${E(b.t)}${b.u?` · ${E(bkWhen(b.u))}`:''}`:''}
 function bestBlock(g,l){
  if(!g.bk) return '';
  const gl={...g,l},bk=L.store.state.books;
@@ -1573,16 +1583,16 @@ function weekResultsView(w){
  const gs=L.weekGames(w).filter(g=>{const v=gut.picks[g.id],o=L.ouOf(gut,g.id);return (v&&v.mode===mode&&L.isRev(gut,g,v))||(o&&o.mode===mode&&L.ouRev(o)&&o.ou&&o.ou!=='pass')});
  const sp=L.betRecord(gut,{mode,week:w}),ou=L.ouRecord(gut,{mode,week:w}),cl=L.closer(gut,{mode,week:w});
  const card=g=>{const v=gut.picks[g.id],has=v&&v.mode===mode&&L.isRev(gut,g,v),fin=g.m!=null,l=has?(v.rl??g.l):g.l;
-  const side=has&&L.isLk(gut,g,v)?L.betSide(g,v):has&&v.dec&&v.dec!=='pass'?L.betSide(g,v):null,res=side?L.cover(g,side,l):null;
+  const side=has&&L.isLk(gut,g,v)?L.betSide(g,v):has&&v.dec&&v.dec!=='pass'?L.betSide(g,v):null,gl=side?L.gradeLine(g,v,side):l,res=side?L.cover(g,side,gl):null;
   const o=L.ouOf(gut,g.id),oOn=o&&o.mode===mode&&L.ouRev(o)&&(o.ou==='o'||o.ou==='u'),ores=oOn?L.ouRes(g,o):null;
   const edge=res==='W'?'var(--win)':res==='L'?'var(--loss)':'var(--mute)';
   const nail=has&&!v.qp&&fin&&v.m===g.m;
-  const pk=!has?'':side?`<span>✓ ${E(nick(side))} ${sg(side===g.h?-l:l)}</span>${fin?tag(res):'<small>Not final yet</small>'}`:`<small>No pick${v.qp?'':` · your line went ${(()=>{const rs=L.readSide(g,v.m,l),r2=rs&&fin?L.cover(g,rs,l):null;return r2==='W'?'1–0':r2==='L'?'0–1':r2==='P'?'push':'—'})()}`}</small>`;
+  const pk=!has?'':side?`<span>✓ ${E(nick(side))} ${sg(side===g.h?-gl:gl)}${v.bestB&&v.bestB.side===side?`<small class="gbk">${bkTag(v.bestB)}</small>`:''}</span>${fin?tag(res):'<small>Not final yet</small>'}`:`<small>No pick${v.qp?'':` · your line went ${(()=>{const rs=L.readSide(g,v.m,l),r2=rs&&fin?L.cover(g,rs,l):null;return r2==='W'?'1–0':r2==='L'?'0–1':r2==='P'?'push':'—'})()}`}</small>`;
   return `<div class="wrc" style="--rc:${edge}"><div class="mt"><span>${E(nick(g.a))} at ${E(nick(g.h))}</span><em>${fin?`Final ${g.as_}–${g.hs}`:'Not final yet'}</em></div>
    ${has?`<div class="tri"><div class="y"><span>You</span><b>${v.qp?'Straight pick':E(words(g,v.m))}</b></div><div><span>Vegas</span><b>${E(words(g,l))}</b></div><div class="f"><span>Final</span><b>${fin?E(words(g,g.m)):'—'}</b></div></div>`:''}
    ${nail?'<p class="wnail">Nailed it! Your line was the exact final margin.</p>':''}
    ${pk?`<div class="pk">${pk}</div>`:''}
-   ${oOn?`<div class="pk ou"><small>${o.ou==='o'?'Over':'Under'} ${o.rt}${fin?` · ${g.as_+g.hs} scored`:''}</small>${fin?tag(ores):''}</div>`:''}</div>`};
+   ${oOn?`<div class="pk ou"><small>${o.ou==='o'?'Over':'Under'} ${L.gradeTot(o)}${o.gt&&o.gt.ou===o.ou?` · ${bkTag(o.gt)}`:''}${fin?` · ${g.as_+g.hs} scored`:''}</small>${fin?tag(ores):''}</div>`:''}</div>`};
  return `<button class="wrback" data-rwback>‹ Your Record</button>
  <fieldset class="gsec"><legend>Week ${w} results</legend>
   <div class="wsum"><div><b>${sp.n?L.rec(sp):'—'}</b><span>Spread picks</span></div><div><b>${ou.n?L.rec(ou):'—'}</b><span>Over/under</span></div><div><b>${cl.n?`${cl.you} of ${cl.n}`:'—'}</b><span>Closer than Vegas</span></div></div>
@@ -1626,7 +1636,7 @@ function recordView(){
  <table class="ls"><thead><tr><th>Gap vs Vegas</th><th class="n">Your read</th><th class="n">Win %</th><th class="n">If you went against</th></tr></thead><tbody>${buckets.map(b=>{const n=b.w+b.l;return `<tr><td>${b.t}</td><td class="n">${n?b.w+'–'+b.l:'—'}</td><td class="n ${n?(b.w/n>=.524?'good':'bad'):''}">${n?(100*b.w/n).toFixed(1)+'%':'—'}</td><td class="n">${n?(100*b.l/n).toFixed(1)+'%':'—'}</td></tr>`}).join('')}</tbody></table>
  <h2>Raw gut lines</h2><p class="note">${raw.n?`Every game you set a line on: ${L.rec(raw)} (${L.pct(raw.pct)}). The model on the same games: ${L.rec(mod)} (${L.pct(mod.pct)}).`:'Nothing graded yet.'}</p>
  ${mode==='live'?`<h2>Closing line value</h2><p class="note">${cv.n?`Your picks averaged <b class="${cv.avg>=0?'good':'bad'}">${cv.avg>0?'+':''}${cv.avg} pts</b> versus the closing line. Beat the close on ${cv.beat} of ${cv.n}${cv.worse?`, worse on ${cv.worse}`:''}. Pros watch this number: consistently beating the close is the best sign of real skill, even through losing weeks.`:'For live picks: did the line move your way after you picked? Shows up once your picks reach kickoff.'}</p>`:''}
- <h2>Line shopping</h2><p class="note">${sh.n?`On ${sh.n} picks the best book beat the consensus ${sh.better} time${sh.better===1?'':'s'}, worth <b class="yel">${sh.pts.toFixed(1)} points</b>${sh.saved?`, improving ${sh.saved} result${sh.saved===1?'':'s'}`:''}.`:'Appears once live sportsbook odds are connected.'}</p>
+ <h2>Line shopping</h2><p class="note">${sh.n?`Your picks are graded on the best line from your sportsbooks. On ${sh.n} picks it beat the Vegas consensus ${sh.better} time${sh.better===1?'':'s'}, worth <b class="yel">${sh.pts.toFixed(1)} points</b>${sh.saved?`, and it turned ${sh.saved} result${sh.saved===1?'':'s'} your way`:''}.`:'Your picks are graded on the best line from your sportsbooks. This fills in as you make picks.'}</p>
  ${wk?`<h2>Week by week</h2><p class="note" style="margin:2px 6px 6px">Tap a week to see each game.</p><table class="ls stick"><colgroup><col style="width:30%"><col style="width:35%"><col style="width:35%"></colgroup><thead><tr><th>Week</th><th class="n">Your picks</th><th class="n">Your lines</th></tr></thead><tbody>${wk}</tbody></table>`:''}`;
 }
 const RMAIN=['Your picks','Over/under','With or against your line','Week by week'];const RORDER=['Your picks','Over/under','With or against your line','Week by week','Your reads by gap size','Closing line value','Line shopping','Raw gut lines','Closer than Vegas'],ROPEN=['Your picks','With or against your line'];
@@ -1652,7 +1662,7 @@ ${window.GR?GR.accountBox():''}
  <fieldset class="gsec"><legend>Your team</legend><section class="set">${MYT?`<div class="myteam">${badge(MYT)}<b>${E((CITY[MYT]||'')+' '+nick(MYT))}</b><button data-setteam>Change</button></div>`:`<button class="btn2" data-setteam>Choose your team</button>`}</section></fieldset>
  <fieldset class="gsec"><legend>Show me around</legend><section class="set"><button class="trypast" data-intro style="margin-bottom:10px"><span><b>What is Gut Check?</b><small>The app in three lines.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-welcome><span><b>Making picks</b><small>Set your line, lock it, pick a side, share.</small></span><i aria-hidden="true">›</i></button><button class="trypast" data-potour style="margin-top:10px"><span><b>Playoff odds</b><small>Your team’s odds, who to root for, and what they need.</small></span><i aria-hidden="true">›</i></button></section></fieldset>
  <fieldset class="gsec"><legend>Look &amp; feel</legend><section class="set"><h3 class="subh">Colors</h3><div class="pals" role="group" aria-label="Color scheme">${[['stadium',0,'Dark','#15171c','#2c323d','#ffd60a'],['stadium',1,'Light','#eef1f4','#ffffff','#f5c400'],['contrast',0,'High contrast','#000000','#ffffff','#ffe600']].map(([id,gl,n,a,b,c])=>`<button data-pal="${id}" data-gl="${gl}" aria-pressed="${id===cur&&!!gl===GLIGHT}"><span class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${c}"></i></span>${E(n)}</button>`).join('')}</div></section><section class="set"><h3 class="subh">Sound &amp; feel</h3><label class="bk" style="min-height:44px"><input type="checkbox" id="sfxT" ${SFX.on?'checked':''}> Sounds</label><label class="bk" style="min-height:44px"><input type="checkbox" id="vibT" ${SFX.vib?'checked':''}> Vibration on taps (Android)</label></section></fieldset>
- <fieldset class="gsec"><legend>Picks</legend><section class="set"><label class="bk" style="min-height:44px"><input type="checkbox" id="ouT" ${OUON?'checked':''}> Over/under picks</label><p class="note" style="margin:2px 0 14px">An optional step on every game: guess the total points, then pick over or under. Turn off to only pick the spread.</p><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Line shopping only checks the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
+ <fieldset class="gsec"><legend>Picks</legend><section class="set"><label class="bk" style="min-height:44px"><input type="checkbox" id="ouT" ${OUON?'checked':''}> Over/under picks</label><p class="note" style="margin:2px 0 14px">An optional step on every game: guess the total points, then pick over or under. Turn off to only pick the spread.</p><button class="trypast" data-tryp><span><b>Try a past week</b><small>Practice on old games. Doesn’t count toward your record.</small></span><i aria-hidden="true">›</i></button></section><section class="set"><h3 class="subh">Your sportsbooks</h3>${L.books().length?`<p class="note" style="margin:0 0 8px">Your picks get the best line from the books you pick. None picked = all of them.</p><div class="bkl">${L.books().map(([k,t])=>`<label class="bk"><input type="checkbox" data-book="${E(k)}" ${(L.store.state.books||[]).includes(k)?'checked':''}> ${E(t)}</label>`).join('')}</div>`:`<p class="note" style="margin:0">The list of sportsbooks appears once live odds are connected (the GitHub setup). Then you can pick the ones you have accounts with.</p>`}</section></fieldset>
  <fieldset class="gsec"><legend>Your data</legend><section class="set">${window.GCS&&GCS.code()?`<label class="bk" style="min-height:44px"><input type="checkbox" id="cntT" ${localStorage.getItem('gc.nocount')==='1'?'':'checked'}> Count my visits</label><p class="note" style="margin:4px 0 12px">Anonymous counts of visits and which screens get used, so we know what to improve. No cookies, nothing about you or your picks.</p>`:''}<p class="note" style="margin:0">${L.store.synced()?'Your picks are saved to your account and follow you across devices.':'Your picks are saved on this phone only.'}<br>Stats and injuries updated ${E(locT(D.updated))}.${D.lines_updated?` Lines updated ${E(locT(D.lines_updated))}.`:''} ${E(locT(D.inj_note||''))}</p></section><section class="set"><h3 class="subh">Reset</h3>
  <div class="row"><button class="danger" data-reset="week">Start week ${wk} picks over</button></div>
  <div class="row"><button class="danger" data-reset="gut">Erase all picks</button></div>
@@ -2343,12 +2353,12 @@ async function shareGuide(T,kind){try{GCS.ev('share-rooting-guide')}catch(e){}if
 const PK_MAX=8;
 function pickItems(w){const gut=L.store.gut();
  return L.weekGames(w).map(g=>{const v=gut.picks[g.id];if(!v||v.mode!=='live'||!v.dec||!L.isRev(gut,g,v))return null;const side=L.betSide(g,v);if(!side)return null;
-  const l=v.rl??g.l,sp=side===g.h?-l:l,res=g.m!=null?L.cover(g,side,l):null;
+  const l=L.gradeLine(g,v,side),sp=side===g.h?-l:l,res=g.m!=null?L.cover(g,side,l):null;
   return {k:g.id,g,v,side,opp:L.other(g,side),home:side===g.h,line:`${nick(side)} ${L.sg(sp)}`,u:v.u||1,res}}).filter(Boolean)}
 // over/under picks for the share image (Brian 2026-12-20 asked about sharing them)
 function ouItems(w){const gut=L.store.gut();
  return L.weekGames(w).map(g=>{const o=L.ouOf(gut,g.id);if(!o||!L.ouRev(o)||(o.ou!=='o'&&o.ou!=='u'))return null;
-  return {k:'ou:'+g.id,isOU:1,g,o,ou:o.ou,u:1,line:`${o.ou==='o'?'Over':'Under'} ${o.rt}`,res:L.ouRes(g,o)}}).filter(Boolean)}
+  return {k:'ou:'+g.id,isOU:1,g,o,ou:o.ou,u:1,line:`${o.ou==='o'?'Over':'Under'} ${L.gradeTot(o)}`,res:L.ouRes(g,o)}}).filter(Boolean)}
 // everything you can rank in Top Picks: spread picks and over/under picks, each its own entry (Brian 2026-12-20)
 function topItems(w){return pickItems(w).concat(ouItems(w))}
 function pickDefault(items){return [...items].sort((a,b)=>b.u-a.u||(a.isOU?1:0)-(b.isOU?1:0)||(a.g.d+a.g.t).localeCompare(b.g.d+b.g.t)).map(i=>i.k)}
@@ -2758,4 +2768,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=4b250e52e0"></script></body></html>
+<script src="groups.js?v=0c8fafaea4"></script></body></html>

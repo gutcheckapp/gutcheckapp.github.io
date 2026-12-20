@@ -19,7 +19,7 @@
     {
       try {
         const LN = await getJSON((L.DATA_URL || '') + 'lines.json?t=' + Date.now());
-        Object.entries(LN.lines || {}).forEach(([id, v]) => { const g = D.byId[id]; if (g && g.m == null && v.l != null) { g.l = v.l; g.lb = v.books; g.bk = v.bk || null; if (v.t != null) g.tl = v.t; } });
+        Object.entries(LN.lines || {}).forEach(([id, v]) => { const g = D.byId[id]; if (g && g.m == null && v.l != null) { g.l = v.l; g.lb = v.books; g.bk = v.bk || null; g.tb = v.tb || null; if (v.t != null) g.tl = v.t; } });
         D.lines_updated = LN.updated;
       } catch (e) { console.warn('live lines unavailable', e); }
     }
@@ -168,16 +168,36 @@
   // Offshore books are not licensed in any US state; never shop them.
   const OFFSHORE = new Set(['betus', 'mybookieag', 'bovada', 'betonlineag', 'lowvig', 'betanysports', 'everygame', 'gtbets', 'intertops']);
   // side: home team abbreviation or away; books: array of keys to consider (null = all)
+  // Best line you can get (Brian 2026-12-20): picks are graded on the best number among your books, so it pays to shop.
+  // Only books that updated within an hour of the newest book for that game count, so a book that stopped updating can't win.
+  L.FRESH = 60 * 60 * 1000;
+  const fresh = rows => { const ts = rows.map(r => Date.parse(r.u || '')).filter(x => x > 0); if (!ts.length) return rows; const top = Math.max(...ts);
+    return rows.filter(r => { const t = Date.parse(r.u || ''); return !(t > 0) || top - t <= L.FRESH; }); };
   L.bestLine = function (g, side, books) {
     if (!g.bk || !g.bk.length) return null;
     const home = side === g.h;
-    const rows = g.bk.filter(b => !OFFSHORE.has(b.k) && (!books || !books.length || books.includes(b.k)))
-      .map(b => ({ k: b.k, t: b.t, pt: home ? b.hp : b.ap, pr: home ? b.hpr : b.apr }))
+    const rows = fresh(g.bk.filter(b => !OFFSHORE.has(b.k) && (!books || !books.length || books.includes(b.k))))
+      .map(b => ({ k: b.k, t: b.t, u: b.u || null, pt: home ? b.hp : b.ap, pr: home ? b.hpr : b.apr }))
       .filter(r => r.pt != null)
       .sort((a, b) => (b.pt - a.pt) || ((b.pr ?? -999) - (a.pr ?? -999)));   // more points first, then better price
     if (!rows.length) return null;
     return { ...rows[0], next: rows[1] || null, n: rows.length };
   };
+  L.bestTot = function (g, ou, books) {   // over: lowest total; under: highest
+    if (!g.tb || !g.tb.length || (ou !== 'o' && ou !== 'u')) return null;
+    const rows = fresh(g.tb.filter(b => !OFFSHORE.has(b.k) && (!books || !books.length || books.includes(b.k))))
+      .map(b => ({ k: b.k, t: b.t, u: b.u || null, pt: ou === 'o' ? b.o : b.un, pr: ou === 'o' ? b.op : b.upr }))
+      .filter(r => r.pt != null)
+      .sort((a, b) => (ou === 'o' ? a.pt - b.pt : b.pt - a.pt) || ((b.pr ?? -999) - (a.pr ?? -999)));
+    return rows[0] || null;
+  };
+  const keep = b => b ? { k: b.k, t: b.t, u: b.u || null, pt: b.pt, pr: b.pr } : null;
+  // the line a spread pick is graded on (home-favored positive, like g.l): the best line saved when you picked that side, else Vegas at reveal
+  L.gradeLine = function (g, v, side) {
+    const b = v && v.bestB; if (b && side && b.side === side && b.pt != null) return side === g.h ? -b.pt : b.pt;
+    return v && v.rl != null ? v.rl : g.l;
+  };
+  L.gradeTot = v => v && v.gt && v.gt.ou === v.ou && v.gt.pt != null ? v.gt.pt : v && v.rt;
   L.price = p => p == null ? '' : (p > 0 ? '+' + p : String(p).replace('-', '−'));
   L.books = function () {   // every sportsbook seen in the current lines
     const m = {}; (L.D.games || []).forEach(g => (g.bk || []).forEach(b => { if (!OFFSHORE.has(b.k)) m[b.k] = b.t; })); return Object.entries(m).sort((a, b) => a[1].localeCompare(b[1]));
@@ -226,7 +246,7 @@
       if (opt.dec === 'match' ? (v.qp || !(v.dec === 'home' || v.dec === 'away')) : opt.dec === 'straight' ? !v.qp : (opt.dec && v.dec !== opt.dec)) return;
       if (opt.dec === 'pass' && v.qp) return;   // a straight-pick pass has no read to grade
       const l = v.rl ?? g.l, side = opt.dec === 'pass' ? L.readSide(g, v.m, l) : L.betSide(g, v);
-      if (!side) return; const u = opt.dec === 'pass' ? 1 : (v.u || 1), res = L.cover(g, side, l);
+      if (!side) return; const u = opt.dec === 'pass' ? 1 : (v.u || 1), res = L.cover(g, side, opt.dec === 'pass' ? l : L.gradeLine(g, v, side));
       if (!res) { r.open++; return; }
       r.n++; r.risked += u; if (res === 'W') { r.w++; r.units += u; } else if (res === 'L') { r.l++; r.units -= 1.1 * u; } else r.p++;
     });
@@ -246,7 +266,7 @@
   L.ouOf = (gut, id) => (gut.ou || {})[id] || null;
   L.ouRes = function (g, v) {   // 'W' | 'L' | 'P' | null
     if (!g || !v || g.hs == null || g.as_ == null || !L.ouRev(v) || (v.ou !== 'o' && v.ou !== 'u')) return null;
-    const pts = g.hs + g.as_, d = (v.ou === 'o' ? 1 : -1) * (pts - v.rt); return d > 0 ? 'W' : d < 0 ? 'L' : 'P';
+    const pts = g.hs + g.as_, d = (v.ou === 'o' ? 1 : -1) * (pts - L.gradeTot(v)); return d > 0 ? 'W' : d < 0 ? 'L' : 'P';
   };
   L.ouRecord = function (gut, opt) {
     opt = opt || {}; const r = { w: 0, l: 0, p: 0, n: 0, open: 0, o: { w: 0, l: 0 }, u: { w: 0, l: 0 }, you: 0, vegas: 0 };
@@ -382,8 +402,8 @@
     setDecision(gid, dec, u) {
       const g = this.state.gut, v = g.picks[gid], x = L.D.byId[gid]; if (!v) return;
       const nv = { ...v, dec, u: dec && dec !== 'pass' ? (u || v.u || 1) : undefined };
-      const side = x && dec ? L.betSide(x, nv) : null, b = side ? L.bestLine(x, side, this.state.books) : null;
-      nv.bestB = b ? { side, k: b.k, t: b.t, pt: b.pt, pr: b.pr } : null;
+      const side = x && dec ? L.betSide(x, nv) : null;
+      nv.bestB = side && v.bestB && v.bestB.side === side ? v.bestB : side ? (b => b ? { side, ...keep(b) } : null)(L.bestLine(x, side, this.state.books)) : null;
       g.picks = { ...g.picks, [gid]: nv }; this.save();
     },
     lockBets(week) {
@@ -391,8 +411,8 @@
       L.weekGames(week).forEach(x => {
         const v = p[x.id]; if (!v || v.rl == null) return;
         const dec = v.dec || 'pass', nv = { ...v, dec };
-        const side = L.betSide(x, nv), b = side ? L.bestLine(x, side, this.state.books) : null;
-        nv.bestB = b ? { side, k: b.k, t: b.t, pt: b.pt, pr: b.pr } : null; p[x.id] = nv;
+        const side = L.betSide(x, nv);
+        nv.bestB = side && v.bestB && v.bestB.side === side ? v.bestB : side ? (b => b ? { side, ...keep(b) } : null)(L.bestLine(x, side, this.state.books)) : null; p[x.id] = nv;
       });
       g.picks = p; g.locked = { ...(g.locked || {}), [L.D.season + '-' + week]: Date.now() }; this.save();
     },
@@ -404,8 +424,8 @@
     lockGame(gid) {
       const g = L.D.byId[gid], gs = this.state.gut, v = gs.picks[gid]; if (!g || !v || !L.isRev(gs, g, v) || v.lk) return;
       const nv = { ...v, dec: v.dec || 'pass', lk: Date.now() }; if (nv.rl == null) nv.rl = g.l;
-      const side = L.betSide(g, nv), b = side ? L.bestLine(g, side, this.state.books) : null;
-      nv.bestB = b ? { side, k: b.k, t: b.t, pt: b.pt, pr: b.pr } : null;
+      const side = L.betSide(g, nv);
+      nv.bestB = side && v.bestB && v.bestB.side === side ? v.bestB : side ? (b => b ? { side, ...keep(b) } : null)(L.bestLine(g, side, this.state.books)) : null;
       gs.picks = { ...gs.picks, [gid]: nv }; this.save();
     },
     // over/under: only after the spread step; the total can change until it's revealed, the pick until kickoff
@@ -415,7 +435,9 @@
       const g = L.D.byId[gid]; if (!g || g.tl == null) return;
       this._ou(gid, o => L.ouRev(o) || (!straight && o.tm == null) ? null : { ...o, rt: g.tl, trev: Date.now(), tq: straight ? 1 : undefined, tm: straight ? undefined : o.tm, tsk: undefined });
     },
-    setOU(gid, ou) { const g = L.D.byId[gid]; if (!g || L.started(g)) return; this._ou(gid, o => L.ouRev(o) ? { ...o, ou, ts: Date.now() } : null); },
+    setOU(gid, ou) { const g = L.D.byId[gid]; if (!g || L.started(g)) return; const books = this.state.books;
+      this._ou(gid, o => { if (!L.ouRev(o)) return null; const b = o.gt && o.gt.ou === ou ? null : L.bestTot(g, ou, books);
+        return { ...o, ou, ts: Date.now(), gt: o.gt && o.gt.ou === ou ? o.gt : b ? { ou, ...keep(b) } : null }; }); },
     skipTot(gid, on) { this._ou(gid, o => L.ouRev(o) ? null : { ...o, tsk: on ? 1 : undefined, first: on ? undefined : o.first }); },
     ouFirst(gid, off) { this._ou(gid, o => ({ ...o, first: off ? undefined : 1, tsk: undefined })); },
     setTop(week, ids) { const g = this.state.gut; g.top = { ...(g.top || {}), [L.D.season + '-' + week]: [...ids] }; this.save(); },

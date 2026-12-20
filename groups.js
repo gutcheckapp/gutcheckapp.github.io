@@ -61,7 +61,8 @@
     const gut = L.store.gut(), out = [];
     Object.entries(gut.picks || {}).forEach(([id, v]) => {
       const g = L.D.byId[id]; if (!g || g.s !== L.D.season || v.mode !== 'live' || !L.isRev(gut, g, v) || L.started(g)) return;
-      const r = { game_id: id, m: v.qp ? null : v.m, dec: v.dec || null, star: !!v.star }, sig = JSON.stringify(r);
+      const sd = v.dec && v.dec !== 'pass' ? L.betSide(g, v) : null, bb = sd && v.bestB && v.bestB.side === sd && v.bestB.u ? v.bestB : null;   // best line you got: the server checks it against its copy
+      const r = { game_id: id, m: v.qp ? null : v.m, dec: v.dec || null, star: !!v.star, gpt: bb ? bb.pt : null, gbk: bb ? bb.k : null, gu: bb ? bb.u : null }, sig = JSON.stringify(r);
       if (sent[id] !== sig) out.push([r, sig]);
     });
     return out;
@@ -69,8 +70,11 @@
   async function syncPicks() {
     if (!ON || !GR.user || syncing) return; const rows = pending(); if (!rows.length) return; syncing = true;
     try {
-      const sb = await client(), up = async list => sb.from('picks').upsert(list.map(x => ({ ...x[0], user_id: GR.user.id })), { onConflict: 'user_id,game_id', defaultToNull: false });
+      // until setup.sql is re-run the server has no best-line columns: then save the pick without them (graded on consensus there)
+      const strip = r => { const { gpt, gbk, gu, ...o } = r; return o }, bare = () => Date.now() - (LS.get('gc.gr.nobest') || 0) < 864e5;   // try again a day later
+      const sb = await client(), up = async list => sb.from('picks').upsert(list.map(x => ({ ...(bare() ? strip(x[0]) : x[0]), user_id: GR.user.id })), { onConflict: 'user_id,game_id', defaultToNull: false });
       let { error } = await up(rows);
+      if (error && /gpt|gbk|gu\b|column/i.test(error.message || '') && !bare()) { LS.set('gc.gr.nobest', Date.now()); ({ error } = await up(rows)); }
       if (error) { for (const x of rows) { const r = await up([x]); if (!r.error) sent[x[0].game_id] = x[1]; else console.warn('pick not saved', x[0].game_id, r.error.message) } }
       else rows.forEach(x => sent[x[0].game_id] = x[1]);
       LS.set('gc.gr.sent', sent);
