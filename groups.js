@@ -1,6 +1,6 @@
 /* Gut Check pick groups (Brian 2026-12-13): name-only sign-in, picks saved to your account, groups with an
    invite code/link/QR, "Every game" or "Best N" a week, leaderboard with your group rank and overall rank,
-   and Show mode for the podcast stream. Accounts and standings live in Supabase (app/sb-config.js holds the
+  (Show mode was removed 2026-12-20: hosts use Big screen on the pick screen.) Accounts and standings live in Supabase (app/sb-config.js holds the
    PUBLIC project URL + publishable key; the database's row rules keep everything safe). Off until configured. */
 (function () {
   const L = window.LineLab, CFG = window.GC_SB || {}, ON = !!(CFG.url && CFG.key);
@@ -358,7 +358,6 @@
     ${po ? `<div class="grrnd" aria-label="Points per win">${[19, 20, 21, 22].map(w => `<span class="${cw() === w ? 'on' : ''}">${RND[w][0]}<b>${RND[w][1]}</b></span>`).join('')}</div>` : ''}
     <fieldset class="sbox gr1"><legend>${key === 'playoffs' ? 'Playoff leaderboard' : tab === 'week' ? E(wkName(cw())) : key === 'season' && cw() >= 19 ? 'Final season standings' : 'Leaderboard'}</legend><div class="grlb hd"><span class="glrk"></span><span class="glnm">Player</span><span class="glrc">Record</span><span class="glpc">${po ? 'Pts' : 'Win'}</span></div>${body}</fieldset>
     <p class="grnote">${po ? `${cw() < 19 ? 'Starts with the Wild Card round after Week 18, and everyone starts 0–0. ' : ''}Ranked by points: a win is worth 1, 2, 3, then 5 in the Super Bowl, and a push is half.` : `Ranked by wins against the Vegas line (a push is half).${!poG && cw() <= 18 ? ' Counts through Week 18. The playoffs get their own board.' : ''}`} Everyone's picks stay hidden until kickoff.</p>${errP()}
-    ${host || g.is_owner ? '<button class="gry wide" data-grshow>📺 Show mode for the stream</button>' : ''}
     ${g.is_owner ? '<button class="grb wide" data-grgo="admin">Group settings</button>' : '<button class="grb wide" data-grleave>Leave group</button>'}`;
   }
   function vAdmin() {
@@ -372,7 +371,7 @@
       <button class="gropt${mode === 'best' ? ' on' : ''}" data-grset="${n}"><b>Best ${n} a week</b></button>
       ${mode === 'best' ? `<div class="grstep"><button class="grb" data-grset="${Math.max(1, n - 1)}" aria-label="Fewer">−</button><span><b>${n}</b> picks a week</span><button class="grb" data-grset="${Math.min(16, n + 1)}" aria-label="More">＋</button></div>` : ''}</fieldset>
     <fieldset class="sbox gr1"><legend>Joining</legend><button class="gropt${g.open ? ' on' : ''}" data-gropen="${g.open ? 0 : 1}"><b>${g.open ? 'Open: anyone with the code can join' : 'Closed: no new members'}</b><small>Tap to ${g.open ? 'close' : 'open'} it</small></button></fieldset>
-    <fieldset class="sbox gr1"><legend>Members and hosts</legend><p class="grnote">Hosts get the HOST tag and show up in Show mode.</p>${mem}</fieldset>${errP()}
+    <fieldset class="sbox gr1"><legend>Members and hosts</legend><p class="grnote">Hosts get the HOST tag on the leaderboard.</p>${mem}</fieldset>${errP()}
     <button class="grb wide danger" data-grdel>${GR.delArm ? 'Tap again to delete this group for everyone' : 'Delete group'}</button>`;
   }
   GR.view = function () {
@@ -462,7 +461,6 @@
     $$('[data-grqr]').forEach(b => b.onclick = () => showQr(b.dataset.grqr));
     $$('[data-grtab]').forEach(b => b.onclick = () => { GR.tab = b.dataset.grtab; rr() });
     $$('[data-grkind]').forEach(b => b.onclick = () => { GR.gname = ($('#grgn') || {}).value || GR.gname; GR.kind = b.dataset.grkind; rr() });
-    const sh = $('[data-grshow]'); if (sh) sh.onclick = () => openShow(GR.cur);
     const lv = $('[data-grleave]'); if (lv) lv.onclick = () => { if (!GR.leaveArm) { GR.leaveArm = true; lv.textContent = 'Tap again to leave'; return } busy(async () => { const sb = await client(); const { error } = await sb.from('group_members').delete().eq('group_id', GR.cur).eq('user_id', GR.user.id); if (error) throw error; GR.leaveArm = false; await loadMe(); go('list') }) };
     const rn = $('[data-grrename]'); if (rn) rn.onclick = () => { const n = $('#grrn').value.trim(); busy(async () => { if (n.length < 2) throw new Error('Give your group a name.'); await updGroup({ name: n }); toast('Saved') }) };
     $$('[data-grset]').forEach(b => b.onclick = () => busy(async () => { const n = +b.dataset.grset; await updGroup({ need: n || null }); toast('Saved') }));
@@ -477,56 +475,6 @@
     rpc('group_preview', { p_code: GR.code }).then(d => { GR.preview = (d && d[0]) || { none: true }; if (X().view === 'groups') rr() }).catch(e => { GR.err = msg(e); if (X().view === 'groups') rr() });
   }
 
-  // ---------- Show mode (for the stream) ----------
-  const shortKick = g => { const d = new Date(g.d + 'T12:00:00'), day = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(); if (!g.t) return day; const [h, m] = g.t.split(':').map(Number); return `${day} ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h < 12 ? 'A' : 'P'}` };
-  const stampOf = gap => gap === 0 ? ['DEAD ON', 'dead'] : gap <= 2 ? ['SHARP EYE', 'sharp'] : ['BOLD READ', 'bold'];
-  function openShow(gid) {
-    const games = L.weekGames(cw()).filter(g => g.l != null), i = Math.max(0, games.findIndex(g => !L.started(g)));
-    GR.show = { gid, games, i, rev: {}, data: {}, mode: 'game', t: null };
-    let o = $('#grshow'); if (!o) { o = document.createElement('div'); o.id = 'grshow'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Show mode'); document.body.appendChild(o) }
-    document.documentElement.classList.add('grshowing'); paintShow(); loadShow();
-    GR.show.t = setInterval(loadShow, 15000);
-    try { if (document.documentElement.requestFullscreen && matchMedia('(min-width: 700px)').matches) document.documentElement.requestFullscreen().catch(() => { }) } catch (e) { }
-  }
-  function closeShow() { const S = GR.show; if (S) clearInterval(S.t); GR.show = null; const o = $('#grshow'); if (o) o.remove(); document.documentElement.classList.remove('grshowing'); try { if (document.fullscreenElement) document.exitFullscreen() } catch (e) { } }
-  async function loadShow() {
-    const S = GR.show; if (!S) return; const g = S.games[S.i];
-    try {
-      if (S.mode === 'board') { await loadBoard(S.gid, mk(S.gid)); S.qr = S.qr || await qrSvg(inviteUrl((GR.groups.find(x => x.id === S.gid) || {}).code || ''), 6) }
-      else if (g) S.data[g.id] = await rpc('show_game', { p_group: S.gid, p_game: g.id });
-    } catch (e) { S.err = msg(e) }
-    if (GR.show === S) paintShow();
-  }
-  function paintShow() {
-    const S = GR.show, o = $('#grshow'); if (!S || !o) return;
-    const grp = GR.groups.find(x => x.id === S.gid) || {}, g = S.games[S.i];
-    const head = `<div class="sh-top"><span class="sh-brand">Gut <b>Check</b> <em>· ${E(grp.name || '')}</em></span><span class="sh-live"><i></i>${S.mode === 'board' ? (mk(S.gid) === 'playoffs' ? 'PLAYOFF LEADERBOARD' : 'LEADERBOARD') : g ? E(wkName(g.w).toUpperCase()) + ' · ' + E(shortKick(g)) : E(wkName(cw()).toUpperCase())}</span><button class="sh-x" data-shx aria-label="Exit show mode">✕</button></div>`;
-    let body;
-    if (S.mode === 'board') {
-      const po = mk(S.gid) === 'playoffs', b = GR.boards[S.gid + ':' + mk(S.gid)] || [], hosts = b.filter(r => r.is_host), chat = b.filter(r => !r.is_host).slice(0, 5);
-      const row = (r, i) => `<div class="sh-row"><span class="sh-rk${i === 0 ? ' y' : ''}">${i + 1}</span><span class="sh-nm">${E(r.name)}</span><span class="sh-ln">${po ? pts(r) + ' pts' : rec(r)}</span></div>`;
-      body = `<div class="sh-cols"><div class="sh-box"><h3>The hosts</h3>${hosts.map(row).join('') || '<p class="sh-note">No hosts yet</p>'}</div><div class="sh-box"><h3>Top of the chat</h3>${chat.map(row).join('') || '<p class="sh-note">Be the first to join</p>'}</div></div>
-      <div class="sh-join"><span class="sh-qr">${S.qr || ''}</span><span>Join the crew: <b>${E(location.host + location.pathname.replace(/index\.html$/, '').replace(/\/$/, ''))}</b> · code <b>${E(grp.code || '')}</b></span></div>`;
-    } else if (!g) body = '<p class="sh-note">No games with lines this week yet.</p>';
-    else {
-      const d = S.data[g.id] || [], hosts = d.filter(r => r.is_host), crowd = d[0], rev = !!S.rev[g.id], l = g.l, c = L.TEAMC;
-      const tm = t => `<span class="sh-tm" style="background:${(c[t] || ['#333'])[0]}">${E(t)}</span>`;
-      const hr = r => { const st = r.m != null ? stampOf(Math.abs(Math.round((r.m - l) * 10) / 10)) : null;
-        return `<div class="sh-row"><span class="sh-av">${E((r.name || '?')[0].toUpperCase())}</span><span class="sh-nm">${E(r.name)}${rev && r.side ? `<small>Picked ${E(r.side)}</small>` : ''}</span><span class="sh-ln">${r.m != null ? E(L.lineText(g, r.m)) : r.choice ? 'Straight pick' : '<em>no line yet</em>'}</span>${rev ? `<span class="sh-st">${st ? `<i class="sh-stamp ${st[1]}">${st[0]}</i>` : ''}</span>` : ''}</div>` };
-      body = `<div class="sh-game">${tm(g.a)}<span>${E(nick(g.a))} @ ${E(nick(g.h))}</span>${tm(g.h)}</div>
-      <div class="sh-cols g"><div><div class="sh-box"><h3>The crew's lines</h3>${hosts.map(hr).join('') || '<p class="sh-note">Hosts: set your line for this game in the app first.</p>'}</div>
-        ${crowd && crowd.crowd_n ? `<p class="sh-crowd">Chat's line: <b>${E(L.lineText(g, +crowd.crowd_line))}</b> · ${crowd.crowd_n} viewer${crowd.crowd_n === 1 ? '' : 's'} locked in</p>` : '<p class="sh-crowd">Chat: set your line in the app before the reveal</p>'}</div>
-        <div><button class="sh-card${rev ? ' rev' : ''}" data-shrev><span class="f"><span class="k">Vegas line</span><b>?</b><small>Tap to reveal</small></span><span class="bk"><span class="k">Vegas line</span><b>${E(L.lineText(g, l))}</b><small>consensus of U.S. sportsbooks</small></span></button></div></div>`;
-    }
-    const nav = `<div class="sh-nav">${S.mode === 'game' ? `<button data-shnav="-1" ${S.i <= 0 ? 'disabled' : ''}>‹ Prev game</button><span>${g ? `${S.i + 1} of ${S.games.length}` : ''}</span><button data-shnav="1" ${S.i >= S.games.length - 1 ? 'disabled' : ''}>Next game ›</button>` : ''}<button class="y" data-shmode>${S.mode === 'game' ? 'Leaderboard' : 'Back to games'}</button></div>`;
-    o.className = S.mode === 'board' ? 'board' : '';
-    o.innerHTML = `<div class="sh-in">${head}${body}${S.err ? `<p class="sh-note">${E(S.err)}</p>` : ''}${nav}</div>`;
-    o.querySelector('[data-shx]').onclick = closeShow;
-    const rv = o.querySelector('[data-shrev]'); if (rv) rv.onclick = () => { S.rev[g.id] = !S.rev[g.id]; if (S.rev[g.id]) X().sfx('reveal'); paintShow() };
-    o.querySelectorAll('[data-shnav]').forEach(b => b.onclick = () => { S.i = Math.max(0, Math.min(S.games.length - 1, S.i + +b.dataset.shnav)); paintShow(); loadShow() });
-    o.querySelector('[data-shmode]').onclick = () => { S.mode = S.mode === 'game' ? 'board' : 'game'; paintShow(); loadShow() };
-  }
-  document.addEventListener('keydown', e => { if (!GR.show) return; if (e.key === 'Escape') closeShow(); else if (e.key === 'ArrowRight') { const b = document.querySelector('[data-shnav="1"]'); b && b.click() } else if (e.key === 'ArrowLeft') { const b = document.querySelector('[data-shnav="-1"]'); b && b.click() } else if (e.key === ' ' || e.key === 'Enter') { const b = document.querySelector('[data-shrev]'); if (b) { e.preventDefault(); b.click() } } });
 
   // ---------- styles ----------
   const css = `
@@ -616,46 +564,6 @@ html.grwelon,html.grwelon body{overflow:hidden}
 .grqr{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px}
 .grqr>div{background:#0b120d;border:2.5px solid #ffd60a;border-radius:22px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,100%)}
 .grqr .q{background:#fff;border-radius:12px;padding:8px;width:100%}.grqr svg{display:block;width:100%;height:auto}.grqr b{font:800 26px "Archivo Narrow",sans-serif}.grqr em{font-style:normal;color:#ffd60a;font-weight:800}
-html.grshowing{overflow:hidden}
-#grshow{position:fixed;inset:0;z-index:150;overflow:auto;color:#f4f6f8;background:#06140b repeating-linear-gradient(90deg,#0d2a15 0 80px,#10301a 80px 160px);font-family:Archivo,sans-serif}
-#grshow .sh-in{min-height:100%;display:flex;flex-direction:column;gap:clamp(12px,2.4vh,24px);padding:clamp(14px,3vw,40px) clamp(14px,4vw,56px)}
-.sh-top{display:flex;align-items:center;gap:12px}.sh-brand{font:800 clamp(20px,2.6vw,34px) "Archivo Narrow",sans-serif}.sh-brand b{color:#ffd60a}.sh-brand em{font-style:normal;color:#a7b0bd;font-weight:600}
-.sh-live{margin-left:auto;display:flex;align-items:center;gap:8px;font:700 clamp(12px,1.4vw,18px) Archivo,sans-serif;letter-spacing:.14em}.sh-live i{width:12px;height:12px;border-radius:50%;background:#e0443a}
-.sh-x{background:#252b2f;border:0;color:#fff;border-radius:22px;min-width:44px;min-height:44px;font-size:18px}
-.sh-game{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.6vw,20px);font:800 clamp(28px,4.6vw,60px)/1.05 "Archivo Narrow",sans-serif;text-align:center}
-.sh-tm{display:inline-flex;align-items:center;justify-content:center;width:clamp(44px,5.4vw,72px);height:clamp(44px,5.4vw,72px);border-radius:12px;font:700 clamp(13px,1.6vw,22px) Archivo,sans-serif;color:#fff;flex:none;border-bottom:3px solid rgba(0,0,0,.35)}
-.sh-cols{display:grid;gap:clamp(14px,3vw,40px)}
-.sh-box{border:2.5px solid #ffd60a;border-radius:20px;background:rgba(8,16,10,.85);padding:clamp(12px,1.8vw,24px)}
-.sh-box h3{margin:0 0 4px;font:800 clamp(22px,2.4vw,32px) "Archivo Narrow",sans-serif;color:#ffd60a;text-transform:uppercase}
-.sh-row{display:flex;align-items:center;gap:12px;padding:clamp(8px,1.3vh,16px) 4px;border-bottom:1px solid rgba(255,255,255,.1)}.sh-row:last-child{border-bottom:0}
-.sh-av{width:clamp(36px,4vw,54px);height:clamp(36px,4vw,54px);border-radius:50%;background:#ffd60a;color:#111;display:flex;align-items:center;justify-content:center;font:800 clamp(16px,2vw,24px) "Archivo Narrow",sans-serif;flex:none}
-.sh-row:nth-child(3) .sh-av{background:#6ee7a0}.sh-row:nth-child(4) .sh-av{background:#8fc3ff}.sh-row:nth-child(5) .sh-av{background:#ff8f8f}
-.sh-nm{flex:1;min-width:0;font:600 clamp(18px,2.2vw,30px) Archivo,sans-serif}.sh-nm small{display:block;font-size:.55em;color:#a7b0bd}
-.sh-ln{font:800 clamp(28px,3.8vw,52px)/1 "Archivo Narrow",sans-serif;white-space:nowrap}.sh-ln em{font:500 16px Archivo,sans-serif;color:#a7b0bd}
-.sh-rk{font:800 clamp(24px,3vw,36px) "Archivo Narrow",sans-serif;color:#a7b0bd;width:1.4em}.sh-rk.y{color:#ffd60a}
-.sh-st{width:clamp(120px,13vw,190px);text-align:center}
-.sh-stamp{display:inline-block;transform:rotate(-6deg);border:3px solid currentColor;border-radius:6px;padding:2px 10px;font:800 clamp(15px,1.7vw,22px) "Archivo Narrow",sans-serif;letter-spacing:.1em;font-style:normal;animation:shst .35s both}
-.sh-stamp.dead{color:#6ee7a0}.sh-stamp.sharp{color:#ffd60a}.sh-stamp.bold{color:#fff}
-@keyframes shst{from{transform:rotate(-6deg) scale(2);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
-.sh-crowd{margin:10px 0 0;font:600 clamp(15px,1.6vw,20px) Archivo,sans-serif;color:#a7b0bd}.sh-crowd b{color:#fff}
-.sh-card{position:relative;width:100%;min-height:clamp(170px,30vh,320px);border:0;background:none;padding:0;perspective:1200px;color:#fff;font:inherit}
-.sh-card>span{position:absolute;inset:0;border-radius:20px;border:3px solid #ffd60a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;backface-visibility:hidden;transition:transform .6s}
-.sh-card .f{background:repeating-linear-gradient(45deg,#14552a 0 14px,#176030 14px 28px)}.sh-card .bk{background:#0f1a12;transform:rotateY(180deg)}
-.sh-card.rev .f{transform:rotateY(-180deg)}.sh-card.rev .bk{transform:rotateY(0)}
-.sh-card .k{font:800 clamp(13px,1.5vw,20px) Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd60a}
-.sh-card b{font:800 clamp(60px,9vw,130px)/1 "Archivo Narrow",sans-serif;color:#ffd60a}.sh-card .bk b{font-size:clamp(48px,7vw,110px)}
-.sh-card small{font-size:clamp(13px,1.4vw,18px);color:#a7b0bd}
-.sh-nav{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sh-nav span{color:#a7b0bd;font-weight:600}
-.sh-nav button{min-height:48px;border-radius:24px;border:0;background:#252b2f;color:#fff;font:800 18px "Archivo Narrow",sans-serif;padding:0 18px}.sh-nav button:disabled{opacity:.4}.sh-nav .y{margin-left:auto;background:#ffd60a;color:#111}
-.sh-note{color:#a7b0bd;font-size:16px}
-.sh-join{display:flex;align-items:center;justify-content:center;gap:18px;font:800 clamp(20px,2.4vw,30px) "Archivo Narrow",sans-serif;text-align:center;flex-wrap:wrap}.sh-join b{color:#ffd60a}
-.sh-qr{display:block;width:clamp(90px,10vw,130px);background:#fff;border-radius:10px;padding:6px}.sh-qr svg{display:block;width:100%;height:auto}
-@media (max-width:600px){.sh-brand em{display:none}.sh-st{width:auto}.sh-stamp{font-size:13px;padding:1px 6px;border-width:2px}.sh-row{gap:8px}.sh-ln{font-size:28px}.sh-nm{font-size:18px}}
-@media (min-width:760px) and (min-aspect-ratio:4/3){.sh-cols{grid-template-columns:1fr 1fr}.sh-cols.g{grid-template-columns:1.45fr 1fr;align-items:start}
- .sh-brand{font-size:2.7vw}.sh-live{font-size:1.5vw}.sh-game{font-size:5.2vw}.sh-tm{width:6vw;height:6vw;font-size:1.8vw}
- .sh-box h3{font-size:2.6vw}.sh-row{padding:2.2vh 4px}.sh-av{width:4.4vw;height:4.4vw;font-size:2.1vw}.sh-nm{font-size:2.5vw}.sh-ln{font-size:4.4vw}.sh-rk{font-size:3.2vw}
- .sh-st{width:15vw}.sh-stamp{font-size:1.9vw}.sh-crowd{font-size:1.8vw}.sh-card{min-height:42vh}.sh-card b{font-size:12vw}.sh-card .bk b{font-size:8.5vw}.sh-card .k{font-size:1.7vw}
- .sh-nav button{min-height:56px;font-size:22px;padding:0 24px}.sh-join{font-size:2.6vw}.sh-qr{width:12vw}}
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 

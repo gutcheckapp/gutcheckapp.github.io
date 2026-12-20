@@ -898,6 +898,17 @@ ol.rail li.on{color:var(--ink)}ol.rail li.on i{background:var(--yel);border-colo
 .navband{margin:22px -16px 0;padding:6px 16px 14px;background:color-mix(in srgb,var(--ink) 6%,var(--bg));border-top:2px solid var(--edge);border-bottom:2px solid var(--edge)}
 .navband:before{content:'Other games';display:block;text-align:center;font:700 12px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:6px 0 0}
 .navband .gfoot{margin:8px 0 0}
+.bigbtn{display:block;margin:18px auto 4px;min-height:48px;padding:0 18px;border-radius:24px;border:2px solid var(--rule);background:transparent;color:var(--mute);font:700 17px "Archivo Narrow",sans-serif}
+html.big header,html.big .tabs,html.big .gibig,html.big #gracb,html.big #shpill{display:none!important}
+html.big main{max-width:470px;padding:6px 10px 10px!important}
+html.big .navband{margin:14px 0 0}
+@media (min-aspect-ratio:5/4){html.big main{max-width:720px}
+ html.big .one.tabsui{display:grid;grid-template-columns:470px 210px;column-gap:24px;align-items:start}
+ html.big .one.tabsui>*{grid-column:1}html.big .one.tabsui>.ghd2{grid-column:1/-1}
+ html.big .one.tabsui>.navband{grid-column:2;grid-row:2/span 3;margin:0;border:2px solid var(--edge);border-radius:16px;padding:6px 10px 10px}
+ html.big .one.tabsui>.navband .gfoot{grid-template-columns:1fr}}
+html.big .bigbtn{position:fixed;bottom:4px;right:4px;margin:0;z-index:50;min-height:36px;font-size:14px;padding:0 12px;background:var(--bg);opacity:.7}
+html.big .bigbtn:hover{opacity:1}
 .gibig{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:16px 0 0;padding:10px 16px;border-radius:16px;border:2px solid var(--edge);background:var(--gcard);color:var(--ink);text-align:left}
 .gibig i{font-style:normal;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--yel);color:#15171c;font:800 18px Archivo,sans-serif}
 .gibig span{flex:1}.gibig b{display:block;font:800 21px "Archivo Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}.gibig small{font:500 14px Archivo,sans-serif;color:var(--mute)}
@@ -975,15 +986,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='920fc89733';
+<script>window.GC_BUILD='84b328c471';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=920fc89733"></script>
-<script src="sb-config.js?v=920fc89733"></script>
-<script src="stats.js?v=920fc89733"></script>
+<script src="core.js?v=84b328c471"></script>
+<script src="sb-config.js?v=84b328c471"></script>
+<script src="stats.js?v=84b328c471"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1308,7 +1319,7 @@ function gut(){
   const score=showScore(g)?`<div class="p2">${scoreRow(g)+(v?verdict(g,v):'')}</div>`:'';
   // The Matchup button (Brian 2026-12-19): injuries + preview in a sheet. No best odds here: it gives the Vegas line away
   GIHTML=info;const gib=`<button class="gibig" data-ginfo><i aria-hidden="true">i</i><span><b>The Matchup</b><small>injuries · game preview</small></span><em aria-hidden="true">›</em></button>`;
-  if(closed(g)&&!rev)return `<div class="one"><fieldset class="gsec"><legend>${kick}</legend>${head}${score}${body}</fieldset>${gib}<section class="navband" aria-label="Other games">${foot}</section></div>`;
+  if(closed(g)&&!rev)return `<div class="one"><fieldset class="gsec"><legend>${kick}</legend>${head}${score}${body}</fieldset>${gib}<section class="navband" aria-label="Other games">${foot}</section><button class="bigbtn" data-big>${document.documentElement.classList.contains('big')?'✕ Exit big screen':'📺 Big screen for streaming'}</button></div>`;
   // steps in boxes (Brian 2026-12-13, option A): 1 line → 2 pick → 3 next game. The step you're on glows yellow,
   // a finished step goes gray (step 1 shrinks to one line), steps still ahead are dashed and faded.
   const picked=rev&&(!!v.dec||closed(g)||s==='D');
@@ -1353,7 +1364,7 @@ function gut(){
 
   const nav=`<section class="navband" aria-label="Other games">${foot2}</section>`;
   const secs=ouSt==='off'?SP:`${jump}<div class="tabbody ${sel}">${sel==='ou'?ouP:SP}</div>`;
-  return `<div class="one tabsui">${head}${score}${secs}${gib}${nav}</div>`;
+  return `<div class="one tabsui">${head}${score}${secs}${gib}${nav}<button class="bigbtn" data-big>${document.documentElement.classList.contains('big')?'✕ Exit big screen':'📺 Big screen for streaming'}</button></div>`;
  }
  // ---- week list
  const need=g=>{if(closed(g))return null;const s=st(g),v=gut.picks[g.id];return s==='A'||s==='B'?'line':s==='C'&&!v.dec?'pick':null};
@@ -2608,8 +2619,21 @@ function tourEnd(done){const T=TOUR;if(!T)return;tourClear();const st=L.store;
  o.querySelector('[data-twgo]').onclick=()=>{close();view='gut';PRAC=false;gutWk=L.D.current_week;const gs=L.weekGames(gutWk).filter(x=>x.l!=null&&!L.started(x)),gut=L.store.gut(),n=gs.find(x=>!gut.picks[x.id]);if(n){ONE=n.id;VIEW='one'}else VIEW='list';render();scrollTo(0,0)};
  const tb=o.querySelector('[data-twteam]');if(tb)tb.onclick=()=>{close();view='team';PIC=false;render();scrollTo(0,0)};
  o.querySelector('.dim').onclick=close;o.querySelector('[data-twgo]').focus({preventScroll:true})}
+// Big screen (Brian 2026-12-20): the regular game screen, blown up to fill a laptop or TV for streaming. No separate show mode.
+function bigOn(){return document.documentElement.classList.contains('big')}
+function bigToggle(on){const r=document.documentElement;on=on==null?!bigOn():on;r.classList.toggle('big',on);
+ try{if(on){if(r.requestFullscreen&&!document.fullscreenElement)r.requestFullscreen().catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+ render();scrollTo(0,0)}
+function bigFit(){const m=document.getElementById('main');if(!m)return;if(!bigOn()){if(m.style.zoom)m.style.zoom='';return}
+ m.style.zoom=1;const h=m.scrollHeight,z=Math.max(1,Math.min(innerWidth/(innerWidth/innerHeight>=1.25?740:470),(innerHeight-8)/Math.max(h,300)));const zz=String(Math.round(z*100)/100);if(m.style.zoom!==zz)m.style.zoom=zz}
+document.addEventListener('click',e=>{if(e.target.closest('[data-big]'))bigToggle()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bigOn())bigToggle(false)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&bigOn())bigToggle(false)});
+addEventListener('resize',()=>bigFit());
+try{new ResizeObserver(()=>requestAnimationFrame(bigFit)).observe(document.getElementById('main'))}catch(e){}
 function render(){
  if(view!=='gut')PRAC=false;
+ if(bigOn()&&!(view==='gut'&&VIEW==='one'))document.documentElement.classList.remove('big');
  renderTabs();setTitle();if(view==='home'&&L.store._ready&&!TOUR)setTimeout(()=>tour(),400);if(view==='team'&&!TOUR)setTimeout(()=>tourPO(),500);document.documentElement.toggleAttribute('data-home',view==='home');
  const m=$('#main');
  if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){m.innerHTML=panelize(recordView());bindRecord()}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else if(view==='groups'&&window.GR){m.innerHTML=GR.view();GR.bind()}else{m.innerHTML=board();bindBoard()}
@@ -2669,4 +2693,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=920fc89733"></script></body></html>
+<script src="groups.js?v=84b328c471"></script></body></html>
