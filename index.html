@@ -560,6 +560,19 @@ header .hr{display:flex;align-items:center;gap:10px}
 .ppx .cut{display:flex;align-items:center;gap:8px;margin:8px 2px;font:800 12px Archivo,sans-serif;letter-spacing:.1em;color:var(--yel);text-transform:uppercase}.ppx .cut:before,.ppx .cut:after{content:"";flex:1;height:2px;background:var(--yel);opacity:.5}
 .ppx .src{font:500 12px/1.4 Archivo,sans-serif;color:var(--mute);margin:10px 2px 0}
 /* Yellow sections on every main screen (Brian 2026-12-11): the home's broken-border boxes */
+tr.wkgo{cursor:pointer}tr.wkgo:active td,tr.wkgo:focus-visible td{background:rgba(255,214,10,.10)}.wkch{display:inline-block;margin-left:8px;color:var(--yel);font-weight:800;font-size:1.15em;line-height:1}
+.wrback{display:inline-flex;align-items:center;gap:6px;min-height:44px;background:var(--btn);color:var(--ink);border:1px solid var(--edge);border-radius:999px;padding:8px 16px;font:700 15px Archivo,sans-serif;margin:8px 0 0}
+.wsum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 4px}.wsum div{background:var(--bg2);border-radius:12px;padding:8px 4px;text-align:center}
+.wsum b{display:block;font:800 26px/1.05 "Archivo Narrow",sans-serif;color:var(--yel)}.wsum span{font:500 12px Archivo,sans-serif;color:var(--mute)}
+.wrc{background:var(--bg2);border-radius:14px;margin:8px 0;padding:10px 12px 10px 16px;position:relative;overflow:hidden}
+.wrc:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--rc)}
+.wrc .mt{display:flex;justify-content:space-between;gap:8px;font:700 16px Archivo,sans-serif}.wrc .mt em{font-style:normal;color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
+.wrc .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}.wrc .tri div{border:1px solid var(--rule);border-radius:8px;padding:4px 6px;min-width:0}
+.wrc .tri span{display:block;font:600 11px Archivo,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.wrc .tri b{font:700 13.5px Archivo,sans-serif;overflow-wrap:anywhere}
+.wrc .tri .y span{color:var(--yel)}
+.wrc .pk{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 15px Archivo,sans-serif;border-top:1px solid var(--rule);padding-top:6px;margin-top:2px}
+.wrc .pk.ou{border:none;padding-top:2px}.wrc .pk small{color:var(--mute);font-weight:500;font-size:13px}
+.wnail{margin:0 0 6px;font:700 13.5px Archivo,sans-serif;color:var(--yel)}
 fieldset.gsec{margin:16px 0 0;padding:8px 8px 12px;border:2.5px solid var(--yel);border-radius:20px;min-width:0}
 fieldset.gsec>legend{padding:0 10px;margin:0 auto;max-width:92%;font:800 clamp(22px,6.4vw,26px)/1.05 "Archivo Narrow",sans-serif;color:var(--yel);text-transform:uppercase;text-align:center;letter-spacing:.02em}
 fieldset.gsec>legend+*{margin-top:4px}
@@ -986,15 +999,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='84b328c471';
+<script>window.GC_BUILD='d3dd6c46a0';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=84b328c471"></script>
-<script src="sb-config.js?v=84b328c471"></script>
-<script src="stats.js?v=84b328c471"></script>
+<script src="core.js?v=d3dd6c46a0"></script>
+<script src="sb-config.js?v=d3dd6c46a0"></script>
+<script src="stats.js?v=d3dd6c46a0"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1535,6 +1548,29 @@ function bindBoard(){$('#win').onchange=e=>{win=e.target.value;render()};$('#min
 function stats(){return `<h2>All ${L.D.candidates.length} stats tested</h2><p class="note">Correlation between the pre-game matchup difference and the final margin, 2017–2025. The 20 checked stats are the ones you can weight; near-duplicates were dropped and defense was guaranteed six spots.</p>
  <div class="scroll"><table><thead><tr><th>#</th><th>Stat</th><th class="n">r</th><th>In app</th></tr></thead><tbody>${L.D.candidates.map((c,i)=>`<tr class="${c.chosen?'me':''}"><td>${i+1}</td><td>${E(c.label)}</td><td class="n">${c.r.toFixed(3)}</td><td>${c.chosen?'✓':''}</td></tr>`).join('')}</tbody></table></div>`}
 
+let RWK=null; // Record → tap a week: that week's results game by game (Brian 2026-12-20, option B)
+function weekResultsView(w){
+ const D=L.D,gut=L.store.gut(),mode=recMode;
+ const words=(g,x)=>x===0?'Even':`${nick(x>0?g.h:g.a)} by ${Math.abs(x)}`,sg=x=>x>0?'+'+x:x===0?'PK':String(x).replace('-','−');
+ const tag=x=>x?`<span class="res ${x}">${x==='W'?'WIN':x==='L'?'LOSS':'PUSH'}</span>`:'';
+ const gs=L.weekGames(w).filter(g=>{const v=gut.picks[g.id],o=L.ouOf(gut,g.id);return (v&&v.mode===mode&&L.isRev(gut,g,v))||(o&&o.mode===mode&&L.ouRev(o)&&o.ou&&o.ou!=='pass')});
+ const sp=L.betRecord(gut,{mode,week:w}),ou=L.ouRecord(gut,{mode,week:w}),cl=L.closer(gut,{mode,week:w});
+ const card=g=>{const v=gut.picks[g.id],has=v&&v.mode===mode&&L.isRev(gut,g,v),fin=g.m!=null,l=has?(v.rl??g.l):g.l;
+  const side=has&&L.isLk(gut,g,v)?L.betSide(g,v):has&&v.dec&&v.dec!=='pass'?L.betSide(g,v):null,res=side?L.cover(g,side,l):null;
+  const o=L.ouOf(gut,g.id),oOn=o&&o.mode===mode&&L.ouRev(o)&&(o.ou==='o'||o.ou==='u'),ores=oOn?L.ouRes(g,o):null;
+  const edge=res==='W'?'var(--win)':res==='L'?'var(--loss)':'var(--mute)';
+  const nail=has&&!v.qp&&fin&&v.m===g.m;
+  const pk=!has?'':side?`<span>✓ ${E(nick(side))} ${sg(side===g.h?-l:l)}</span>${fin?tag(res):'<small>Not final yet</small>'}`:`<small>No pick${v.qp?'':` · your line went ${(()=>{const rs=L.readSide(g,v.m,l),r2=rs&&fin?L.cover(g,rs,l):null;return r2==='W'?'1–0':r2==='L'?'0–1':r2==='P'?'push':'—'})()}`}</small>`;
+  return `<div class="wrc" style="--rc:${edge}"><div class="mt"><span>${E(nick(g.a))} at ${E(nick(g.h))}</span><em>${fin?`Final ${g.as_}–${g.hs}`:'Not final yet'}</em></div>
+   ${has?`<div class="tri"><div class="y"><span>You</span><b>${v.qp?'Straight pick':E(words(g,v.m))}</b></div><div><span>Vegas</span><b>${E(words(g,l))}</b></div><div class="f"><span>Final</span><b>${fin?E(words(g,g.m)):'—'}</b></div></div>`:''}
+   ${nail?'<p class="wnail">Nailed it! Your line was the exact final margin.</p>':''}
+   ${pk?`<div class="pk">${pk}</div>`:''}
+   ${oOn?`<div class="pk ou"><small>${o.ou==='o'?'Over':'Under'} ${o.rt}${fin?` · ${g.as_+g.hs} scored`:''}</small>${fin?tag(ores):''}</div>`:''}</div>`};
+ return `<button class="wrback" data-rwback>‹ Your Record</button>
+ <fieldset class="gsec"><legend>Week ${w} results</legend>
+  <div class="wsum"><div><b>${sp.n?L.rec(sp):'—'}</b><span>Spread picks</span></div><div><b>${ou.n?L.rec(ou):'—'}</b><span>Over/under</span></div><div><b>${cl.n?`${cl.you} of ${cl.n}`:'—'}</b><span>Closer than Vegas</span></div></div>
+  ${gs.length?gs.map(card).join(''):'<p class="note">No picks this week.</p>'}</fieldset>`}
+function bindWeekResults(){const b=document.querySelector('[data-rwback]');if(b)b.onclick=()=>{RWK=null;render();scrollTo(0,0)}}
 let recMode='live'; // one record (Brian 2026-12-12): practice results show only in practice mode on Picks
 function recordView(){
  const D=L.D,gut=L.store.gut(),mode=recMode,MPp=D.presets[0];
@@ -1546,7 +1582,7 @@ function recordView(){
  const u=x=>(x>0?'+':'')+x+'u';
  const wset={};Object.entries(gut.picks).forEach(([id,v])=>{const g=D.byId[id];if(g&&g.s===D.season&&v.mode===mode&&L.isRev(gut,g,v))wset[g.w]=1});
  const wk=Object.keys(wset).map(Number).sort((a,b)=>b-a).map(w=>{const r=L.betRecord(gut,{mode,week:w}),rv=L.reveal(gut,w),rr=L.grade(rv.map(y=>({g:y.g,pred:y.pred})));
-  return `<tr><td>Wk ${w}</td><td class="n">${r.n?L.rec(r):r.open?'pending':'—'}</td><td class="n">${rr.n?L.rec(rr):'pending'}</td></tr>`}).join('');
+  return `<tr class="wkgo" data-rwk="${w}" tabindex="0" role="button" aria-label="${E('See Week '+w+' game by game')}"><td>Wk ${w}</td><td class="n">${r.n?L.rec(r):r.open?'pending':'—'}</td><td class="n">${rr.n?L.rec(rr):'pending'}<span class="wkch" aria-hidden="true">›</span></td></tr>`}).join('');
  const rk=L.rank(gut,mode),cl=L.closer(gut,{mode}),cv=L.clv(gut),wkC=Object.keys(wset).map(Number).sort((a,b)=>b-a).map(w=>({w,c:L.closer(gut,{mode,week:w})}));
  const ladder=['Rookie',...L.RANKS.map(r=>r[0])];
  const tcR=MYT&&L.TEAMC[MYT]?L.TEAMC[MYT]:['#1c2028','#ffd60a','#ffffff'],accR=contrastOn(tcR[0],tcR[1])?tcR[1]:tcR[2],famR=TFONTS[MYT?(TSTYLE[MYT]||'modern'):'modern'];
@@ -1574,7 +1610,7 @@ function recordView(){
  <h2>Raw gut lines</h2><p class="note">${raw.n?`Every game you set a line on: ${L.rec(raw)} (${L.pct(raw.pct)}). The model on the same games: ${L.rec(mod)} (${L.pct(mod.pct)}).`:'Nothing graded yet.'}</p>
  ${mode==='live'?`<h2>Closing line value</h2><p class="note">${cv.n?`Your picks averaged <b class="${cv.avg>=0?'good':'bad'}">${cv.avg>0?'+':''}${cv.avg} pts</b> versus the closing line. Beat the close on ${cv.beat} of ${cv.n}${cv.worse?`, worse on ${cv.worse}`:''}. Pros watch this number: consistently beating the close is the best sign of real skill, even through losing weeks.`:'For live picks: did the line move your way after you picked? Shows up once your picks reach kickoff.'}</p>`:''}
  <h2>Line shopping</h2><p class="note">${sh.n?`On ${sh.n} picks the best book beat the consensus ${sh.better} time${sh.better===1?'':'s'}, worth <b class="yel">${sh.pts.toFixed(1)} points</b>${sh.saved?`, improving ${sh.saved} result${sh.saved===1?'':'s'}`:''}.`:'Appears once live sportsbook odds are connected.'}</p>
- ${wk?`<h2>Week by week</h2><table class="ls stick"><colgroup><col style="width:30%"><col style="width:35%"><col style="width:35%"></colgroup><thead><tr><th>Week</th><th class="n">Your picks</th><th class="n">Your lines</th></tr></thead><tbody>${wk}</tbody></table>`:''}`;
+ ${wk?`<h2>Week by week</h2><p class="note" style="margin:2px 6px 6px">Tap a week to see each game.</p><table class="ls stick"><colgroup><col style="width:30%"><col style="width:35%"><col style="width:35%"></colgroup><thead><tr><th>Week</th><th class="n">Your picks</th><th class="n">Your lines</th></tr></thead><tbody>${wk}</tbody></table>`:''}`;
 }
 const RMAIN=['Your picks','Over/under','With or against your line','Week by week'];const RORDER=['Your picks','Over/under','With or against your line','Week by week','Your reads by gap size','Closing line value','Line shopping','Raw gut lines','Closer than Vegas'],ROPEN=['Your picks','With or against your line'];
 function panelize(html){
@@ -1587,7 +1623,8 @@ function panelize(html){
  const box=x=>`<fieldset class="gsec"><legend>${x.plain==='With or against your line'?'Your line vs. your pick':x.t}</legend>${x.body}</fieldset>`;
  return head+main.map(box).join('')+(more.length?`<fieldset class="gsec"><legend>More stats</legend><details class="sec rp more" data-sec="r-more" ${mo?'open':''}><summary><span class="sx" aria-hidden="true">${mo?'−':'+'}</span><b>${more.length} deeper looks</b></summary><div class="sb">${more.map(one).join('')}</div></details></fieldset>`:'')}
 function bindRecord(){
- document.querySelectorAll('details.hrk').forEach(d=>d.ontoggle=()=>{const x=d.querySelector('.sx');if(x)x.textContent=d.open?'−':'+'});document.querySelectorAll('details.sec.rp').forEach(d=>d.ontoggle=()=>{SEC[d.dataset.sec]=d.open;try{localStorage.setItem('gc.sec',JSON.stringify(SEC))}catch(e){};const x=d.querySelector('.sx');if(x)x.textContent=d.open?'−':'+'});document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{recMode=b.dataset.rm;render()})}
+ document.querySelectorAll('details.hrk').forEach(d=>d.ontoggle=()=>{const x=d.querySelector('.sx');if(x)x.textContent=d.open?'−':'+'});document.querySelectorAll('details.sec.rp').forEach(d=>d.ontoggle=()=>{SEC[d.dataset.sec]=d.open;try{localStorage.setItem('gc.sec',JSON.stringify(SEC))}catch(e){};const x=d.querySelector('.sx');if(x)x.textContent=d.open?'−':'+'});document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{recMode=b.dataset.rm;render()});
+ document.querySelectorAll('[data-rwk]').forEach(r=>{const go=()=>{RWK=+r.dataset.rwk;render();scrollTo(0,0)};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})}
 
 const locT=x=>String(x).replace(/(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) UTC/g,(m,d,h,mi)=>{const t=new Date(`${d}T${h}:${mi}:00Z`);return isNaN(t)?m:t.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})});
 function settingsView(){
@@ -2631,12 +2668,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bigOn())bigToggle(f
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&bigOn())bigToggle(false)});
 addEventListener('resize',()=>bigFit());
 try{new ResizeObserver(()=>requestAnimationFrame(bigFit)).observe(document.getElementById('main'))}catch(e){}
-function render(){
+function render(){if(view!=="record")RWK=null;
  if(view!=='gut')PRAC=false;
  if(bigOn()&&!(view==='gut'&&VIEW==='one'))document.documentElement.classList.remove('big');
  renderTabs();setTitle();if(view==='home'&&L.store._ready&&!TOUR)setTimeout(()=>tour(),400);if(view==='team'&&!TOUR)setTimeout(()=>tourPO(),500);document.documentElement.toggleAttribute('data-home',view==='home');
  const m=$('#main');
- if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){m.innerHTML=panelize(recordView());bindRecord()}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else if(view==='groups'&&window.GR){m.innerHTML=GR.view();GR.bind()}else{m.innerHTML=board();bindBoard()}
+ if(view==='home'){m.innerHTML=homeView();bindHome()}else if(view==='build'){m.innerHTML=build();bindBuild()}else if(view==='gut'){m.innerHTML=gut();bindGut()}else if(view==='picks'){m.innerHTML=picksView();bindPicks()}else if(view==='settings'){m.innerHTML=settingsView();bindSettings()}else if(view==='record'){if(RWK!=null){m.innerHTML=weekResultsView(RWK);bindWeekResults()}else{m.innerHTML=panelize(recordView());bindRecord()}}else if(view==='team'){m.innerHTML=teamView();bindTeam()}else if(view==='groups'&&window.GR){m.innerHTML=GR.view();GR.bind()}else{m.innerHTML=board();bindBoard()}
  glApply();
  if(!RESCHK&&L.store._ready)setTimeout(resultsCheck,700);
  if(L.store._ready)shareUi();
@@ -2651,6 +2688,7 @@ function navNow(){const s={v:view};
  if(view==='gut'){s.V=VIEW;s.W=gutWk;s.P=PRAC;if(VIEW==='one')s.O=ONE}
  else if(view==='team'){s.I=PIC;s.N=NEEDS;s.K=PEEK}
  else if(view==='groups'&&window.GR){s.g=GR.screen;s.c=GR.cur}
+ else if(view==='record'&&RWK!=null)s.R=RWK;
  return s}
 const navKey=s=>{if(!s)return '{"v":"home"}';const k={...s};delete k.O;delete k.d;delete k.y;delete k.ov;delete k.pk;return JSON.stringify(k)};
 const navOv=()=>{const a=document.querySelectorAll(OVSEL);return a.length?a[a.length-1]:null};
@@ -2666,6 +2704,7 @@ function navRestore(s){s=s||{v:'home'};if(navKey(s)===navKey(navNow())&&s.O===na
   if(view==='gut'){VIEW=s.V||'list';gutWk=s.W??L.D.current_week;PRAC=!!s.P;ONE=s.O??null}
   if(view==='team'){PIC=!!s.I;NEEDS=!!s.N;PEEK=s.K??null}
   if(view==='groups'&&window.GR){GR.screen=s.g||'list';GR.cur=s.c??GR.cur}
+  RWK=view==='record'&&s.R!=null?s.R:null;
   render()}finally{NAVREST=false}
  scrollTo(0,s.y||0)}
 function navClose(o){if(o.matches(ESCOV))document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
@@ -2693,4 +2732,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=84b328c471"></script></body></html>
+<script src="groups.js?v=d3dd6c46a0"></script></body></html>
