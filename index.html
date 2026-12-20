@@ -717,6 +717,8 @@ fieldset.gstep.on .sidebtn:not(:disabled){box-shadow:0 0 0 3px var(--yel);animat
 .gstamp small{display:block;font:800 10px Archivo,sans-serif;letter-spacing:.1em;color:#fff}
 .gstamp.dead{background:var(--yel);color:#121820}.gstamp.dead small{color:#121820}
 .gstamp.bold{border-color:#c9cdd2;color:#c9cdd2}
+.pcst{display:grid;place-items:center;min-height:130px;padding-top:8px}.gstamp.pc{position:static;font-size:30px;padding:10px 18px 8px;border-width:5px;border-radius:14px;animation:gstamp .35s .15s both}.gstamp.pc small{font-size:16px;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.gstamp.pc{animation:none;transform:rotate(-8deg)}}
 .p2v.cflip .gstamp{animation:gstamp .3s 1.55s both}
 @keyframes gstamp{0%{opacity:0;transform:rotate(-8deg) scale(2.2)}70%{opacity:1;transform:rotate(-8deg) scale(.92)}100%{opacity:1;transform:rotate(-8deg) scale(1)}}
 .p2v.hasst+.p2y{margin-top:28px}
@@ -1001,15 +1003,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='593c951a22';
+<script>window.GC_BUILD='97156fbad9';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=593c951a22"></script>
-<script src="sb-config.js?v=593c951a22"></script>
-<script src="stats.js?v=593c951a22"></script>
+<script src="core.js?v=97156fbad9"></script>
+<script src="sb-config.js?v=97156fbad9"></script>
+<script src="stats.js?v=97156fbad9"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1156,12 +1158,14 @@ function funClose(){const o=document.getElementById('funo');if(o)o.remove()}
 function funOpen(html){funClose();const o=document.createElement('div');o.id='funo';o.className='funo';o.innerHTML=`<div class="funp" role="dialog" aria-modal="true">${html}</div>`;
  o.onclick=e=>{if(e.target===o||e.target.closest('[data-fx]'))funClose()};document.body.appendChild(o);return o}
 // slate complete: your last call of the week (side or No pick) gets a field goal
+// picks complete (Brian 2026-12-20): waits for the over/under too when it's on (picked, No pick or skipped), then a
+// PICKS COMPLETE stamp and the share button. No field-goal animation.
+function ouDone(gut,g){if(!OUON||g.tl==null)return true;const o=L.ouOf(gut,g.id)||{};return !!o.tsk||(L.ouRev(o)&&!!o.ou)}
 function slateCheck(w){const gut=L.store.gut(),gs=L.weekGames(w).filter(g=>g.l!=null),k=L.D.season+'-'+w;
- if(!gs.length||FUN.get('slate.'+k)||!gs.every(g=>picked(gut,g)||L.started(g)))return;FUN.set('slate.'+k);
- const n=gs.filter(g=>picked(gut,g)).length,cols=['#ffd60a','#fff','#ffd60a','#fff','#ffd60a','#fff','#ffd60a'];
- setTimeout(()=>{SFX.play('kick');const o=funOpen(`<div class="fgf" aria-hidden="true"><i class="up l"></i><i class="up r"></i><i class="xb"></i><i class="post"></i><span class="kb"><i></i></span><span class="good">IT'S GOOD!</span>
-  ${cols.map((c,i)=>`<i class="cf" style="left:${8+i*13}%;background:${c};animation-delay:${1.1+i*.07}s"></i>`).join('')}</div>
-  <p class="big">Week ${w} slate <em>done</em></p><p class="sub">${n} of ${gs.length} picked</p>
+ if(!gs.length||FUN.get('slate.'+k)||!gs.every(g=>(picked(gut,g)&&ouDone(gut,g))||L.started(g)))return;FUN.set('slate.'+k);
+ const n=gs.filter(g=>picked(gut,g)).length,nou=OUON?gs.filter(g=>{const o=L.ouOf(gut,g.id)||{};return L.ouRev(o)&&(o.ou==='o'||o.ou==='u')}).length:0;
+ setTimeout(()=>{SFX.play('lock');const o=funOpen(`<div class="pcst"><i class="gstamp dead pc">PICKS COMPLETE<small>WEEK ${w}</small></i></div>
+  <p class="sub">${n} of ${gs.length} games picked${nou?` · ${nou} over/under${nou===1?'':'s'}`:''}</p>
   ${offBlock(w)}
   ${pickItems(w).length?'<button class="sharebtn shr" data-fsh><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my top picks</button>':''}<button class="fdone" data-fx>Done</button>`);
   const b=o.querySelector('[data-fsh]');if(b)b.onclick=()=>{funClose();sharePicks(w)}},450)}
@@ -1502,7 +1506,7 @@ function bindGut(){if(window.GR)GR.bindStar();
   tb.addEventListener('pointermove',e=>{if(!dn)return;const x=at(e);if(x!==last){last=x;show(x);try{SFX.tap()}catch(z){}}});
   tb.addEventListener('pointerup',()=>{if(dn&&last!=null)keep(()=>L.store.setTot(id,last));dn=false})}
  const tl=document.querySelector('[data-tlock]');if(tl)tl.onclick=()=>{delete TABSEL[ONE];{const v=L.ouOf(L.store.gut(),ONE)||{};if(v.tm==null)L.store.setTot(ONE,ouAvg(L.D.byId[ONE]).v)}L.store.revealTot(ONE);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
- const tsk=document.querySelector('[data-tskip]');if(tsk)tsk.onclick=()=>{L.store.skipTot(ONE,1);OUOPEN=null;keep(()=>{})};
+ const tsk=document.querySelector('[data-tskip]');if(tsk)tsk.onclick=()=>{L.store.skipTot(ONE,1);OUOPEN=null;keep(()=>{});if(gutWk>=L.D.current_week)slateCheck(gutWk)};
  const tsr=document.querySelector('[data-tstraight]');if(tsr)tsr.onclick=()=>{L.store.revealTot(ONE,1);JUSTTOT=ONE;OUOPEN=ONE;keep(()=>{})};
  const tfi=document.querySelector('[data-tfirst]');if(tfi)tfi.onclick=()=>{L.store.ouFirst(ONE);OUOPEN=ONE;render();goPanel('ou')};
  // jump buttons: The spread / Over/under (Brian 2026-12-18). Over/under not started yet = do it now; The spread while
@@ -1515,7 +1519,7 @@ function bindGut(){if(window.GR)GR.bindStar();
  const sch=document.querySelector('[data-schg]');if(sch)sch.onclick=()=>{SPOPEN=ONE;keep(()=>{})};
  const gin=document.querySelector('[data-ginfo]');if(gin)gin.onclick=openGameInfo;
  const tch=document.querySelector('[data-tchg]');if(tch)tch.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(v&&v.tsk)L.store.skipTot(id,0);OUOPEN=id;keep(()=>{})};
- document.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(!v)return;const k=b.dataset.ou;L.store.setOU(id,v.ou===k&&k!=='pass'?undefined:k);OUOPEN=k&&v.ou!==k?null:id;keep(()=>{})});
+ document.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(!v)return;const k=b.dataset.ou;L.store.setOU(id,v.ou===k&&k!=='pass'?undefined:k);OUOPEN=k&&v.ou!==k?null:id;keep(()=>{});if(gutWk>=L.D.current_week)slateCheck(gutWk)});
  const sp=document.querySelector('[data-act=sharepicks]');if(sp)sp.onclick=()=>sharePicks(gutWk);
  const rw=$('#resetWk');if(rw)rw.onclick=()=>{if(!rw.dataset.sure){rw.dataset.sure=1;rw.textContent='Erase this week’s picks? Tap again';return}L.store.resetWeek(gutWk);toast('Week '+gutWk+' cleared');render();scrollTo(0,0)};
 }
@@ -2338,14 +2342,20 @@ const PK_MAX=8;
 function pickItems(w){const gut=L.store.gut();
  return L.weekGames(w).map(g=>{const v=gut.picks[g.id];if(!v||v.mode!=='live'||!v.dec||!L.isRev(gut,g,v))return null;const side=L.betSide(g,v);if(!side)return null;
   const l=v.rl??g.l,sp=side===g.h?-l:l,res=g.m!=null?L.cover(g,side,l):null;
-  return {g,v,side,opp:L.other(g,side),home:side===g.h,line:`${nick(side)} ${L.sg(sp)}`,u:v.u||1,res}}).filter(Boolean)}
-function pickDefault(items){return [...items].sort((a,b)=>b.u-a.u||(a.g.d+a.g.t).localeCompare(b.g.d+b.g.t)).map(i=>i.g.id)}
+  return {k:g.id,g,v,side,opp:L.other(g,side),home:side===g.h,line:`${nick(side)} ${L.sg(sp)}`,u:v.u||1,res}}).filter(Boolean)}
+// over/under picks for the share image (Brian 2026-12-20 asked about sharing them)
+function ouItems(w){const gut=L.store.gut();
+ return L.weekGames(w).map(g=>{const o=L.ouOf(gut,g.id);if(!o||!L.ouRev(o)||(o.ou!=='o'&&o.ou!=='u'))return null;
+  return {k:'ou:'+g.id,isOU:1,g,o,ou:o.ou,u:1,line:`${o.ou==='o'?'Over':'Under'} ${o.rt}`,res:L.ouRes(g,o)}}).filter(Boolean)}
+// everything you can rank in Top Picks: spread picks and over/under picks, each its own entry (Brian 2026-12-20)
+function topItems(w){return pickItems(w).concat(ouItems(w))}
+function pickDefault(items){return [...items].sort((a,b)=>b.u-a.u||(a.isOU?1:0)-(b.isOU?1:0)||(a.g.d+a.g.t).localeCompare(b.g.d+b.g.t)).map(i=>i.k)}
 async function drawPicks(w,ids,size){
  const T=null,c=['#173a27','#ffd60a','#ffffff'],W=1080,story=size==='story',H=story?1920:1350;
  try{await document.fonts.ready}catch(e){}
  let icon=null;try{icon=new Image();icon.src='icon-192.png';await icon.decode()}catch(e){icon=null}
  const spl=await spLogo();
- const all=pickItems(w),items=ids.map(id=>all.find(i=>i.g.id===id)).filter(Boolean);
+ const all=topItems(w),items=ids.map(id=>all.find(i=>i.k===id)).filter(Boolean);
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
  const F=(wt,s,f)=>`${wt} ${s}px ${f==='n'?'"Archivo Narrow","Arial Narrow"':'Archivo,Arial'},sans-serif`;
  const rr=(X,Y,w2,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w2,h,r);else x.rect(X,Y,w2,h)};
@@ -2386,11 +2396,11 @@ async function drawPicks(w,ids,size){
   if(j){x.globalAlpha=.12;x.fillStyle=ink;x.fillRect(64,y-Math.round(rowH*.08),W-128,2);x.globalAlpha=1}
   const rk=String(j+1),rf=Math.round(fs*1.25);x.font=F(700,rf,'n');const rw=x.measureText('8').width;txt(rk,64+rw/2,cy+rf*.36,F(700,rf,'n'),acc,'center');
   const bx=64+rw+18;ball(bx+s*.62,cy,s,it.res);const tx=bx+s*1.24+26,tw=0;
-  const pre=nick(it.side)+' ',spd=it.line.slice(nick(it.side).length+1),post=` ${it.home?'vs':'at'} ${nick(it.opp)}`,line=pre+spd+post,bs=fit(line,W-66-tx,700,fs,'n');
+  const OU=it.isOU,pre=OU?'':nick(it.side)+' ',spd=OU?it.line:it.line.slice(nick(it.side).length+1),post=OU?` · ${nick(g.a)} at ${nick(g.h)}`:` ${it.home?'vs':'at'} ${nick(it.opp)}`,line=pre+spd+post,bs=fit(line,W-66-tx,700,fs,'n');
   x.globalAlpha=it.res==='L'?.6:1;const ly=sub?cy+bs*.08:cy+bs*.34;x.font=F(700,bs,'n');const pw=x.measureText(pre).width,sw=x.measureText(spd).width;
   txt(pre,tx,ly,F(700,bs,'n'),ink);txt(spd,tx+pw,ly,F(700,bs,'n'),acc);txt(post,tx+pw+sw,ly,F(700,bs,'n'),ink);
   if(sub){const hw=g.win==='h'||(g.hs>g.as_),fin=g.m!=null?`Final: ${hw?g.h:g.a} ${hw?g.hs:g.as_}, ${hw?g.a:g.h} ${hw?g.as_:g.hs}`:shortWhen(g);
-   const mine=it.v.qp?'':it.v.dec==='fade'?`Fading my blind line ${L.lineText(g,it.v.m)} · `:`My blind line ${L.lineText(g,it.v.m)} · `,st=mine+fin;
+   const mine=OU?'Over/under · '+(it.o.tq?'':`My total ${it.o.tm} · `):(it.v.qp?'':it.v.dec==='fade'?`Fading my blind line ${L.lineText(g,it.v.m)} · `:`My blind line ${L.lineText(g,it.v.m)} · `),st=mine+fin;
    x.globalAlpha=it.res==='L'?.5:.82;txt(st,tx+2,cy+bs*.08+Math.round(fs*.72),F(400,fit(st,W-66-tw-24-tx,400,Math.round(fs*.5),'a'),'a'),ink)}
   x.globalAlpha=1;y+=rowH});
  const me=L.store.gut(),sr=L.betRecord(me,{mode:'live'}),rk=L.rank(me,'live');
@@ -2400,24 +2410,24 @@ async function drawPicks(w,ids,size){
  shareFooter(x,{W,FY,footH,fmid,story,icon,F,txt,rr,logo:spl,tag:'Set your own line, blind · free'});
  return cv}
 window.GC_drawPicks=drawPicks;
-function picksText(w,ids){const all=pickItems(w),it=ids.map(id=>all.find(i=>i.g.id===id)).filter(Boolean),done=it.length&&it.every(i=>i.res);
+function picksText(w,ids){const all=topItems(w),it=ids.map(id=>all.find(i=>i.k===id)).filter(Boolean),done=it.length&&it.every(i=>i.res);
  const wr={w:0,l:0,p:0};it.forEach(i=>{if(i.res==='W')wr.w++;else if(i.res==='L')wr.l++;else if(i.res==='P')wr.p++});
- const head=done?`Went ${L.rec(wr)} with my week ${w} ${it.length===1?'top pick':'top '+it.length}.`:`My week ${w} ${it.length===1?'top pick':'top '+it.length}: ${it.map(i=>i.line).join(', ')}.`;
+ const head=done?`Went ${L.rec(wr)} with my week ${w} ${it.length===1?'top pick':'top '+it.length}.`:`My week ${w} ${it.length===1?'top pick':'top '+it.length}: ${it.map(i=>i.isOU?`${i.line} (${nick(i.g.a)} at ${nick(i.g.h)})`:i.line).join(', ')}.`;
  return `${head} Set your own line before you see Vegas: ${SHARE.play||SHARE.full}`.replace(/\s+/g,' ').trim()}
 async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
- const items=pickItems(w);if(!items.length)return toast('Lock a pick first');FUN.set(sharedKey(w));nudgeOff();
- let sel=L.store.getTop(w).filter(id=>items.some(i=>i.g.id===id)),step='rank',size='post';
+ const items=topItems(w);if(!items.length)return toast('Lock a pick first');FUN.set(sharedKey(w));nudgeOff();
+ let sel=L.store.getTop(w).filter(id=>items.some(i=>i.k===id)),step='rank',size='post';
  let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
  sh.onclick=e=>{if(e.target===sh)sh.remove()};
  const paint=async()=>{
-  if(step==='rank'){const byId=id=>items.find(i=>i.g.id===id),sub=i=>`${i.home?'vs':'at'} ${E(nick(i.opp))} · ${E(shortWhen(i.g))}${i.res?` · ${i.res==='W'?'won':i.res==='L'?'lost':'push'}`:''}`;
-   const rest=items.filter(i=>!sel.includes(i.g.id)),y0=(sh.querySelector('.shp')||{}).scrollTop||0;
+  if(step==='rank'){const byId=id=>items.find(i=>i.k===id),sub=i=>`${i.isOU?`Over/under · ${E(nick(i.g.a))} at ${E(nick(i.g.h))}`:`${i.home?'vs':'at'} ${E(nick(i.opp))}`} · ${E(shortWhen(i.g))}${i.res?` · ${i.res==='W'?'won':i.res==='L'?'lost':'push'}`:''}`;
+   const rest=items.filter(i=>!sel.includes(i.k)),y0=(sh.querySelector('.shp')||{}).scrollTop||0;
    sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share my picks"><div class="shh"><b>Rank your week ${w} picks</b><button data-shx aria-label="Close">✕</button></div>
    ${sel.length?`<p class="pkh">Your ranking <span class="note">· drag ≡ to reorder</span></p>
    <ol class="pkr pks">${sel.map((id,j)=>{const i=byId(id);return `<li data-id="${E(id)}"><div class="pkrow"><span class="pkd" aria-hidden="true">≡</span><span class="pkn">${j+1}</span><span class="pkt"><b>${E(i.line)}</b><small>${sub(i)}</small></span>
     <span class="pkmv"><button data-mv="-1" aria-label="${E('Move '+i.line+' up')}" ${j?'':'disabled'}>▲</button><button data-mv="1" aria-label="${E('Move '+i.line+' down')}" ${j<sel.length-1?'':'disabled'}>▼</button></span><button class="pkrm" data-rm aria-label="${E('Remove '+i.line)}">✕</button></div></li>`}).join('')}</ol>`:''}
    ${rest.length?`<p class="pkh">${sel.length?'Tap to add':'Tap your picks to rank them, most confident first'} <span class="note">· up to ${PK_MAX}</span></p>
-   <ol class="pkr">${rest.map(i=>`<li><button data-pk="${E(i.g.id)}" aria-pressed="false"><span class="pkn">+</span><span><b>${E(i.line)}</b><small>${sub(i)}</small></span></button></li>`).join('')}</ol>`:''}
+   <ol class="pkr">${rest.map(i=>`<li><button data-pk="${E(i.k)}" aria-pressed="false"><span class="pkn">+</span><span><b>${E(i.line)}</b><small>${sub(i)}</small></span></button></li>`).join('')}</ol>`:''}
    <div class="pkx"><button data-pka>${sel.length?'Clear':'Add all by bet size'}</button></div>
    <button class="sharebtn shr" data-pkgo ${sel.length?'':'disabled'}>${sel.length?`<svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my ${sel.length===1?'top pick':'top '+sel.length}`:'Tap your picks to rank them'}</button></div>`;
    const shp=sh.querySelector('.shp');shp.scrollTop=y0;
@@ -2743,4 +2753,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=593c951a22"></script></body></html>
+<script src="groups.js?v=97156fbad9"></script></body></html>
