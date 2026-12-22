@@ -1006,15 +1006,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='0c8fafaea4';
+<script>window.GC_BUILD='c2c5dfb862';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=0c8fafaea4"></script>
-<script src="sb-config.js?v=0c8fafaea4"></script>
-<script src="stats.js?v=0c8fafaea4"></script>
+<script src="core.js?v=c2c5dfb862"></script>
+<script src="sb-config.js?v=c2c5dfb862"></script>
+<script src="stats.js?v=c2c5dfb862"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1908,7 +1908,7 @@ const ROADT={po:'Road to the playoffs',dv:'Road to the division title',s1:'Road 
 function seasonItems(P,T,goal){
  const t=P.teams[T],r=(t.road||{})[goal]||{},out=[];
  ((r.season||{}).games||[]).forEach(g=>{const l=g.want===g.h?g.a:g.h;
-  out.push({wk:g.wk,w:g.want,l,mine:g.mine,st:'todo',sub:shortWhen(g)+(g.tb?' · tiebreaker only: '+tbTxt(g.tb,T,1).toLowerCase():g.dep?' · depends on other games':''),lo:g.lo,hi:g.hi,sw:g.hi!=null?g.hi-g.lo:null,must:g.must??(g.mine&&g.lo!=null&&g.lo<.01&&g.hi>.02),imp:g.mine?9:(g.hi!=null?g.hi-g.lo:0)})});
+  out.push({wk:g.wk,gid:g.id,ex:!g.mine&&!!g.why,w:g.want,l,mine:g.mine,st:'todo',sub:shortWhen(g)+(g.tb?' · tiebreaker only: '+tbTxt(g.tb,T,1).toLowerCase():g.dep?' · depends on other games':''),lo:g.lo,hi:g.hi,sw:g.hi!=null?g.hi-g.lo:null,must:g.must??(g.mine&&g.lo!=null&&g.lo<.01&&g.hi>.02),imp:g.mine?9:(g.hi!=null?g.hi-g.lo:0)})});
  return out}
 function roadHead(t,T,goal){
  const r=t.road;if(!r)return null;const g=r[goal]||{},nm={po:'make the playoffs',dv:'win the division',s1:'get the #1 seed'}[goal];
@@ -1935,7 +1935,7 @@ function seasonBlock(t,T,goal,c){
  const r=t.road;if(!r)return '';const key=goal,done=goal==='po'?t.cpo:goal==='dv'?t.cdiv:t.c1,dead=goal==='po'?t.epo:goal==='dv'?t.ediv:false;
  const hd=roadHead(t,T,goal),its=done||dead?[]:seasonItems(L.D.po,T,goal),forced=((r[goal]||{}).season||{}).forced;
  let lastWk=null;const rows=its.map(it=>{const h=it.wk!==lastWk?`<li class="wkh">Week ${it.wk}${it.wk===L.D.po.week?' · this week':''}</li>`:'';lastWk=it.wk;
-  return h+`<li class="ck s-${it.st}">${rootChip(it)}<div><b><span class="rvs">vs</span> ${E(nick(it.l))}${rootTag(it)}</b>${it.why?`<small class="tbwhy">${E(it.why)}</small>`:''}<small>${E(it.sub)}${it.mine?' · their game':''}${it.d!=null?` · ${it.st==='yes'||it.d>0?'helped':'hurt'} ${Math.abs(it.d)<.005?'a little':(it.d>=0?'+':'−')+Math.round(Math.abs(it.d)*100)}`:it.lo!=null?(!it.mine&&it.sw<.01?' · small effect':` · ${pctTxt(it.lo)} → ${pctTxt(it.hi)}`):''}</small></div>${it.must&&it.st==='todo'?'<em class="must">MUST WIN</em>':''}</li>`}).join('');
+  return h+`<li class="ck s-${it.st}${it.ex?' tapw':''}"${it.ex?` data-swhy="${it.gid}" role="button" tabindex="0" aria-label="Why root for the ${E(nick(it.w))}?"`:''}>${rootChip(it)}<div><b><span class="rvs">vs</span> ${E(nick(it.l))}${rootTag(it)}</b>${it.why?`<small class="tbwhy">${E(it.why)}</small>`:''}<small>${E(it.sub)}${it.mine?' · their game':''}${it.d!=null?` · ${it.st==='yes'||it.d>0?'helped':'hurt'} ${Math.abs(it.d)<.005?'a little':(it.d>=0?'+':'−')+Math.round(Math.abs(it.d)*100)}`:it.lo!=null?(!it.mine&&it.sw<.01?' · small effect':` · ${pctTxt(it.lo)} → ${pctTxt(it.hi)}`):''}${it.ex?' <span class="whyk">Why? ›</span>':''}</small></div>${it.must&&it.st==='todo'?'<em class="must">MUST WIN</em>':''}</li>`}).join('');
  const tb=(r.table||[]).filter(x=>x.n>=.003),firstSure=tb.slice().reverse().find(x=>x[key]>=.95);
  return `<fieldset class="gsec"><legend>${ROADT[goal]}</legend><section class="gpanel spanel" style="--tc1:${c[0]}">
   ${hd?`<p class="rd ${hd.cls}">${hd.html}</p>`:''}${scenBlock(t,T,goal)}
@@ -1972,6 +1972,7 @@ function bindTeam(){
  const bk=document.querySelector('[data-back]');if(bk)bk.onclick=()=>{PEEK=null;render();scrollTo(0,0)};
  const mn=document.querySelector('[data-mine]');if(mn)mn.onclick=()=>{MYT=PEEK;PEEK=null;try{localStorage.setItem('gc.team',MYT)}catch(e){};toast(MYT+' is your team');render();scrollTo(0,0)};
  document.querySelectorAll('[data-way]').forEach(b=>{const go=()=>openWay(CUR,b.dataset.way);b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+ document.querySelectorAll('[data-swhy]').forEach(b=>{const go=()=>{const P=L.D.po;openWhy(b.dataset.swhy,CUR,goalsFor(P,CUR).cur)};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
  document.querySelectorAll('[data-why]').forEach(b=>{const go=()=>{const P=L.D.po;openWhy(b.dataset.why,CUR,goalsFor(P,CUR).cur)};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
  document.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true'){toast(b.dataset.rg==='dv'?'The division is settled':b.dataset.rg==='s1'?'The #1 seed is settled':'Playoff spot is settled');return}RGSEL[CUR]=b.dataset.rg;const y=scrollY;render();scrollTo(0,y)});
  document.querySelectorAll('details.sec').forEach(d=>d.ontoggle=()=>{const x=d.querySelector('.sx');if(x)x.textContent=d.open?'−':'+'});
@@ -1994,16 +1995,19 @@ const contrastOn=(bg,fg)=>{const a=lum(bg),b=lum(fg);return (Math.max(a,b)+.05)/
 function whyOf(gid,goal,T){const g=((L.D.po||{}).games||[]).find(x=>x.id===gid);return g&&g['why_'+goal]?g['why_'+goal][T]||null:null}
 function whyLines(ls){const it=[];ls.forEach(l=>{if(l.startsWith(' ')&&it.length)it[it.length-1].sub.push(l.trim());else it.push({t:l.trim(),sub:[]})});
  return `<ol class="wex">${it.map(x=>`<li${/:$/.test(x.t)?' class="wif"':''}>${E(x.t)}${x.sub.length?`<ul>${x.sub.map(z=>`<li>${E(z)}</li>`).join('')}</ul>`:''}</li>`).join('')}</ol>`}
-function openWhy(gid,T,goal){const P=L.D.po,g=(P.games||[]).find(x=>x.id===gid);if(!g)return;const i=TORD.indexOf(T),mine=g.h===T||g.a===T;
- const w=mine?T:(g['w_'+goal]&&g['w_'+goal][i]==='h'?g.h:g.a),l=w===g.h?g.a:g.h,hw=w===g.h;
- const hi=g[goal+(hw?'_h':'_a')][i]/1000,lo=g[goal+(hw?'_a':'_h')][i]/1000,dep=!mine&&g['x_'+goal]&&g['x_'+goal][i]==='1';
+function openWhy(gid,T,goal){const P=L.D.po;const i=TORD.indexOf(T);let g=(P.games||[]).find(x=>x.id===gid&&(x.h===T||x.a===T||(x['why_'+goal]&&x['why_'+goal][T])));
+ let w,l,hi,lo,dep,mine,y0=null,forced=false;
+ if(g){mine=g.h===T||g.a===T;w=mine?T:(g['w_'+goal]&&g['w_'+goal][i]==='h'?g.h:g.a);l=w===g.h?g.a:g.h;const hw=w===g.h;
+  hi=g[goal+(hw?'_h':'_a')][i]/1000;lo=g[goal+(hw?'_a':'_h')][i]/1000;dep=!mine&&g['x_'+goal]&&g['x_'+goal][i]==='1'}
+ else{const se=((P.teams[T].road||{})[goal]||{}).season||{};g=(se.games||[]).find(x=>x.id===gid);if(!g||!g.why)return;   // rest-of-season list
+  mine=false;w=g.want;l=w===g.h?g.a:g.h;hi=g.hi;lo=g.lo;dep=g.dep;y0=g.why;forced=!!se.forced}
  const fmt=x=>Math.abs(hi-lo)<.01&&x>0&&x<1?(Math.floor(x*1000)/10).toFixed(1)+'%':pctTxt(x),sw=hi-lo;
- const eff=sw<.01?'TINY EFFECT':`+${Math.round(sw*100)}% ODDS`;const y=mine?null:whyOf(gid,goal,T);
+ const eff=sw<.01?'TINY EFFECT':`+${Math.round(sw*100)}% ODDS`;const y=mine?null:y0||whyOf(gid,goal,T);
  const what={po:`the ${nick(T)} making the playoffs`,dv:`the ${nick(T)} winning the ${P.teams[T].div}`,s1:`the ${nick(T)} getting the #1 seed`}[goal];
  const sh=document.createElement('div');sh.id='whys';sh.className='whys';
  sh.innerHTML=`<div class="whyp" role="dialog" aria-modal="true" aria-labelledby="whyT"><button class="grabz" data-whyx aria-label="Close"><span class="grab"></span></button>
   <h3 id="whyT">${E(nick(g.a))} at ${E(nick(g.h))}</h3><p class="wsub">${E(shortWhen(g))} · what it means for ${E(what)}</p>
-  <div class="wodds"><div class="on"><b>${fmt(hi)}</b><small>if the ${E(nick(w))} win</small></div><div><b>${fmt(lo)}</b><small>if the ${E(nick(l))} win</small></div></div>
+  <div class="wodds"><div class="on"><b>${fmt(hi)}</b><small>if the ${E(nick(w))} win</small></div><div><b>${fmt(lo)}</b><small>if the ${E(nick(l))} win</small></div></div>${forced?`<p class="note">These odds assume the ${E(nick(T))} win all their own games.</p>`:''}
   <p><span class="wpill">${dep?'USUALLY ROOT FOR':'ROOT FOR'} ${E(nick(w).toUpperCase())} · ${eff}</span></p>
   ${mine?`<h5>Why</h5><p>It's the ${E(nick(T))}' own game. A win always helps.</p>`:y?`<h5>Why</h5><p>${E(y.y)}</p><h5>One way it could play out</h5>${whyLines(y.e)}${dep&&y.o?`<h5>It can also go the other way</h5><p class="note">This one depends on other games. Here, the ${E(nick(l))} winning helps instead:</p>${whyLines(y.o)}`:''}
   <p class="note wfoot">Every step follows the NFL tiebreaker rules. It's one possible finish, not a prediction.</p>`:''}
@@ -2768,4 +2772,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=0c8fafaea4"></script></body></html>
+<script src="groups.js?v=c2c5dfb862"></script></body></html>
