@@ -492,6 +492,7 @@ header .hr{display:flex;align-items:center;gap:10px}
 .bigshare{white-space:nowrap}.bigshare[data-share=road]{font-size:min(25px,6.6vw)}
 .bigshare:active,.sharebtn.shr:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shr2),0 3px 8px rgba(0,0,0,.35)}
 .spanel{border-radius:14px;border-top-width:6px}.sptitle{margin:2px 0 6px;font:800 24px "Archivo Narrow",sans-serif}
+.two2{display:flex;gap:6px;margin-top:6px}.two2>span{flex:1;min-width:0;border-radius:8px;padding:4px 7px;font:500 12.5px Archivo,sans-serif;background:#1b1f24;border:1.5px solid #444;color:#dfe5ea}.two2>span.on{border-color:#2e7d46;background:#0b2614}.two2 b{display:block;font:800 16px Archivo,sans-serif;color:#fff}
 .ckl .wkh{list-style:none;font:700 12px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:12px 0 2px;border-bottom:1px solid var(--rule)}
 .ck em.must{font:800 12px Archivo,sans-serif;letter-spacing:.05em;color:#fff;background:#d64545;padding:3px 7px;border-radius:6px;align-self:center;font-style:normal}
 
@@ -1006,15 +1007,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='c2c5dfb862';
+<script>window.GC_BUILD='fe9a321e4a';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=c2c5dfb862"></script>
-<script src="sb-config.js?v=c2c5dfb862"></script>
-<script src="stats.js?v=c2c5dfb862"></script>
+<script src="core.js?v=fe9a321e4a"></script>
+<script src="sb-config.js?v=fe9a321e4a"></script>
+<script src="stats.js?v=fe9a321e4a"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1934,8 +1935,9 @@ function scenBlock(t,T,goal){const g=((t.road||{})[goal]||{}),sc=g.scen;if(!sc||
 function seasonBlock(t,T,goal,c){
  const r=t.road;if(!r)return '';const key=goal,done=goal==='po'?t.cpo:goal==='dv'?t.cdiv:t.c1,dead=goal==='po'?t.epo:goal==='dv'?t.ediv:false;
  const hd=roadHead(t,T,goal),its=done||dead?[]:seasonItems(L.D.po,T,goal),forced=((r[goal]||{}).season||{}).forced;
- let lastWk=null;const rows=its.map(it=>{const h=it.wk!==lastWk?`<li class="wkh">Week ${it.wk}${it.wk===L.D.po.week?' · this week':''}</li>`:'';lastWk=it.wk;
-  return h+`<li class="ck s-${it.st}${it.ex?' tapw':''}"${it.ex?` data-swhy="${it.gid}" role="button" tabindex="0" aria-label="Why root for the ${E(nick(it.w))}?"`:''}>${rootChip(it)}<div><b><span class="rvs">vs</span> ${E(nick(it.l))}${rootTag(it)}</b>${it.why?`<small class="tbwhy">${E(it.why)}</small>`:''}<small>${E(it.sub)}${it.mine?' · their game':''}${it.d!=null?` · ${it.st==='yes'||it.d>0?'helped':'hurt'} ${Math.abs(it.d)<.005?'a little':(it.d>=0?'+':'−')+Math.round(Math.abs(it.d)*100)}`:it.lo!=null?(!it.mine&&it.sw<.01?' · small effect':` · ${pctTxt(it.lo)} → ${pctTxt(it.hi)}`):''}${it.ex?' <span class="whyk">Why? ›</span>':''}</small></div>${it.must&&it.st==='todo'?'<em class="must">MUST WIN</em>':''}</li>`}).join('');
+ // most helpful first (Brian 2026-12-22): the gap between the two outcomes; each row shows the odds both ways
+ const gap=it=>it.hi!=null&&it.lo!=null?it.hi-it.lo:-1,ord=its.slice().sort((x,y)=>(gap(y)-gap(x))||(x.wk-y.wk));
+ const rows=ord.map(it=>`<li class="ck s-${it.st}${it.ex?' tapw':''}"${it.ex?` data-swhy="${it.gid}" role="button" tabindex="0" aria-label="Why root for the ${E(nick(it.w))}?"`:''}>${rootChip(it)}<div><b><span class="rvs">vs</span> ${E(nick(it.l))}${rootTag(it)}</b>${it.why?`<small class="tbwhy">${E(it.why)}</small>`:''}<small>Week ${it.wk}${it.wk===L.D.po.week?' (this week)':''} · ${E(it.sub)}${it.mine?' · their game':''}${it.ex?' · <span class="whyk">Why? ›</span>':''}</small>${it.lo!=null&&it.hi!=null?`<span class="two2"><span class="on">${E(nick(it.w))} win<b>${pctTxt(it.hi)}</b></span><span>${E(nick(it.l))} win<b>${pctTxt(it.lo)}</b></span></span>`:''}</div>${it.must&&it.st==='todo'?'<em class="must">MUST WIN</em>':''}</li>`).join('');
  const tb=(r.table||[]).filter(x=>x.n>=.003),firstSure=tb.slice().reverse().find(x=>x[key]>=.95);
  return `<fieldset class="gsec"><legend>${ROADT[goal]}</legend><section class="gpanel spanel" style="--tc1:${c[0]}">
   ${hd?`<p class="rd ${hd.cls}">${hd.html}</p>`:''}${scenBlock(t,T,goal)}
@@ -2772,4 +2774,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=c2c5dfb862"></script></body></html>
+<script src="groups.js?v=fe9a321e4a"></script></body></html>
