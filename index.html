@@ -593,6 +593,7 @@ header .hr{display:flex;align-items:center;gap:10px}
 .sdt .cmb[aria-expanded=true]{background:var(--yel);color:#111;text-decoration:none}.sdt .cmb:focus-visible{outline:2px solid var(--yel);outline-offset:-2px}
 .cmp{margin:8px 0}.cmp li{display:block;padding:5px 0;font-size:14px}.cmp li b{font:800 17px "Archivo Narrow",sans-serif}.cmp .sdt{margin-top:6px}.cmp .sdt .stm{min-height:36px;font-size:16px;padding-left:0}.cmp .sdt .badge{width:24px;height:24px;font-size:8px}
 .cmp td span{display:block;line-height:1.35}.cmp .nx{color:var(--yel);font-weight:800}.cmp .ch th{padding:10px 0 4px;font:800 12px Archivo,sans-serif;color:var(--mute);text-align:left}
+.stx{list-style:none;padding:0}.stx li{margin:3px 0}.stx b{color:var(--ink)}
 .sdscroll{overflow-x:auto}.sdt.many .badge{display:none}.sdt.many .stm{font-size:16px;min-height:38px}.sdt.many td{font-size:15px}.sdt.many thead th{padding:4px 1px;font-size:10px}.sdt.many tbody th{position:sticky;left:0;background:var(--bg)}
 .sdt .stm i{font:800 18px "Archivo Narrow",sans-serif;font-style:normal;min-width:12px;text-align:center}
 .sdt .wcut td{padding:6px 0 4px;border-top:0;color:var(--yel);font:800 12px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase}.sdt .wcut span{display:flex;align-items:center;gap:8px}.sdt .wcut span:before,.sdt .wcut span:after{content:"";flex:1;height:2px;background:var(--yel);opacity:.5}
@@ -1049,15 +1050,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='2d6809391d';
+<script>window.GC_BUILD='22cc6d3e71';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=2d6809391d"></script>
-<script src="sb-config.js?v=2d6809391d"></script>
-<script src="stats.js?v=2d6809391d"></script>
+<script src="core.js?v=22cc6d3e71"></script>
+<script src="sb-config.js?v=22cc6d3e71"></script>
+<script src="stats.js?v=22cc6d3e71"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1875,9 +1876,10 @@ function stBreakers(P,ts,wc,id){const S=k=>P.teams[k].st;
   return stN(a)<mn||stN(b)<mn?['—',0,bt]:[stR(a),Math.sign(Math.round((stP(a)-stP(b))*1e6)),bt]};
  const op=PCM.get(id),opn=op&&S(op[0]).done&&ts.includes(op[0])&&ts.includes(op[1]);
  return `<h3>Head to head</h3>${stGrid(ts,h2h)}${S(ts[0]).g?`<h3>Common games</h3><p class="sdn">Each team's record against the opponents both teams have.${S(ts[0]).done?' Tap a record to see those games and what could still change it.':''}</p>${stGrid(ts,com)}<div data-pcmbox="${E(id)}" aria-live="polite">${opn?comHtml(P,...op,wc):''}</div>`:''}
-  <h3>If they're still tied</h3><table class="sdt"><thead><tr><td></td><th>Teams beaten</th><th>All opponents</th><th>Points +/−</th></tr></thead><tbody>${ts.map(k=>{const q=S(k);return `<tr${stMe(k)}>${stTm(k)}<td>${st3(q.sov)}</td><td>${st3(q.sos)}</td><td>${q.net>0?'+':q.net<0?'−':''}${Math.abs(q.net)}</td></tr>`}).join('')}</tbody></table>`}
+  <h3>If they're still tied</h3><p class="sdn">Only used when teams have the same record and are also even on head to head, ${wc?'conference record and common games':'division record, common games and conference record'}. Checked left to right, and higher is better.</p>
+  <ul class="sdn stx"><li><b>Teams beaten:</b> win rate of teams they beat</li><li><b>All opponents:</b> win rate of everyone they played</li><li><b>Points +/−:</b> scored minus allowed, a last resort</li></ul><table class="sdt"><thead><tr><td></td><th>Teams beaten</th><th>All opponents</th><th>Points +/−</th></tr></thead><tbody>${ts.map(k=>{const q=S(k);return `<tr${stMe(k)}>${stTm(k)}<td>${st3(q.sov)}</td><td>${st3(q.sos)}</td><td>${q.net>0?'+':q.net<0?'−':''}${Math.abs(q.net)}</td></tr>`}).join('')}</tbody></table>`}
 const stMore=(id,x)=>`<details class="sdx" data-ptb="${E(id)}"${PTBO.has(id)?' open':''}><summary><span class="c">Tiebreakers</span><span class="o">Hide tiebreakers</span></summary>${x}</details>`;
-const STNOTE='Green means the team on the left has the edge. Teams beaten: combined winning percentage of the teams they beat (strength of victory). All opponents: the same for everyone they\'ve played (strength of schedule). Tap a team for its remaining games.';
+const STNOTE='Green means the team on the left has the edge. Teams beaten is the NFL\'s strength of victory, and All opponents is strength of schedule. Tap a team for its remaining games.';
 function standingsHtml(P,cf){
  const divs=[...new Set(TORD.map(k=>P.teams[k].div))].filter(d=>cf==='ALL'||d.startsWith(cf)).sort();
  return divs.map(d=>{const ts=TORD.filter(k=>P.teams[k].div===d).sort((a,b)=>P.teams[a].drank_now-P.teams[b].drank_now);
@@ -2884,4 +2886,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=2d6809391d"></script></body></html>
+<script src="groups.js?v=22cc6d3e71"></script></body></html>
