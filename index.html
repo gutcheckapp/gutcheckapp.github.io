@@ -581,13 +581,21 @@ header .hr{display:flex;align-items:center;gap:10px}
 .sdx>summary{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;margin-top:4px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg2);color:var(--ink);font:800 14px Archivo,sans-serif;cursor:pointer;list-style:none}
 .sdx>summary::-webkit-details-marker{display:none}.sdx>summary:after{content:"▼";color:var(--yel);font-size:12px}.sdx[open]>summary:after{content:"▲"}
 .ppx .pseg.three{grid-template-columns:repeat(3,1fr)}
+.ppx .ptcv{all:unset;margin-left:5px;font:700 10px/1 Archivo,sans-serif;color:var(--yel);flex:none}.ppx .ptcv:before{content:"▼"}.ppx [aria-expanded=true] .ptcv:before{content:"▲"}
+.ppx .stm .ptcv{margin-left:-3px}.tapr{cursor:pointer}
+.pleft{margin:-2px 0 10px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg2);color:var(--ink);text-align:left;white-space:normal}.sdt .sdl>td{padding:0 0 4px;border-top:0}.sdl .pleft{margin:0 0 6px}
+.pleft .plh{display:block;font:800 13px Archivo,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--yel)}
+.pleft ul{list-style:none;margin:4px 0 0;padding:0}.pleft li{display:flex;align-items:center;gap:7px;padding:7px 0;border-top:1.5px solid var(--rule);font:600 13px Archivo,sans-serif}.pleft li:first-child{border-top:0}
+.pleft .wk{color:var(--mute);min-width:36px;white-space:nowrap}.pleft .va{min-width:16px;color:var(--mute)}.pleft .badge{width:26px;height:26px;font-size:9px;border-radius:7px;flex:none}
+.pleft .op1{flex:1;min-width:0}.pleft .op1 b{font:800 17px "Archivo Narrow",sans-serif}.pleft .op1 small{font:600 13px Archivo,sans-serif;color:var(--mute);white-space:nowrap}.pleft .wh{text-align:right;color:var(--mute);font-size:12px}
+.pleft p{margin:2px 0 0;font-size:12px;color:var(--mute)}.pleft button{width:100%;min-height:44px;margin-top:8px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);font:800 14px Archivo,sans-serif}.pleft button span{color:var(--yel)}
 .sdscroll{overflow-x:auto}.sdt.many .badge{display:none}.sdt.many .stm{font-size:16px;min-height:38px}.sdt.many td{font-size:15px}.sdt.many thead th{padding:4px 1px;font-size:10px}.sdt.many tbody th{position:sticky;left:0;background:var(--bg)}
 .sdt .stm i{font:800 18px "Archivo Narrow",sans-serif;font-style:normal;min-width:12px;text-align:center}
 .sdt .wcut td{padding:6px 0 4px;border-top:0;color:var(--yel);font:800 12px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase}.sdt .wcut span{display:flex;align-items:center;gap:8px}.sdt .wcut span:before,.sdt .wcut span:after{content:"";flex:1;height:2px;background:var(--yel);opacity:.5}
 .sdn{margin:4px 6px 6px;font:500 13px/1.4 Archivo,sans-serif;color:var(--mute)}
 .sdx .o,.sdx[open] .c{display:none}.sdx[open] .o{display:inline}
 .sdx h3{margin:14px 6px 4px;font:800 13px Archivo,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--yel)}
-@media(max-width:375px){.sdt thead th{font-size:10px}.sdt .stm{gap:6px;padding-left:2px}}
+@media(max-width:375px){.sdt thead th{font-size:10px}.sdt td{padding-left:2px;padding-right:2px}.sdt.wcs .stm b{font-size:17px}.sdt .stm{gap:6px;padding-left:2px}}
 .ppx .src{font:500 12px/1.4 Archivo,sans-serif;color:var(--mute);margin:10px 2px 0}
 /* Yellow sections on every main screen (Brian 2026-12-11): the home's broken-border boxes */
 tr.wkgo{cursor:pointer}.stick tbody tr.wkgo:nth-child(even) td{background:rgba(255,255,255,.10)}:root[data-pal=day] .stick tbody tr.wkgo:nth-child(even) td,:root[data-pal=concrete] .stick tbody tr.wkgo:nth-child(even) td{background:rgba(0,0,0,.07)}tr.wkgo:active td,tr.wkgo:focus-visible td{background:rgba(255,214,10,.10)}.wkch{display:inline-block;margin-left:8px;color:var(--yel);font-weight:800;font-size:1.15em;line-height:1}
@@ -1004,6 +1012,7 @@ html.big .bigbtn:hover{opacity:1}
 :root[data-gl] .ppx .ph2,
 :root[data-gl] .sdt thead th,
 :root[data-gl] .sdx h3,
+:root[data-gl] .pleft .plh,
 :root[data-gl] .sdt .wcut td,
 :root[data-gl] .ppx .cut,
 :root[data-gl] fieldset.gsec>legend,
@@ -1036,15 +1045,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='ae80249e37';
+<script>window.GC_BUILD='92218b0617';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=ae80249e37"></script>
-<script src="sb-config.js?v=ae80249e37"></script>
-<script src="stats.js?v=ae80249e37"></script>
+<script src="core.js?v=92218b0617"></script>
+<script src="sb-config.js?v=92218b0617"></script>
+<script src="stats.js?v=92218b0617"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1831,9 +1840,17 @@ let PIC=false,PICC=null,PSTD='';const PTBO=new Set();   // PSTD: '' seeds, 'd' d
 // standings by division (Brian picked B, 2026-12-26): record, division, conference; tap for the rest of the tiebreakers.
 // All of it comes from playoffs.json (st), the same results and NFL-rules order (drank_now) as the seeds.
 // 'w' = wild card: everyone not leading a division, in the NFL wild card order (st.wc), with the wild card tiebreakers.
+// tap a team anywhere on the Playoff Picture: its remaining opponents open under the row (PTX: teams open), with a way to its own screen
+const PTX=new Set(),hasLeft=k=>!!((L.D.po.teams[k].st||{}).left);
+const ptBtn=k=>hasLeft(k)?`data-pexp="${k}" aria-expanded="${PTX.has(k)}"`:`data-pteam="${k}"`,ptCv=k=>hasLeft(k)?'<em class="ptcv" aria-hidden="true"></em>':'';
+function leftHtml(P,k){if(!PTX.has(k)||!hasLeft(k))return '';const gs=P.teams[k].st.left;
+ // the league sets Week 18 days and times after Week 17, so until then the file only has placeholders
+ const when=g=>g[0]===18&&P.week<18?'Date TBD':shortWhen({d:g[3],t:g[4]});
+ return `<div class="pleft"><b class="plh">${gs.length?`${gs.length} game${gs.length>1?'s':''} left`:'No games left'}</b>${gs.length?`<ul>${gs.map(g=>`<li><span class="wk">Wk ${g[0]}</span><span class="va">${g[2]===1?'vs':g[2]===2?'vs*':'at'}</span>${badge(g[1],1)}<span class="op1"><b>${E(nick(g[1]))}</b> <small>${recTxt(P.teams[g[1]])}</small></span><span class="wh">${E(when(g))}</span></li>`).join('')}</ul>${gs.some(g=>g[2]===2)?'<p>* neutral field</p>':''}`:''}<button data-pteam="${k}">${E(nick(k))} odds and rooting guide <span aria-hidden="true">›</span></button></div>`}
+const leftRow=(P,k,n)=>{const h=leftHtml(P,k);return h?`<tr class="sdl"><td colspan="${n}">${h}</td></tr>`:''};
 const stR=a=>`${a[0]}–${a[1]}${a[2]?'–'+a[2]:''}`,stN=a=>a[0]+a[1]+a[2],stP=a=>(a[0]+a[2]/2)/Math.max(1,stN(a)),st3=x=>x>=1?'1.000':x.toFixed(3).slice(1);
 const stMe=k=>k===MYT?' class="me"':'',stTm=k=>`<th scope="row"><span class="stm">${badge(k,1)}<b>${k}</b></span></th>`;
-const stLink=(k,n)=>`<th scope="row"><button class="stm" data-pteam="${k}">${n?`<i>${n}</i>`:''}${badge(k,1)}<b>${E(nick(k))}</b></button></th>`;
+const stLink=(k,n)=>`<th scope="row"><button class="stm" ${ptBtn(k)}>${n?`<i>${n}</i>`:''}${badge(k,1)}<b>${E(nick(k))}</b>${ptCv(k)}</button></th>`;
 // a grid of every team against every other: green = the team on the left has the edge, red = the team on top does
 function stGrid(ts,cell){return `<div class="sdscroll"><table class="sdt grid${ts.length>4?' many':''}"><thead><tr><td></td>${ts.map(k=>`<th>vs ${k}</th>`).join('')}</tr></thead><tbody>${ts.map(k=>`<tr${stMe(k)}>${stTm(k)}${ts.map(x=>{if(x===k)return '<td class="x"></td>';const[v,e]=cell(k,x);return `<td class="${e>0?'up':e<0?'dn':''}">${v}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}
 function stBreakers(P,ts,wc){const S=k=>P.teams[k].st;
@@ -1843,16 +1860,16 @@ function stBreakers(P,ts,wc){const S=k=>P.teams[k].st;
  return `<h3>Head to head</h3>${stGrid(ts,h2h)}${S(ts[0]).g?`<h3>Common games</h3><p class="sdn">Each team's record against the opponents both teams have.</p>${stGrid(ts,com)}`:''}
   <h3>If they're still tied</h3><table class="sdt"><thead><tr><td></td><th>Teams beaten</th><th>All opponents</th><th>Points +/−</th></tr></thead><tbody>${ts.map(k=>{const q=S(k);return `<tr${stMe(k)}>${stTm(k)}<td>${st3(q.sov)}</td><td>${st3(q.sos)}</td><td>${q.net>0?'+':q.net<0?'−':''}${Math.abs(q.net)}</td></tr>`}).join('')}</tbody></table>`}
 const stMore=(id,x)=>`<details class="sdx" data-ptb="${E(id)}"${PTBO.has(id)?' open':''}><summary><span class="c">Tiebreakers</span><span class="o">Hide tiebreakers</span></summary>${x}</details>`;
-const STNOTE='Green means the team on the left has the edge. Teams beaten: combined winning percentage of the teams they beat (strength of victory). All opponents: the same for everyone they\'ve played (strength of schedule). Tap a team for its odds and rooting guide.';
+const STNOTE='Green means the team on the left has the edge. Teams beaten: combined winning percentage of the teams they beat (strength of victory). All opponents: the same for everyone they\'ve played (strength of schedule). Tap a team for its remaining games.';
 function standingsHtml(P,cf){
  const divs=[...new Set(TORD.map(k=>P.teams[k].div))].filter(d=>cf==='ALL'||d.startsWith(cf)).sort();
  return divs.map(d=>{const ts=TORD.filter(k=>P.teams[k].div===d).sort((a,b)=>P.teams[a].drank_now-P.teams[b].drank_now);
-  return `<fieldset class="gsec"><legend>${E(d)}</legend><table class="sdt"><thead><tr><th>Team</th><th>W–L</th><th>Div</th><th>Conf</th></tr></thead><tbody>${ts.map(k=>{const t=P.teams[k];return `<tr${stMe(k)}>${stLink(k)}<td class="big">${recTxt(t)}</td><td>${stR(t.st.d)}</td><td>${stR(t.st.c)}</td></tr>`}).join('')}</tbody></table>${stMore(d,stBreakers(P,ts))}</fieldset>`}).join('')+
+  return `<fieldset class="gsec"><legend>${E(d)}</legend><table class="sdt"><thead><tr><th>Team</th><th>W–L</th><th>Div</th><th>Conf</th></tr></thead><tbody>${ts.map(k=>{const t=P.teams[k];return `<tr${stMe(k)}>${stLink(k)}<td class="big">${recTxt(t)}</td><td>${stR(t.st.d)}</td><td>${stR(t.st.c)}</td></tr>${leftRow(P,k,4)}`}).join('')}</tbody></table>${stMore(d,stBreakers(P,ts))}</fieldset>`}).join('')+
   `<p class="src">Teams level on record are listed in the order the NFL tiebreaker rules put them today: head to head, division record, common games, conference record, then the rest. ${STNOTE}</p>`}
 function wildHtml(P,cf){
  return ['AFC','NFC'].filter(c=>cf==='ALL'||c===cf).map(c=>{const all=TORD.filter(k=>P.teams[k].conf===c&&P.teams[k].st.wc).sort((a,b)=>P.teams[a].st.wc-P.teams[b].st.wc),out=all.filter(k=>P.teams[k].epo&&!P.teams[k].seed_now),ts=all.filter(k=>!out.includes(k));
   const odds=t=>t.cpo?'<span class="pill in">IN</span>':t.epo?'<span class="pill out">OUT</span>':oddsTxt(t.po);
-  return `<fieldset class="gsec"><legend>${c} wild card</legend><table class="sdt wcs"><thead><tr><th>Seed and team</th><th>W–L</th><th>Conf</th><th>Playoffs</th></tr></thead><tbody>${ts.map((k,i)=>{const t=P.teams[k];return `${i&&!t.seed_now&&P.teams[ts[i-1]].seed_now?'<tr class="wcut"><td colspan="4"><span>Chasing</span></td></tr>':''}<tr${stMe(k)}>${stLink(k,t.seed_now||'–')}<td class="big">${recTxt(t)}</td><td>${stR(t.st.c)}</td><td>${odds(t)}</td></tr>`}).join('')}</tbody></table>
+  return `<fieldset class="gsec"><legend>${c} wild card</legend><table class="sdt wcs"><thead><tr><th>Seed and team</th><th>W–L</th><th>Conf</th><th>Playoffs</th></tr></thead><tbody>${ts.map((k,i)=>{const t=P.teams[k];return `${i&&!t.seed_now&&P.teams[ts[i-1]].seed_now?'<tr class="wcut"><td colspan="4"><span>Chasing</span></td></tr>':''}<tr${stMe(k)}>${stLink(k,t.seed_now||'–')}<td class="big">${recTxt(t)}</td><td>${stR(t.st.c)}</td><td>${odds(t)}</td></tr>${leftRow(P,k,4)}`}).join('')}</tbody></table>
   ${out.length?`<p class="sdn">Out of the playoffs: ${out.map(k=>E(nick(k))).join(', ')}.</p>`:''}${stMore(c+' wild card',stBreakers(P,ts,1))}</fieldset>`}).join('')+
   `<p class="src">Everyone who isn't leading a division, in wild card order today. Ties go to head to head, then conference record, common games (at least four), then the rest. Teams from the same division use the division tiebreakers first. With three or more teams tied, head to head only counts if one team beat, or lost to, all the others. ${STNOTE}</p>`}
 function pictureView(){const P=L.D.po;
@@ -1866,15 +1883,17 @@ function pictureView(){const P=L.D.po;
  const po=t=>t.cpo?'<span class="pill in">IN</span>':t.epo?'<span class="pill out">OUT</span>':oddsTxt(t.po);
  const F=L.D.fut&&L.D.fut.sb||{},sb=k=>{const f=F[k];return !f||P.teams[k].epo?'—':(f.o>0?'+':'')+f.o.toLocaleString('en-US')};
  const row=k=>{const t=P.teams[k];
-  return `<button class="pr ${k===MYT?'me':''}${sn(k)?'':' ns'}" data-pteam="${k}"${cf!=='ALL'&&sn(k)?` aria-label="${sn(k)} seed, ${E(nick(k))}, ${recTxt(t)}"`:''}>${cf==='ALL'||!sn(k)?'':`<span class="n">${sn(k)}</span>`}<span class="tm">${badge(k,1)}<span><b>${E(nick(k))}</b><small>${cf==='ALL'?t.conf+' · ':''}${recTxt(t)}${cf!=='ALL'&&sn(k)>=1&&sn(k)<=4?' · '+E(t.div.split(' ')[1]):''}</small></span></span><span class="pc">${po(t)}${t.cpo||t.epo?'':`<i><u style="width:${Math.round(t.po*100)}%"></u></i>`}</span>${(v=>`<span class="vg${v.length>7?' sm':''}">${v}</span>`)(sb(k))}</button>`};
+  return `<button class="pr ${k===MYT?'me':''}${sn(k)?'':' ns'}" ${ptBtn(k)}${cf!=='ALL'&&sn(k)?` aria-label="${sn(k)} seed, ${E(nick(k))}, ${recTxt(t)}"`:''}>${cf==='ALL'||!sn(k)?'':`<span class="n">${sn(k)}</span>`}<span class="tm">${badge(k,1)}<span><b>${E(nick(k))}</b><small>${cf==='ALL'?t.conf+' · ':''}${recTxt(t)}${cf!=='ALL'&&sn(k)>=1&&sn(k)<=4?' · '+E(t.div.split(' ')[1]):''}${ptCv(k)}</small></span></span><span class="pc">${po(t)}${t.cpo||t.epo?'':`<i><u style="width:${Math.round(t.po*100)}%"></u></i>`}</span>${(v=>`<span class="vg${v.length>7?' sm':''}">${v}</span>`)(sb(k))}</button>${leftHtml(P,k)}`};
  const hd=()=>`<div class="ph2" aria-hidden="true">${cf==='ALL'?'':'<span>Seed</span>'}<span>Team</span><span>Playoffs</span><span>Super Bowl</span></div>`;
  const has=TORD.every(k=>P.teams[k].st),hasW=has&&TORD.some(k=>P.teams[k].st.wc),std=has&&(PSTD==='w'?hasW&&'w':PSTD)||'';   // older published data has no st, or no wild card order (st.wc)
  const sw=has?`<div class="pseg${hasW?' three':''}" role="group" aria-label="View">${[['',cf==='ALL'?'Odds':'Seeds'],['d',hasW?'Divisions':'Standings'],...(hasW?[['w','Wild card']]:[])].map(([v,l])=>`<button data-pstd="${v}" aria-pressed="${std===v}">${l}</button>`).join('')}</div>`:'';
  return `<div class="ppx${cf==='ALL'?' all':''}"><div class="ptabs" role="group" aria-label="Conference">${['ALL','AFC','NFC'].map(c=>`<button data-pconf="${c}" aria-pressed="${c===cf}">${c==='ALL'?'All':c}</button>`).join('')}</div>
   ${sw}${std==='w'?wildHtml(P,cf):std?standingsHtml(P,cf):`<p class="pnow">${cf==='ALL'?'Most likely to make the playoffs first':`${cf} seeds if the season ended today`}</p>
   ${secs.map(([h,ks],i)=>`<fieldset class="gsec"><legend>${h}</legend>${i?'':hd()}${ks.map(row).join('')}</fieldset>`).join('')}
-  <p class="src">${cf==='ALL'?'':'Seeds: the four division winners are 1 to 4 and the three best other records are 5 to 7, with ties broken by the NFL tiebreaker rules. '}Playoffs: our odds from ${Number(P.nsim||50000).toLocaleString('en-US')} simulated seasons using Vegas point spreads for every game left. Super Bowl: Vegas odds to win it all, the middle of US sportsbooks${L.D.fut?', updated '+E(new Date(L.D.fut.updated.replace(' UTC','Z').replace(' ','T')).toLocaleDateString('en-US',{month:'short',day:'numeric'})):''}. Tap a team for its odds and rooting guide.</p>`}</div>`}
-function bindPicture(){document.querySelectorAll('[data-pstd]').forEach(b=>b.onclick=()=>{PSTD=b.dataset.pstd;render()});
+  <p class="src">${cf==='ALL'?'':'Seeds: the four division winners are 1 to 4 and the three best other records are 5 to 7, with ties broken by the NFL tiebreaker rules. '}Playoffs: our odds from ${Number(P.nsim||50000).toLocaleString('en-US')} simulated seasons using Vegas point spreads for every game left. Super Bowl: Vegas odds to win it all, the middle of US sportsbooks${L.D.fut?', updated '+E(new Date(L.D.fut.updated.replace(' UTC','Z').replace(' ','T')).toLocaleDateString('en-US',{month:'short',day:'numeric'})):''}. Tap a team for its remaining games.</p>`}</div>`}
+function bindPicture(){document.querySelectorAll('[data-pexp]').forEach(b=>{const f=()=>{const k=b.dataset.pexp;PTX[PTX.has(k)?'delete':'add'](k);render();document.querySelector(`[data-pexp="${k}"]`)?.focus({preventScroll:true})};
+  const tr=b.closest('tr');(tr||b).onclick=f;if(tr)tr.classList.add('tapr')});
+ document.querySelectorAll('[data-pstd]').forEach(b=>b.onclick=()=>{PSTD=b.dataset.pstd;render()});
  document.querySelectorAll('[data-ptb]').forEach(d=>d.ontoggle=()=>{PTBO[d.open?'add':'delete'](d.dataset.ptb)});
  document.querySelectorAll('[data-pconf]').forEach(b=>b.onclick=()=>{PICC=b.dataset.pconf;render()});
  document.querySelectorAll('[data-pteam]').forEach(b=>b.onclick=()=>{const T=b.dataset.pteam;PIC=false;
@@ -2844,4 +2863,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=ae80249e37"></script></body></html>
+<script src="groups.js?v=92218b0617"></script></body></html>
