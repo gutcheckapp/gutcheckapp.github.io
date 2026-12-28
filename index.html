@@ -1060,15 +1060,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='8b01d7ab00';
+<script>window.GC_BUILD='a43ccdecfd';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=8b01d7ab00"></script>
-<script src="sb-config.js?v=8b01d7ab00"></script>
-<script src="stats.js?v=8b01d7ab00"></script>
+<script src="core.js?v=a43ccdecfd"></script>
+<script src="sb-config.js?v=a43ccdecfd"></script>
+<script src="stats.js?v=a43ccdecfd"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2096,7 +2096,7 @@ function roadHead(t,T,goal){
  if(!r.remaining)return null;
  if(g.destiny)return {cls:'good',html:`<b>The ${N} control their own destiny.</b> Win out and they ${nm}.`};
  if(g.unsure&&!g.need)return {cls:'good',html:`<b>Win out and the ${N} got in every time in our simulations.</b> The math can't guarantee it yet, because some tiebreaker combinations are still open.`};
- if(g.need)return {cls:'',html:`<b>A sure way in: win out, and ${g.need.map(c=>E(condTxt(c,T))).join(', and ')}.</b> ${g.unsure?`Winning out alone got it done in every one of our simulations; this is the help that makes it mathematically certain.`:`Less help can still work; every result below improves the odds.`}${g.p_need!=null?`<br><span class="note">If the ${N} win out, that help comes through about ${pctTxt(g.p_need)} of the time.</span>`:''}`};
+ if(g.need)return {cls:'',html:`<b>A sure way in: win out, and ${g.need.map(c=>E(condTxt(c,T))).join(', and ')}.</b> ${g.unsure?`Winning out alone got it done in every one of our simulations; this is the help that makes it mathematically certain.`:`Less help can still work.`}${g.p_need!=null?`<br><span class="note">If the ${N} win out, that help comes through about ${pctTxt(g.p_need)} of the time.</span>`:''}`};
  if(g.helps&&g.winout>0)return {cls:'',html:`<b>The ${N} need help.</b> Even winning out only gets it done ${woTxt(g.winout)} of the time. What helps most: ${g.helps.map(c=>E(condTxt(c,T))).join('; ')}.`};
  return {cls:'bad',html:`Even winning out isn't enough in our simulations, but it isn't mathematically over.`}}
 // final week: every way to get there, from checking each win / tie / loss result (no simulations)
@@ -2132,7 +2132,7 @@ function seasonBlock(t,T,goal,c){
   ${hd?`<p class="rd ${hd.cls}">${hd.html}</p>`:''}${scenBlock(t,T,goal)}
   ${r.remaining&&!done&&!dead?`<p class="note">${r.remaining} game${r.remaining>1?'s':''} left · chance the ${E(nick(T))} win out: ${pctTxt(r.p_winout)}${firstSure?` · ${firstSure.w}–${firstSure.l}${t.tie?'–'+t.tie:''} or better almost certainly does it`:''}</p>`:''}
   ${done||dead?'':mustBlock(t,T,goal)}
-  ${rows?`<details class="sec" data-sec="road"><summary><span class="sx" aria-hidden="true">+</span><b>${(m=>m&&(m.one.length||m.any.length))(((r[goal]||{}).musts))?'Other games that help':'Every game that helps'}</b><small class="note">${its.length} game${its.length>1?'s':''}</small></summary><div class="sb"><ul class="ckl">${rows}</ul>${forced?`<p class="note">For other games, the odds shown assume the ${E(nick(T))} win out: that's what each result is worth on top of winning every game.</p>`:''}</div></details>`:''}
+  
   ${tb.length>1&&!done&&!dead?`<details class="sec" data-sec="rtb"><summary><span class="sx" aria-hidden="true">+</span><b>What record gets the ${E(nick(T))} there</b></summary><div class="sb"><table class="ls rtb"><thead><tr><th>Final record</th><th class="n">How likely</th><th class="n">Then ${E(GOALS[goal][0].toLowerCase())}</th></tr></thead><tbody>${tb.map(x=>`<tr><td>${x.w}–${x.l}${t.tie?'–'+t.tie:''}</td><td class="n">${pctTxt(x.n)}</td><td class="n"><span class="rbar"><i style="width:${Math.round(x[key]*100)}%"></i></span><span class="rpc">${pctTxt(x[key])}</span></td></tr>`).join('')}</tbody></table></div></details>`:''}
  </section></fieldset>`}
 function roadBlock(t,T,goal){
@@ -2964,4 +2964,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=8b01d7ab00"></script></body></html>
+<script src="groups.js?v=a43ccdecfd"></script></body></html>
