@@ -353,6 +353,7 @@ header .hr{display:flex;align-items:center;gap:10px}
 .pkp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:3px}.pkp em{font-style:normal;font:800 20px/1.1 "Archivo Narrow",sans-serif;color:var(--yel);letter-spacing:.02em}:root[data-gl] .pkp em{color:var(--ytx)}
 .sidebtn .sbk,.oubtn .sbk{display:block;font:600 12px Archivo,sans-serif;font-style:normal;opacity:.85;margin-top:2px}small.gbk{display:block;color:var(--mute);font:600 12px Archivo,sans-serif;margin-top:2px}
 .pkmv{display:flex;flex-direction:column;gap:2px}.pkmv button{min-height:24px;width:34px;padding:0;font-size:11px;line-height:1}.pkrm{min-height:40px;width:36px;padding:0}
+.shlk{flex:none;font:700 14px Archivo,sans-serif;color:var(--mute);white-space:nowrap}.shwarn{border:2px solid var(--yel);border-radius:12px;padding:10px 12px;margin:10px 0 0;font:500 15px/1.35 Archivo,sans-serif;color:var(--ink)}.shwarn b{display:block;font:800 19px "Archivo Narrow",sans-serif;margin-bottom:2px}
 .pklk{flex:none;font:700 13px Archivo,sans-serif;color:var(--mute)}.pks li.kept{touch-action:auto}.pks li.kept .pkrow{border-color:var(--rule);cursor:default}
 .rwin{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rwin button{min-height:44px;padding:0 12px;border-radius:22px;font-size:15px;font-weight:700;background:var(--bg2);border:1px solid var(--rule);color:var(--ink)}.rwin button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:var(--on)}
 .pkx{display:flex;justify-content:flex-end;margin-top:8px}.pkx button{min-height:40px;font-size:14px}
@@ -1062,15 +1063,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='8a11e06cfd';
+<script>window.GC_BUILD='78c69ad45b';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=8a11e06cfd"></script>
-<script src="sb-config.js?v=8a11e06cfd"></script>
-<script src="stats.js?v=8a11e06cfd"></script>
+<script src="core.js?v=78c69ad45b"></script>
+<script src="sb-config.js?v=78c69ad45b"></script>
+<script src="stats.js?v=78c69ad45b"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1335,7 +1336,7 @@ function gut(){
    <div class="p2s"><button data-s="-1" aria-label="${E('Half point toward the '+nick(g.a))}">◀</button><button class="ev" data-f="pk" aria-pressed="${fav==='pk'}">EVEN</button><button data-s="1" aria-label="${E('Half point toward the '+nick(g.h))}">▶</button></div>
    <button class="commit lk" data-rev="${E(g.id)}" ${set?'':'disabled'}>Lock my line</button>
    <button class="skipl" data-skip="${E(g.id)}">Seen the Vegas line? Just pick a side</button></div>`};
- const pickBlock=g=>{const v=gut.picks[g.id],l=v.rl??g.l,diff=Math.round((v.m-l)*10)/10,read=v.qp||diff===0?null:(diff>0?g.h:g.a),s=st(g),locked=s==='D',shut=locked||closed(g),side=sideOf(g,v),res=locked&&side?L.cover(g,side,L.gradeLine(g,v,side)):null;
+ const pickBlock=g=>{const v=gut.picks[g.id],l=v.rl??g.l,diff=Math.round((v.m-l)*10)/10,read=v.qp||diff===0?null:(diff>0?g.h:g.a),s=st(g),locked=s==='D',shr=!!v.sh&&!locked,shut=locked||closed(g)||shr,side=sideOf(g,v),res=locked&&side?L.cover(g,side,L.gradeLine(g,v,side)):null;
   const cf=JUSTREV===g.id&&!v.qp,fl=cf?' cflip':JUSTREV===g.id?' flip':'';
   // gut stamp: how close your blind line was to Vegas (personal only)
   const gap=Math.abs(diff),stamp=v.qp?'':gap===0?'<i class="gstamp dead">DEAD ON<small>EXACTLY VEGAS</small></i>'
@@ -1348,15 +1349,16 @@ function gut(){
   const bkOf=t=>side===t?(v.bestB&&v.bestB.side===t?v.bestB:null):shut?null:L.bestLine(g,t,L.store.state.books),lfor=t=>{if(side===t)return L.gradeLine(g,v,t);const b=bkOf(t);return b?(t===g.h?-b.pt:b.pt):l};
   const sb=t=>{const c=tc(t),on=side===t,lt=lfor(t),bk=bkOf(t);return `<button class="sidebtn${on?' on':''}${side&&!on?' dim':''}" data-side="${E(t)}" aria-pressed="${on}" ${shut?'disabled':''} style="--tc1:${c[0]};--tc2:${c[1]};--tct:${c[2]}">${on?'<small>✓ YOUR PICK</small>':''}<b>${E(sideTxt(g,t,lt))}</b><em class="sbx">${E(spreadMeans(t===g.h?-lt:lt))}</em>${bk?`<em class="sbk">${on?'Locked at':'Best at'} ${E(bk.t)}</em>`:''}</button>`};
   const stl=locked?(side?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:'<b>Locked.</b>'):'')
+   :shr?`<b class="ok">🔒 Locked.</b> You shared this pick. ${bkLine(v.bestB)}`
    :closed(g)?'Kicked off without a pick.'
    :v.dec&&v.dec!=='pass'?`<b class="ok">Saved.</b> ${bkLine(v.bestB)} Change it until ${E(shortKick(g))}.`
    :v.dec?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:g.bk?'Your pick locks in the best line from your sportsbooks.':'';
   return `<div class="p2${cf?' cflip':''}">${box}${say?`<p class="p2y">${say}</p>`:''}<div class="sides">${sb(g.a)}${sb(g.h)}</div>
    ${shut&&v.dec!=='pass'?'':`<button class="nopick" data-side="pass" aria-pressed="${v.dec==='pass'}" ${shut?'disabled':''}>${v.dec==='pass'?'✓ No pick':'No pick'}</button>`}
-   ${window.GR?GR.starBtn(g,v,side,shut):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
+   ${window.GR?GR.starBtn(g,v,side,locked||closed(g)):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
  // over/under (Brian 2026-12-18, option A): optional step after the spread pick. Set your total blind, lock it,
  // then Vegas's total shows and you pick Over / Under / No pick. Own record; never part of rank or groups.
- const ouBlock=g=>{const v=L.ouOf(gut,g.id)||{},shut=closed(g)||st(g)==='D';
+ const ouBlock=g=>{const v=L.ouOf(gut,g.id)||{},shut=closed(g)||st(g)==='D'||!!v.sh;
   if(!L.ouRev(v)){const t=v.tm,set=t!=null,av=ouAvg(g),cur=set?t:av.v;
    // where your total starts (Brian 2026-12-18: tapping + or − and having it jump to a number was confusing)
    const why=`<p class="ouav">${set?'':'Starting point: '}these two teams' games average <b>${av.v}</b> points this season${av.n<4?' (NFL average)':''}</p>`;
@@ -1375,11 +1377,11 @@ function gut(){
   const obk=k=>v.ou===k?(v.gt&&v.gt.ou===k?v.gt:null):shut?null:L.bestTot(g,k,L.store.state.books);
   const ob=k=>{const on=v.ou===k,bk=obk(k),t=on?L.gradeTot(v):bk?bk.pt:rt,lo=Math.floor(t)+(t%1?1:0)+(k==='o'?(t%1?0:1):0),hi=Math.ceil(t)-(t%1?1:0)-(k==='u'?(t%1?0:1):0);
    return `<button class="oubtn${on?' on':''}${v.ou&&v.ou!=='pass'&&!on?' dim':''}" data-ou="${k}" aria-pressed="${on}" ${shut?'disabled':''}>${on?'<small>✓ YOUR PICK</small>':''}<b>${k==='o'?'Over':'Under'} ${t}</b><em>${k==='o'?`${lo} or more points`:`${hi} or fewer points`}</em>${bk?`<em class="sbk">${on?'Locked at':'Best at'} ${E(bk.t)}</em>`:''}</button>`};
-  const stl=st(g)==='D'?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span> <span class="note">${g.as_+g.hs} points scored</span>`:''):shut?(v.ou?'':'Kicked off without a pick.'):v.ou&&v.ou!=='pass'?`<b class="ok">Saved.</b> ${bkLine(v.gt&&v.gt.ou===v.ou?v.gt:null)} Change it until ${E(shortKick(g))}.`:v.ou?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:g.tb?'Your pick locks in the best total from your sportsbooks.':'';
+  const stl=st(g)==='D'?(res?`<span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span> <span class="note">${g.as_+g.hs} points scored</span>`:''):v.sh?'<b class="ok">🔒 Locked.</b> You shared this pick.':shut?(v.ou?'':'Kicked off without a pick.'):v.ou&&v.ou!=='pass'?`<b class="ok">Saved.</b> ${bkLine(v.gt&&v.gt.ou===v.ou?v.gt:null)} Change it until ${E(shortKick(g))}.`:v.ou?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:g.tb?'Your pick locks in the best total from your sportsbooks.':'';
   return `<div class="p2"><div class="p2v${fl}${BOXV}${stamp?' hasst':''}">${v.tq?'':`<div class="y"><span>You</span><b>${v.tm} points</b></div>`}<div><span>Vegas</span><b>${rt} points</b></div>${stamp}</div>${say?`<p class="p2y">${say}</p>`:''}
    ${st(g)==='D'&&v.tm!=null&&!v.tq&&v.tm===g.hs+g.as_?`<div class="cv nail"><b>Nailed it!</b><span>Your total was exactly the ${v.tm} points scored · Vegas ${rt}</span></div>`:''}
    <div class="oupair">${ob('o')}${ob('u')}</div>${shut&&v.ou!=='pass'?'':`<button class="nopick" data-ou="pass" aria-pressed="${v.ou==='pass'}" ${shut?'disabled':''}>${v.ou==='pass'?'✓ No pick':'No pick'}</button>`}${stl?`<p class="stl">${stl}</p>`:''}</div>`};
- const ouSum=g=>{const v=L.ouOf(gut,g.id)||{},res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
+ const ouSum=g=>{const v=L.ouOf(gut,g.id)||{},res=L.ouRes(g,v),ch=!closed(g)&&st(g)!=='D'?v.sh?SHLK:`<button class="ouchg" data-tchg>${v.tsk?'Add it':'Change'}</button>`:'';
   if(v.tsk||!L.ouRev(v))return `<div class="gsum"><span>Over/under</span><b>Skipped</b>${ch}</div>`;
   const pk=v.ou==='o'?`Over ${L.gradeTot(v)}`:v.ou==='u'?`Under ${L.gradeTot(v)}`:'No pick';
   return `<div class="gsum"><span>${v.tq?'Vegas '+v.rt:'Your total '+v.tm}</span><b>${pk}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${(v.ou==='o'||v.ou==='u')&&v.gt&&v.gt.ou===v.ou?`<small class="gbk">${bkTag(v.gt)}</small>`:''}</b>${ch}</div>`};
@@ -1416,7 +1418,7 @@ function gut(){
   const pickTxt=()=>!v||!v.dec?'':v.dec==='pass'?'No pick':E(sideTxt(g,sideOf(g,v),L.gradeLine(g,v,sideOf(g,v))));
   const live2=!closed(g)&&s!=='D';
   const spSum=()=>{const l=v.rl??g.l,res=s==='D'&&v.dec&&v.dec!=='pass'?L.cover(g,sideOf(g,v),L.gradeLine(g,v,sideOf(g,v))):null;
-   return `<div class="gsum2"><span><i class="jck" aria-hidden="true">✓</i>${v.qp?'':`Line ${E(words(g,v.m))} · `}Vegas ${E(words(g,l))}</span><b>${pickTxt()}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${v.dec&&v.dec!=='pass'&&v.bestB&&v.bestB.side===sideOf(g,v)?`<small class="gbk">${bkTag(v.bestB)}</small>`:''}</b>${live2?'<button class="ouchg" data-schg>Change</button>':''}</div>`};
+   return `<div class="gsum2"><span><i class="jck" aria-hidden="true">✓</i>${v.qp?'':`Line ${E(words(g,v.m))} · `}Vegas ${E(words(g,l))}</span><b>${pickTxt()}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${v.dec&&v.dec!=='pass'&&v.bestB&&v.bestB.side===sideOf(g,v)?`<small class="gbk">${bkTag(v.bestB)}</small>`:''}</b>${live2?v.sh?SHLK:'<button class="ouchg" data-schg>Change</button>':''}</div>`};
   const spDone=picked&&live2&&SPOPEN!==g.id&&!!v.dec;
   // over/under: only when it's switched on, Vegas has a total (or you already locked one), and not on practice weeks
   const o=L.ouOf(gut,g.id)||{},ouOn=OUON&&gutWk>=L.D.current_week&&(g.tl!=null||L.ouRev(o))&&!(closed(g)&&!(L.ouRev(o)&&o.ou));
@@ -1589,7 +1591,7 @@ function bindGut(){if(window.GR)GR.bindStar();
  const tch=document.querySelector('[data-tchg]');if(tch)tch.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(v&&v.tsk)L.store.skipTot(id,0);OUOPEN=id;keep(()=>{})};
  document.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>{const id=ONE,v=L.ouOf(L.store.gut(),id);if(!v)return;const k=b.dataset.ou;L.store.setOU(id,v.ou===k&&k!=='pass'?undefined:k);OUOPEN=k&&v.ou!==k?null:id;keep(()=>{});if(gutWk>=L.D.current_week)slateCheck(gutWk)});
  const sp=document.querySelector('[data-act=sharepicks]');if(sp)sp.onclick=()=>sharePicks(gutWk);
- const rw=$('#resetWk');if(rw)rw.onclick=()=>{if(!rw.dataset.sure){rw.dataset.sure=1;rw.textContent='Erase this week’s picks? Tap again';return}L.store.resetWeek(gutWk);toast('Week '+gutWk+' cleared');render();scrollTo(0,0)};
+ const rw=$('#resetWk');if(rw)rw.onclick=()=>{if(!rw.dataset.sure){rw.dataset.sure=1;rw.textContent='Erase this week’s picks? Tap again';return}L.store.resetWeek(gutWk);toast('Week '+gutWk+' cleared'+(topItems(gutWk).some(isSh)?', except picks you shared':''));render();scrollTo(0,0)};
 }
 function picksView(){
  const D=L.D,all=L.store.profiles();
@@ -2548,7 +2550,7 @@ async function shareGuide(T,kind){try{GCS.ev('share-rooting-guide')}catch(e){}if
 }
 
 // ---- picks of the week: rank your locked live picks, share the top N in Gut Check's own colors (not team colors; the rooting guide keeps those); footballs fill in ✓/✕ as games finish
-const PK_MAX=8;
+const PK_MAX=8,SHLK='<span class="shlk">🔒 Shared</span>',isSh=i=>!!(i&&(i.isOU?i.o:i.v).sh);
 function pickItems(w){const gut=L.store.gut();
  return L.weekGames(w).map(g=>{const v=gut.picks[g.id];if(!v||v.mode!=='live'||!v.dec||!L.isRev(gut,g,v))return null;const side=L.betSide(g,v);if(!side)return null;
   const l=L.gradeLine(g,v,side),sp=side===g.h?-l:l,res=g.m!=null?L.cover(g,side,l):null;
@@ -2565,8 +2567,8 @@ function pickDefault(items){return [...items].sort((a,b)=>b.u-a.u||(a.isOU?1:0)-
 const recOf=it=>it.reduce((r,i)=>(i.res==='W'?r.w++:i.res==='L'?r.l++:i.res==='P'?r.p++:0,r),{w:0,l:0,p:0});
 const byKick=(a,b)=>(a.g.d+a.g.t).localeCompare(b.g.d+b.g.t)||(a.isOU?1:0)-(b.isOU?1:0);
 const topShared=w=>{const all=topItems(w);return L.store.getTop(w).map(id=>all.find(i=>i.k===id)).filter(Boolean)};
-// once a shared top pick kicks off it stays on the list at its rank; the rest can still be reordered, swapped or dropped
-function topFix(sel,w,items){const old=L.store.getTop(w),lk=old.map((id,j)=>({id,j})).filter(o=>{const i=items.find(i=>i.k===o.id);return i&&L.started(i.g)}),free=sel.filter(id=>{const i=items.find(i=>i.k===id);return i&&!L.started(i.g)}),out=[];
+// a top pick stays on the list at its rank once you share it (or it kicks off); picks you add after that go around it
+function topFix(sel,w,items){const old=L.store.getTop(w),lk=old.map((id,j)=>({id,j})).filter(o=>{const i=items.find(i=>i.k===o.id);return i&&(L.started(i.g)||isSh(i))}),free=sel.filter(id=>{const i=items.find(i=>i.k===id);return i&&!lk.some(o=>o.id===id)&&!L.started(i.g)}),out=[];
  while(lk.length||free.length){if(lk.length&&(lk[0].j<=out.length||!free.length))out.push(lk.shift().id);else out.push(free.shift())}return out}
 // kickoff windows in Eastern time: Sunday splits into morning / 1 PM / 4 PM / night, other days stay whole
 function winOf(g){const d=new Date(g.d+'T12:00:00'),day=d.toLocaleDateString('en-US',{weekday:'long'}),sh=day.slice(0,3);if(day!=='Sunday'||!g.t)return {k:g.d,s:sh,t:`${day} games`};
@@ -2649,7 +2651,7 @@ function picksText(w,ids){const all=topItems(w),it=ids.map(id=>all.find(i=>i.k==
 async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
  const items=topItems(w);if(!items.length)return toast('Lock a pick first');FUN.set(sharedKey(w));nudgeOff();
  let dr=null;try{dr=JSON.parse(localStorage.getItem('gc.topd')||'null')}catch(e){}
- const off=i=>L.started(i.g),fix=x=>topFix(x,w,items),kept=id=>{const i=items.find(i=>i.k===id);return i&&off(i)};
+ const off=i=>L.started(i.g),fix=x=>topFix(x,w,items),kept=id=>{const i=items.find(i=>i.k===id);return i&&(off(i)||isSh(i))};
  let sel=fix(dr&&dr.k===L.D.season+'-'+w?dr.ids:L.store.getTop(w)),step='rank',size='post';
  const draft=()=>{try{localStorage.setItem('gc.topd',JSON.stringify({k:L.D.season+'-'+w,ids:sel}))}catch(e){}};
  let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
@@ -2667,7 +2669,7 @@ async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
     <span class="pkmv"><button data-mv="-1" aria-label="${E('Move '+i.line+' up')}" ${j?'':'disabled'}>▲</button><button data-mv="1" aria-label="${E('Move '+i.line+' down')}" ${j<sel.length-1?'':'disabled'}>▼</button></span><button class="pkrm" data-rm aria-label="${E('Remove '+i.line)}">✕</button></div></li>`}).join('')}</ol>`:''}
    ${rest.length?`<p class="pkh">${sel.length?'Tap to add':'Tap your picks to rank them, most confident first'} <span class="note">· up to ${PK_MAX}</span></p>
    <ol class="pkr">${rest.map(i=>`<li><button data-pk="${E(i.k)}" aria-pressed="false"><span class="pkn">+</span><span class="pkt">${lab(i)}</span></button></li>`).join('')}</ol>`:''}
-   ${gone||free.length<sel.length?`<p class="note" style="margin:8px 0 0">${free.length<sel.length?'Shared picks lock in at kickoff.':''} ${gone?`${gone} pick${gone===1?'':'s'} already kicked off and can’t be added now. ${gone===1?'It':'They'} still count${gone===1?'s':''} when you share your results.`:''}</p>`:''}
+   ${gone||free.length<sel.length?`<p class="note" style="margin:8px 0 0">${free.length<sel.length?`Picks you shared are locked.${rest.length&&sel.length<PK_MAX?' You can still add more.':''}`:''} ${gone?`${gone} pick${gone===1?'':'s'} already kicked off and can’t be added now. ${gone===1?'It':'They'} still count${gone===1?'s':''} when you share your results.`:''}</p>`:''}
    ${free.length||rest.length?`<div class="pkx"><button data-pka>${free.length?'Clear':'Add all'}</button></div>`:''}
    <button class="sharebtn shr" data-pkgo ${sel.length?'':'disabled'}>${sel.length?`<svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my ${sel.length===1?'top pick':'top '+sel.length}`:'Tap your picks to rank them'}</button></div>`;
    const shp=sh.querySelector('.shp');shp.scrollTop=y0;
@@ -2695,17 +2697,19 @@ async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
     list.addEventListener('pointerup',end);list.addEventListener('pointercancel',end)}
    const pka=sh.querySelector('[data-pka]');if(pka)pka.onclick=()=>{const kp=sel.filter(kept);sel=free.length?kp:[...kp,...pickDefault(rest)].slice(0,PK_MAX);paint()};
    sh.querySelector('[data-pkgo]').onclick=()=>{draft();step='img';paint()};return}
+  const nw=sel.filter(id=>!kept(id)).length,lockEm=()=>{L.store.sharePicksLock(w,sel);sh.remove();render()};
   sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share my picks"><div class="shh"><button data-pkb aria-label="Back to ranking">‹</button><b>Share my picks</b><button data-shx aria-label="Close">✕</button></div>
    <div class="shimg"><p class="note">Generating…</p></div>
    <div class="segc" role="group" aria-label="Size"><button data-ssz="post" aria-pressed="${size==='post'}">Post size</button><button data-ssz="story" aria-pressed="${size==='story'}">Story size</button></div>
-   <button class="sharebtn shr" data-sgo><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share or post</button><p class="note" style="text-align:center;margin:6px 0 0">Once you share, these are your top picks for the week. Each one locks in at kickoff, and you can share just their results later.</p></div>`;
+   ${nw?`<div class="shwarn" id="shwarn"><b>🔒 Sharing locks ${nw===1?(sel.length===1?'this pick':'1 new pick'):nw===sel.length?`these ${nw} picks`:nw+' new picks'}</b>Once you share, you can’t change ${nw===1?'it':'them'} or take ${nw===1?'it':'them'} off your list.</div>`:''}
+   <button class="sharebtn shr" data-sgo><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>${nw?'Share and lock':'Share or post'}</button><p class="note" style="text-align:center;margin:6px 0 0">${nw?'You can share just these results after the games.':'These picks are already locked. You can share just their results after the games.'}</p></div>`;
   sh.querySelector('[data-shx]').onclick=()=>sh.remove();sh.querySelector('[data-pkb]').onclick=()=>{step='rank';paint()};
   sh.querySelectorAll('[data-ssz]').forEach(b=>b.onclick=()=>{size=b.dataset.ssz;paint()});
   const cv=await drawPicks(w,sel,size);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const u=URL.createObjectURL(blob);
   sh.querySelector('.shimg').innerHTML=`<img src="${u}" alt="${E('My week '+w+' top picks image')}">`;
   sh.querySelector('[data-sgo]').onclick=async()=>{const file=new File([blob],`week-${w}-top-picks.png`,{type:'image/png'}),text=picksText(w,sel);
-   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});L.store.setTop(w,sel);return}}catch(e){if(e&&e.name==='AbortError')return}
-   const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();L.store.setTop(w,sel);
+   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});lockEm();if(nw)toast(nw===1?'Pick locked in':'Picks locked in');return}}catch(e){if(e&&e.name==='AbortError')return}
+   const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();lockEm();
    try{await navigator.clipboard.writeText(text)}catch(e){}
    toast('Image saved, and the post text is copied. Paste it with the image.')}};
  await paint()}
@@ -3033,4 +3037,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=8a11e06cfd"></script></body></html>
+<script src="groups.js?v=78c69ad45b"></script></body></html>

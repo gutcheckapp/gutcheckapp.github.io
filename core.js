@@ -381,7 +381,7 @@
     },
     deleteProfile(id) { this.state.profiles = this.state.profiles.filter(p => p.id !== id); this.save(); },
     deleteAllProfiles() { this.state.profiles = []; this.save(); },
-    setGut(gid, m, mode, extra) { const g = this.state.gut; g.picks = { ...g.picks, [gid]: { m, mode, ts: Date.now(), ...(extra || {}) } }; this.save(); },
+    setGut(gid, m, mode, extra) { const g = this.state.gut; if ((g.picks[gid] || {}).sh) return; g.picks = { ...g.picks, [gid]: { m, mode, ts: Date.now(), ...(extra || {}) } }; this.save(); },
     submitWeek(week, mode) {
       const g = this.state.gut, p = { ...g.picks };
       L.weekGames(week).forEach(x => {
@@ -394,13 +394,13 @@
     },
     resetWeek(week) {
       const g = this.state.gut, p = { ...g.picks }, s = { ...g.submitted };
-      const ou = { ...(g.ou || {}) }; L.weekGames(week).forEach(x => { delete p[x.id]; delete ou[x.id]; }); delete s[L.D.season + '-' + week]; g.ou = ou;
+      const ou = { ...(g.ou || {}) }; L.weekGames(week).forEach(x => { if (!(p[x.id] || {}).sh) delete p[x.id]; if (!(ou[x.id] || {}).sh) delete ou[x.id]; });   // shared picks stay delete s[L.D.season + '-' + week]; g.ou = ou;
       const lk = { ...(g.locked || {}) }; delete lk[L.D.season + '-' + week];
       g.picks = p; g.submitted = s; g.locked = lk; this.save();
     },
     resetGut() { this.state.gut = { picks: {}, submitted: {}, locked: {}, ou: {} }; this.save(); },
     setDecision(gid, dec, u) {
-      const g = this.state.gut, v = g.picks[gid], x = L.D.byId[gid]; if (!v) return;
+      const g = this.state.gut, v = g.picks[gid], x = L.D.byId[gid]; if (!v || v.sh) return;
       const nv = { ...v, dec, u: dec && dec !== 'pass' ? (u || v.u || 1) : undefined };
       const side = x && dec ? L.betSide(x, nv) : null;
       nv.bestB = side && v.bestB && v.bestB.side === side ? v.bestB : side ? (b => b ? { side, ...keep(b) } : null)(L.bestLine(x, side, this.state.books)) : null;
@@ -436,10 +436,16 @@
       this._ou(gid, o => L.ouRev(o) || (!straight && o.tm == null) ? null : { ...o, rt: g.tl, trev: Date.now(), tq: straight ? 1 : undefined, tm: straight ? undefined : o.tm, tsk: undefined });
     },
     setOU(gid, ou) { const g = L.D.byId[gid]; if (!g || L.started(g)) return; const books = this.state.books;
-      this._ou(gid, o => { if (!L.ouRev(o)) return null; const b = o.gt && o.gt.ou === ou ? null : L.bestTot(g, ou, books);
+      this._ou(gid, o => { if (!L.ouRev(o) || o.sh) return null; const b = o.gt && o.gt.ou === ou ? null : L.bestTot(g, ou, books);
         return { ...o, ou, ts: Date.now(), gt: o.gt && o.gt.ou === ou ? o.gt : b ? { ou, ...keep(b) } : null }; }); },
     skipTot(gid, on) { this._ou(gid, o => L.ouRev(o) ? null : { ...o, tsk: on ? 1 : undefined, first: on ? undefined : o.first }); },
     ouFirst(gid, off) { this._ou(gid, o => ({ ...o, first: off ? undefined : 1, tsk: undefined })); },
+    // sharing your top picks locks them (Brian 2026-12-28): sh = time shared; the side or over/under can't change after that
+    sharePicksLock(week, ids) {
+      const g = this.state.gut, p = { ...g.picks }, ou = { ...(g.ou || {}) }, t = Date.now();
+      ids.forEach(k => { const o = k.startsWith('ou:'), m = o ? ou : p, id = o ? k.slice(3) : k; if (m[id] && !m[id].sh) m[id] = { ...m[id], sh: t }; });
+      g.picks = p; g.ou = ou; this.setTop(week, ids);
+    },
     setTop(week, ids) { const g = this.state.gut; g.top = { ...(g.top || {}), [L.D.season + '-' + week]: [...ids] }; this.save(); },
     getTop(week) { return ((this.state.gut.top || {})[L.D.season + '-' + week]) || []; },
     isLocked(week) { return !!(this.state.gut.locked && this.state.gut.locked[L.D.season + '-' + week]); },

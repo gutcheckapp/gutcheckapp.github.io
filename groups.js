@@ -87,12 +87,15 @@
     if (!ON || !GR.real()) return;
     try { const sb = await client(); const { error } = await sb.from('user_state').upsert({ user_id: GR.user.id, state: L.store.state, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }); if (error) console.warn('state', error.message) } catch (e) { console.warn('state', e) }
   }
-  const fresh = v => Math.max(v.ts || 0, v.rev || 0, v.lk || 0);
+  const fresh = v => Math.max(v.ts || 0, v.rev || 0, v.lk || 0, v.sh || 0);
   function merge(local, remote) {
     const out = JSON.parse(JSON.stringify(local || {})), rg = (remote && remote.gut) || {};
     const lg = out.gut = out.gut || { picks: {}, submitted: {} }; lg.picks = lg.picks || {}; if (rg.picks) L.ouMigrate(rg);
-    Object.entries(rg.picks || {}).forEach(([id, v]) => { const l = lg.picks[id]; if (!l || (v.lk && !l.lk) || (!(l.lk && !v.lk) && fresh(v) > fresh(l))) lg.picks[id] = v });
+    Object.entries(rg.picks || {}).forEach(([id, v]) => { const l = lg.picks[id]; if (!l || (v.sh && !l.sh) || (!(l.sh && !v.sh) && ((v.lk && !l.lk) || (!(l.lk && !v.lk) && fresh(v) > fresh(l))))) lg.picks[id] = v });
     ['submitted', 'locked', 'top', 'ou'].forEach(k => { if (rg[k]) lg[k] = { ...rg[k], ...(lg[k] || {}) } });
+    // a pick shared on another device stays locked here, and the longer shared list is the later one (shared picks can't be dropped)
+    Object.entries(rg.ou || {}).forEach(([id, v]) => { if (v && v.sh && !(lg.ou[id] || {}).sh) lg.ou[id] = v });
+    Object.entries(rg.top || {}).forEach(([k, v]) => { if (v.length > (lg.top[k] || []).length) lg.top[k] = v });
     const byId = {}; [...((remote && remote.profiles) || []), ...(out.profiles || [])].forEach(p => byId[p.id] = p); out.profiles = Object.values(byId);
     if (!out.books && remote && remote.books) out.books = remote.books;
     return out;
