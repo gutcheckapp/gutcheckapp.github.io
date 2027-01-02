@@ -296,7 +296,7 @@
     return `${back('Home', 'home')}
     ${GR.groups.length ? `<fieldset class="sbox gr1"><legend>Your groups</legend>${list}</fieldset>` : ''}
     <fieldset class="sbox gr1"><legend>Have a code?</legend>
-      <div class="grjoin"><input id="grcode" class="grin" placeholder="ABC-123" maxlength="7" autocomplete="off" autocapitalize="characters" value="${E(GR.code)}"><button class="gry" data-grjoincode>Join</button></div>${errP()}</fieldset>
+      <div class="grjoin"><input id="grcode" class="grin" placeholder="ABC-123" maxlength="14" autocomplete="off" autocapitalize="characters" value="${E(GR.code)}"><button class="gry" data-grjoincode>Join</button></div>${errP()}</fieldset>
     <fieldset class="sbox gr1"><legend>Start your own</legend><button class="gry wide" data-grgo="create">＋ Create a group</button>
       <p class="grnote">Free to play. No money, just bragging rights.</p></fieldset>${me}
     ${GR.user ? '<p class="grnote small">Your account lives on this phone for now. Signing in with Google, coming soon, will keep it on every device.</p>' : ''}`;
@@ -323,6 +323,8 @@
     const n = GR.need || 5, mode = GR.needMode || 'all', kind = GR.kind || (cw() >= 19 ? 'playoffs' : 'season');
     return `${back('Back', 'list')}<h2 class="grh">Create a <span>group</span></h2>
     <fieldset class="sbox gr1"><legend>Name it</legend><input id="grgn" class="grin" maxlength="40" placeholder="The Podcast Crew" value="${E(GR.gname || '')}"></fieldset>
+    <fieldset class="sbox gr1"><legend>Invite code</legend><input id="grgc" class="grin grcin" maxlength="12" placeholder="Blank = automatic" value="${E(GR.gcode || '')}" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <p class="grnote">Optional. Make one that's easy to say on air, like LIONS313. 4 to 12 letters or numbers.</p></fieldset>
     <fieldset class="sbox gr1"><legend>Which games?</legend>
       ${cw() <= 18 ? `<button class="gropt${kind === 'season' ? ' on' : ''}" data-grkind="season"><b>Regular season</b><small>Week ${cw()} through Week 18. Gets its own Playoffs board too.</small></button>` : ''}
       <button class="gropt${kind === 'playoffs' ? ' on' : ''}" data-grkind="playoffs"><b>🏆 Playoffs only</b><small>Wild Card to the Super Bowl. Wins are worth 1, 2, 3, then 5 points.</small></button></fieldset>
@@ -337,7 +339,7 @@
     const g = GR.groups.find(x => x.id === GR.cur) || {}, url = inviteUrl(g.code || '');
     return `<h2 class="grh">${E(g.name || 'Your group')} <span>is ready</span></h2>
     <fieldset class="sbox gr1"><legend>Your invite code</legend>
-      <div class="card2 wide grcode"><span class="code">${E(g.code || '')}</span><span class="s">${E(url.replace(/^https?:\/\//, ''))}</span></div>
+      <div class="card2 wide grcode"><span class="code"${(g.code || '').length > 7 ? ' style="font-size:clamp(30px,10vw,48px)"' : ''}>${E(g.code || '')}</span><span class="s">${E(url.replace(/^https?:\/\//, ''))}</span></div>
       <button class="gry wide" data-grshare="${E(g.code || '')}">⤴ Share invite link</button>
       <div class="gr2"><button class="grb" data-grcopy="${E(g.code || '')}">Copy code</button><button class="grb" data-grqr="${E(g.code || '')}">Show QR code</button></div>
       <p class="grnote">Anyone with the code can join. You're the host. Add more hosts in group settings.</p></fieldset>
@@ -402,8 +404,12 @@
     const name = (GR.gname || '').trim(); if (name.length < 2) throw new Error('Give your group a name.');
     if (!await needName({ title: 'Create ' + name, btn: 'Create group', back: 'create', then: () => busy(doCreate) })) return;
     const kind = GR.kind || (cw() >= 19 ? 'playoffs' : 'season'), need = GR.needMode === 'best' ? (GR.need || 5) : null;
-    const g = await rpc('create_group', { p_name: name, p_need: need, p_kind: kind }).catch(e => { if (kind === 'playoffs') throw new Error('Playoff groups open soon.'); return rpc('create_group', { p_name: name, p_need: need }) });
-    await loadMe(); syncPicks(); GR.gname = ''; GR.kind = null; go('created', { cur: g.id });
+    const code = (GR.gcode || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    if (code && (code.length < 4 || code.length > 12)) throw new Error('Codes need 4 to 12 letters or numbers.');
+    if (code && !/[A-Z]/.test(code)) throw new Error('Put at least one letter in your code.');
+    const g = code ? await rpc('create_group', { p_name: name, p_need: need, p_kind: kind, p_code: code }).catch(e => { if (/function|schema cache/i.test(msg(e))) throw new Error('Custom codes aren\'t switched on yet. Leave the code blank for now.'); throw e })
+      : await rpc('create_group', { p_name: name, p_need: need, p_kind: kind }).catch(e => { if (kind === 'playoffs') throw new Error('Playoff groups open soon.'); return rpc('create_group', { p_name: name, p_need: need }) });
+    await loadMe(); syncPicks(); GR.gname = ''; GR.gcode = ''; GR.kind = null; go('created', { cur: g.id });
   }
   async function loadBoard(id, key) {
     const wk = key[0] === 'w' ? +key.slice(1) : null;
@@ -456,10 +462,11 @@
       GR.profile = { name }; GR.nameDraft = null; LS.set('gc.gr.me', GR.profile); const a = GR.after; GR.after = null; syncPicks();
       if (a && a.then) { GR.busy = false; await a.then() } else { await loadMe(); if (a && a.back === 'settings') { X().view = 'settings'; rr(); scrollTo(0, 0) } else go('list') }
     }) };
-    const ci = $('#grcode'); if (ci) { ci.oninput = () => { let v = ci.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length > 3) v = v.slice(0, 3) + '-' + v.slice(3, 6); ci.value = v; GR.code = v }; ci.onkeydown = e => { if (e.key === 'Enter') $('[data-grjoincode]').click() } }
-    const jc = $('[data-grjoincode]'); if (jc) jc.onclick = () => { const c = (GR.code || '').trim(); if (c.length < 7) { GR.err = 'Codes look like ABC-123.'; rr(); return } openInvite(c) };
+    const ci = $('#grcode'); if (ci) { ci.oninput = () => { const v = ci.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14); if (v !== ci.value) ci.value = v; GR.code = v }; ci.onkeydown = e => { if (e.key === 'Enter') $('[data-grjoincode]').click() } }
+    const jc = $('[data-grjoincode]'); if (jc) jc.onclick = () => { let c = (GR.code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase(); if (c.length < 4) { GR.err = 'Type the whole code, like ABC-123.'; rr(); return } if (/^[A-Z]{3}\d{3}$/.test(c)) c = c.slice(0, 3) + '-' + c.slice(3); openInvite(c) };
     const jn = $('[data-grjoin]'); if (jn) jn.onclick = () => busy(() => doJoin(GR.code));
     const gn = $('#grgn'); if (gn) gn.oninput = () => GR.gname = gn.value;
+    const gc = $('#grgc'); if (gc) gc.oninput = () => { const v = gc.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); if (v !== gc.value) gc.value = v; GR.gcode = v };
     $$('[data-grmode]').forEach(b => b.onclick = () => { GR.needMode = b.dataset.grmode; rr() });
     $$('[data-grn]').forEach(b => b.onclick = () => { GR.need = Math.max(1, Math.min(16, (GR.need || 5) + +b.dataset.grn)); rr() });
     const cr = $('[data-grcreate]'); if (cr) cr.onclick = () => busy(doCreate);
@@ -504,7 +511,7 @@
 .grerr{color:#ff8f8f;font-weight:700;margin:0}
 .grin{width:100%;min-height:52px;border-radius:14px;background:#151c18;border:2px solid #3a463f;color:var(--ink);font:600 19px Archivo,sans-serif;padding:0 14px}
 .grin:focus{outline:none;border-color:#ffd60a}
-#grcode{letter-spacing:.18em;text-transform:uppercase}
+#grcode,.grcin{letter-spacing:.12em;text-transform:uppercase}.grcin::placeholder{letter-spacing:0;text-transform:none}
 .grlab{font:600 13px Archivo,sans-serif;color:var(--mute)}
 .gry,.grb{min-height:52px;border-radius:14px;font:800 19px "Archivo Narrow",sans-serif;border:0;padding:0 16px;color:var(--ink)}
 .gry{background:#ffd60a;color:#111}.gry:disabled{opacity:.5}
