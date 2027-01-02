@@ -385,7 +385,7 @@
     <button class="grb wide danger" data-grdel>${GR.delArm ? 'Tap again to delete this group for everyone' : 'Delete group'}</button>`;
   }
   // ---------- Survivor (Brian 2027-01-02): one winner a round, never the same team twice, second loss and you're out.
-  // One entry per person, shown in every group. Rules and scoring live in survivor_pick / group_survivor (setup.sql).
+  // Each group is its own contest, so picks are kept per group: GR.sv = { groupId: { week: team } }. Rules and scoring live in survivor_pick / group_survivor (setup.sql).
   const SVN = { 19: 6, 20: 4, 21: 2, 22: 1 }, SVR = { 19: 'Wild Card round', 20: 'Divisional round', 21: 'Conference championships', 22: 'Super Bowl' };
   const svOn = () => !GR.svOff && cw() >= 17;
   const tcs = t => { const c = L.TEAMC[t] || ['#444', '#888', '#fff']; return `--a:${c[0]};--b:${c[1]};--c:${c[2]}` };
@@ -399,9 +399,10 @@
     if (w < 22 && gs.length >= SVN[w] && gs.every(g => g.m != null)) return { w: w + 1, wait: true, gs: [] };
     return { w, wait: false, gs, over: gs.length >= SVN[w] && gs.every(shut), final: w === 22 && gs[0].m != null };
   }
-  // my own entry from my saved picks and the scores in the app (same rules as the server)
-  function svMine() {
-    const mine = GR.sv || {}, out = { picks: {}, losses: 0, out: null };
+  const svOf = id => (GR.sv || {})[id] || {};
+  // my own entry in one group from my saved picks and the scores in the app (same rules as the server)
+  function svMine(id) {
+    const mine = svOf(id), out = { picks: {}, losses: 0, out: null };
     for (const w of [19, 20, 21, 22]) {
       const gs = L.weekGames(w), t = mine[w], g = t && gs.find(x => x.h === t || x.a === t); let res = null;
       if (out.out) break;
@@ -413,9 +414,9 @@
   }
   async function loadSv() {
     if (!svOn() || !GR.user) return;
-    const sb = await client(), { data, error } = await sb.from('survivor_picks').select('week,team').eq('user_id', GR.user.id).eq('season', L.D.season);
-    if (error) { if (/survivor_picks|PGRST205|42P01/.test((error.code || '') + (error.message || ''))) GR.svOff = true; return }   // setup.sql not re-run yet: Survivor stays hidden
-    GR.sv = {}; (data || []).forEach(r => GR.sv[r.week] = r.team);
+    const sb = await client(), { data, error } = await sb.from('survivor_picks').select('group_id,week,team').eq('user_id', GR.user.id).eq('season', L.D.season);
+    if (error) { if (/survivor_picks|group_id|PGRST205|42P01|42703/.test((error.code || '') + (error.message || ''))) GR.svOff = true; return }   // setup.sql not re-run yet: Survivor stays hidden
+    const sv = {}; (data || []).forEach(r => (sv[r.group_id] = sv[r.group_id] || {})[r.week] = r.team); GR.sv = sv;
   }
   const loadSvBoard = async id => { await loadSv(); if (svOn()) GR.boards[id + ':sv'] = await rpc('group_survivor', { p_group: id }).catch(e => { if (e && e.code === 'PGRST202') GR.svOff = true; else throw e; return null }) };
   function openSv(id) {
@@ -425,34 +426,36 @@
   const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   // could picking this team in the conference round leave you with nobody in the Super Bowl? It can if the other
   // conference's winner might also be a team you've used. Returns the teams that would do it.
-  function svTrap(t, gs) {
-    const g = gs.find(x => x.h === t || x.a === t), o = gs.find(x => x !== g), used = Object.entries(GR.sv || {}).filter(e => +e[0] < 21).map(e => e[1]);
+  function svTrap(t, gs, mine) {
+    const g = gs.find(x => x.h === t || x.a === t), o = gs.find(x => x !== g), used = Object.entries(mine).filter(e => +e[0] < 21).map(e => e[1]);
     return o ? [o.h, o.a].filter(x => used.includes(x) && (o.m == null || won(o, x))) : [];
   }
   const svChip = (p, open) => !p || (!p.team && p.res == null) ? `<span class="svc em">${p && p.in ? '<i aria-label="Picked, hidden until kickoff">🔒</i>' : open ? '?' : '–'}</span>` : !p.team ? '<span class="svc no">No pick</span>' : `<span class="svc${p.res === 0 ? ' no' : ''}" style="${tcs(p.team)}">${E(p.team)}${p.res === 1 ? ' ✓' : p.res === 0 ? ' ✕' : ''}</span>`;
   const lossTxt = r => r.out_week || r.losses >= 2 ? '<span class="svo">Out</span>' : r.losses ? '<span class="svl">1 loss</span>' : '<span class="svp">No losses</span>';
   function svCard(g) {
     if (!svOn() || !GR.sv) return '';
-    const b = GR.boards[g.id + ':sv'], R = svRound(), me = svMine(), win = b && b.length && b[0].done ? b.filter(r => r.rank === 1) : null, t = (GR.sv || {})[R.w]; let sub, hot = false;
+    const mine = svOf(g.id), b = GR.boards[g.id + ':sv'], R = svRound(), me = svMine(g.id), late = b && !b.some(r => r.is_me), win = b && b.length && b[0].done ? b.filter(r => r.rank === 1) : null, t = mine[R.w]; let sub, hot = false;
+    if (b && !b.length) return '';   // a group started after entry closed has no Survivor
     if (win) sub = `${names(win.map(r => r.is_me ? 'You' : E(r.name)))} won it`;
+    else if (late) sub = 'Entry has closed. See who\'s still alive';
     else if (me.out) sub = "You're out. See who's still alive";
     else if (R.wait) sub = R.w === 19 ? 'Starts Wild Card weekend' : `${SVR[R.w]}: matchups coming soon`;
     else if (t) sub = `${RND[R.w][0]} pick: ${E(nick(t))}`;
     else if (R.over) sub = 'No pick this round';
-    else if (R.w === 22 && R.gs[0] && usedBoth(R)) sub = "You've used both Super Bowl teams";
+    else if (R.w === 22 && R.gs[0] && usedBoth(R, mine)) sub = "You've used both Super Bowl teams";
     else { sub = `${RND[R.w][0]}: make your pick`; hot = true }
     return `<button class="svcard${hot ? ' hot' : ''}" data-grsv="${E(g.id)}"><span><b>Survivor</b><small>${sub}</small></span>${b && !R.wait || b && R.w > 19 ? `<em>${b.filter(r => !r.out_week).length} of ${b.length}<small>alive</small></em>` : ''}<i aria-hidden="true">›</i></button>`;
   }
-  const usedBoth = R => { const u = Object.entries(GR.sv || {}).filter(e => +e[0] < 22).map(e => e[1]), g = R.gs[0]; return !!g && u.includes(g.h) && u.includes(g.a) };
+  const usedBoth = (R, mine) => { const u = Object.entries(mine).filter(e => +e[0] < 22).map(e => e[1]), g = R.gs[0]; return !!g && u.includes(g.h) && u.includes(g.a) };
   function vSurv() {
     const g = GR.groups.find(x => x.id === GR.cur); if (!g) return vList();
     if (!GR.sv) { if (!GR.svTry && !GR.svOff) { GR.svTry = true; setTimeout(() => openSv(g.id)) } return `${back(E(g.name), 'group')}<h2 class="grh">Survivor</h2>${errP() || `<p class="grnote">${GR.svOff ? 'Survivor is coming soon.' : 'Loading…'}</p>`}` }   // opened straight from a reload
-    const b = GR.boards[g.id + ':sv'], R = svRound(), me = svMine(), mine = GR.sv || {}, t = mine[R.w], pg = t && R.gs.find(x => x.h === t || x.a === t), locked = !!(pg && shut(pg)), both = R.w === 22 && usedBoth(R);
+    const b = GR.boards[g.id + ':sv'], R = svRound(), me = svMine(g.id), mine = svOf(g.id), late = b && !b.some(r => r.is_me), t = mine[R.w], pg = t && R.gs.find(x => x.h === t || x.a === t), locked = !!(pg && shut(pg)), both = R.w === 22 && usedBoth(R, mine);
     const win = b && b.length && b[0].done ? b.filter(r => r.rank === 1) : null;
     const usedIn = x => { const e = Object.entries(mine).find(e => e[1] === x && +e[0] !== R.w); return e ? RND[e[0]][0] : '' };
     const lossWarn = me.losses ? "You already have a loss, so you'd be out." : "That's a loss, but you'd still be alive.";
     const btn = (x, gm) => {
-      const u = usedIn(x), on = t === x, off = u || shut(gm) || locked || GR.busy, trap = R.w === 21 && !u && !on && !off && svTrap(x, R.gs).length;
+      const u = usedIn(x), on = t === x, off = u || shut(gm) || locked || GR.busy, trap = R.w === 21 && !u && !on && !off && svTrap(x, R.gs, mine).length;
       const sub = on ? '✓ Your pick' : u ? 'Used: ' + u : gm.m != null ? (won(gm, x) ? 'Won' : 'Lost') : trap ? '⚠ Super Bowl risk' : '';
       return `<button class="svt${on ? ' on' : ''}${u ? ' used' : !on && (shut(gm) || locked) ? ' dim' : ''}" style="${tcs(x)}" data-svg="${E(gm.id)}" data-svt="${E(x)}" aria-pressed="${on}" ${off ? 'disabled' : ''}><b>${E(nick(x))}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
     };
@@ -460,17 +463,18 @@
     const strip = `<div class="svs">${[19, 20, 21, 22].map(w => `<div class="${w === R.w && !me.out ? 'on' : ''}">${RND[w][0]}${svChip(me.picks[w], w === R.w && !R.wait && !me.out)}</div>`).join('')}</div>`;
     let box = '';
     if (win) box = `<div class="svn"><b>🏆 ${names(win.map(r => r.is_me ? 'You' : E(r.name)))} won Survivor</b></div>`;
+    else if (late) box = `<div class="svn"><b>Entry has closed</b>New players could join through the Divisional round. You can still follow along here, and your picks against the spread count.</div>`;
     else if (me.out) box = `<div class="svn"><b>You're out</b>That was your second loss. Your picks against the spread still count, and they're worth more every round.</div>`;
     else if (R.wait) box = `<div class="svn"><b>${R.w === 19 ? 'Starts Wild Card weekend' : 'You made it to the ' + SVR[R.w]}</b>${R.w === 19 ? 'Come back after Week 18, when the matchups are set, and pick your first team.' : 'You can pick once the matchups are posted here.'}</div>`;
     else {
       let note = '';
       if (both) note = `<div class="svn warn"><b>No team left</b>You've already used the ${E(nick(R.gs[0].a))} and the ${E(nick(R.gs[0].h))}, so the Super Bowl counts as a loss. ${me.losses ? "It's your second, so you're out." : "It's only your first, so you're still alive."}</div>`;
       else if (t) {
-        let more = R.w < 21 ? `You can't use them again, even in the Super Bowl.` : ''; const tr = R.w === 21 ? svTrap(t, R.gs) : [];
+        let more = R.w < 21 ? `You can't use them again, even in the Super Bowl.` : ''; const tr = R.w === 21 ? svTrap(t, R.gs, mine) : [];
         if (R.w === 21) more = tr.length ? `<strong>Careful:</strong> if the ${E(nick(t))} and the ${E(nick(tr[0]))} both win, you'll have no team left for the Super Bowl, and that counts as a loss.` : `You'll have a team for the Super Bowl no matter who wins.`;
         note = `<div class="svn${tr.length ? ' warn' : ''}"><b>${E(nick(t))}: ${locked ? 'locked in' : 'your pick'}</b>${more}${locked ? '' : ' You can change your pick until they kick off.'}</div>`;
       } else if (R.over) note = `<div class="svn warn"><b>No pick this round</b>Every game has started, so this round counts as a loss.</div>`;
-      else if (R.w === 21 && R.gs.some(x => [x.h, x.a].some(y => !usedIn(y) && svTrap(y, R.gs).length))) note = `<div class="svn warn"><b>Think ahead to the Super Bowl</b>A team marked ⚠ could leave you with nobody to pick there. ${lossWarn}</div>`;
+      else if (R.w === 21 && R.gs.some(x => [x.h, x.a].some(y => !usedIn(y) && svTrap(y, R.gs, mine).length))) note = `<div class="svn warn"><b>Think ahead to the Super Bowl</b>A team marked ⚠ could leave you with nobody to pick there. ${lossWarn}</div>`;
       else if (R.w === 19) note = `<div class="svn"><b>Think ahead</b>Once you use a team, you can't pick them again.</div>`;
       const games = `<fieldset class="sbox gr1"><legend>${R.w === 22 ? 'Super Bowl' : 'Pick one winner'}</legend>${R.gs.map(gm => `<div class="svg"><span>${when(gm)}</span>${btn(gm.a, gm)}${btn(gm.h, gm)}</div>`).join('')}</fieldset>`;
       box = (t || both ? '' : note) + games + (t || both ? note : '');
@@ -478,15 +482,16 @@
     const row = r => { const by = {}; (r.picks || []).forEach(p => by[p.w] = p); return `<div class="svr${r.is_me ? ' me' : ''}${r.out_week ? ' out' : ''}"><span class="svnm">${r.is_me ? 'You · ' : ''}${E(r.name)}${r.is_host ? '<i class="host">HOST</i>' : ''}</span>${win && r.rank === 1 ? '<span class="svw">🏆 Winner</span>' : lossTxt(r)}<span class="cs">${[19, 20, 21, 22].map(w => svChip(by[w])).join('')}</span></div>` };
     let rows = b || []; if (rows.length > 60) { const i = rows.findIndex(r => r.is_me); rows = [...rows.slice(0, 50), ...(i >= 50 ? [rows[i]] : [])] }
     const alive = (b || []).filter(r => !r.out_week).length, legend = !b ? 'Who\'s alive' : R.w === 19 && R.wait ? `${b.length} playing` : `${alive} of ${b.length} alive`;
-    return `${back(E(g.name), 'group')}<h2 class="grh">Survivor</h2>${strip}${errP()}${box}
+    return `${back(E(g.name), 'group')}<h2 class="grh">Survivor</h2>${late ? '' : strip}${errP()}${box}
     <fieldset class="sbox gr1"><legend>${legend}</legend>${b ? rows.map(row).join('') : '<p class="grnote">Loading…</p>'}</fieldset>
-    <fieldset class="sbox gr1"><legend>How it works</legend><ul class="svh"><li>Pick one team to win each round. Just the winner, no spread.</li><li>You can't use the same team twice.</li><li>Your first loss is forgiven. Your second knocks you out.</li><li>No pick counts as a loss. So does a Super Bowl where you've used both teams.</li><li>Last one standing wins. If several people make it, or the last ones go out together, fewest losses wins, then most points in the playoff spread contest.</li></ul><p class="grnote">Your picks count in every group you're in. They stay hidden until that game kicks off.</p></fieldset>`;
+    <fieldset class="sbox gr1"><legend>How it works</legend><ul class="svh"><li>Pick one team to win each round. Just the winner, no spread.</li><li>You can't use the same team twice.</li><li>Your first loss is forgiven. Your second knocks you out.</li><li>No pick counts as a loss. So does a Super Bowl where you've used both teams.</li><li>Join after the Wild Card round and you start with one loss. Nobody new can join after the Divisional round.</li><li>Last one standing wins. If several people make it, or the last ones go out together, fewest losses wins, then most points in the playoff spread contest.</li></ul><p class="grnote">Each group is its own contest, so you can pick different teams in each one. A pick locks when that game kicks off, and then the whole group can see it.</p></fieldset>`;
   }
   // Home: a reminder while this round's pick is still open
   function svNudge() {
     if (!svOn() || !GR.sv || !GR.groups.length) return '';
-    const R = svRound(); if (R.wait || R.over || GR.sv[R.w] || svMine().out || (R.w === 22 && usedBoth(R))) return '';
-    return `<button class="svcard hot" data-grsv="${E(GR.groups[0].id)}"><span><b>Survivor</b><small>${RND[R.w][0]}: make your pick</small></span><i aria-hidden="true">›</i></button>`;
+    const R = svRound(); if (R.wait || R.over) return '';
+    const todo = GR.groups.filter(g => { const m = svOf(g.id); return !m[R.w] && !svMine(g.id).out && !(R.w === 22 && usedBoth(R, m)) }); if (!todo.length) return '';
+    return `<button class="svcard hot" data-grsv="${E(todo[0].id)}"><span><b>Survivor</b><small>${RND[R.w][0]}: make your pick${GR.groups.length > 1 ? (todo.length > 1 ? ` in ${todo.length} groups` : ' in ' + E(todo[0].name)) : ''}</small></span><i aria-hidden="true">›</i></button>`;
   }
   const bindSv = () => $$('[data-grsv]').forEach(b => b.onclick = () => openSv(b.dataset.grsv));
 
@@ -561,7 +566,7 @@
     $$('[data-grback]').forEach(b => b.onclick = () => { const t = b.dataset.grback; if (t === 'home' || t === 'settings') { X().view = t; rr(); scrollTo(0, 0) } else if (t === 'group') openGroup(GR.cur); else if (t === 'join') go('join'); else go(t) });
     $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo, { kick: null, delArm: false }));
     $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid)); bindSv();
-    $$('[data-svt]').forEach(b => b.onclick = () => { const id = GR.cur; if (b.getAttribute('aria-pressed') === 'true') return; busy(async () => { await rpc('survivor_pick', { p_game: b.dataset.svg, p_team: b.dataset.svt }); await loadSvBoard(id); toast(nick(b.dataset.svt) + ' picked') }) });
+    $$('[data-svt]').forEach(b => b.onclick = () => { const id = GR.cur; if (b.getAttribute('aria-pressed') === 'true') return; busy(async () => { await rpc('survivor_pick', { p_group: id, p_game: b.dataset.svg, p_team: b.dataset.svt }); await loadSvBoard(id); toast(nick(b.dataset.svt) + ' picked') }) });
     const nm = $('[data-grname]'); if (nm) nm.onclick = () => { GR.after = { back: 'list', btn: 'Save name' }; go('name') };
     const ni = $('#grnm'); if (ni) ni.oninput = () => GR.nameDraft = ni.value;
     const sn = $('[data-grsavename]'); if (sn) sn.onclick = () => { const name = ($('#grnm').value || '').trim().replace(/\s+/g, ' '); busy(async () => {
