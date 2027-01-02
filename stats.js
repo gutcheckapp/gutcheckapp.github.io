@@ -4,7 +4,7 @@
    or in the browser, installs to the home screen, and shares. Anyone can turn it off in Settings
    (Your data → "Count my visits"); that sets localStorage gc.nocount=1. */
 (function(){
- var CODE='';
+ var CODE='gutcheck';
  var on=function(){try{return !!CODE&&localStorage.getItem('gc.nocount')!=='1'&&/(^|\.)github\.io$/.test(location.hostname)&&!navigator.webdriver}catch(e){return false}};
  var standalone=function(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
  var ref=document.referrer&&document.referrer.indexOf(location.origin)!==0?document.referrer:'';
