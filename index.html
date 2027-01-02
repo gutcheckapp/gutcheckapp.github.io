@@ -1091,15 +1091,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='1f3ca9088a';
+<script>window.GC_BUILD='2dd3671739';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=1f3ca9088a"></script>
-<script src="sb-config.js?v=1f3ca9088a"></script>
-<script src="stats.js?v=1f3ca9088a"></script>
+<script src="core.js?v=2dd3671739"></script>
+<script src="sb-config.js?v=2dd3671739"></script>
+<script src="stats.js?v=2dd3671739"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -2781,14 +2781,24 @@ async function drawPicks(w,ids,size,R){ // R = results: {title, week: {w,l,p}, n
  const city=T?(CITY[T]||'').toUpperCase():'';
  if(city){x.save();x.globalAlpha=.07;x.fillStyle=ink;x.translate(W/2,FY*.62);x.rotate(-Math.PI/14);x.font=tf(story?260:210);x.textAlign='center';x.fillText(city,0,0);x.fillText(city,0,story?300:240);x.restore();x.textAlign='left'}
  const done=items.length&&items.every(i=>i.res),wr={w:0,l:0,p:0};items.forEach(i=>{if(i.res==='W')wr.w++;else if(i.res==='L')wr.l++;else if(i.res==='P')wr.p++});
+ const SS=R&&R.season;if(SS)Object.assign(wr,SS.sp);
  // same banner system as the rooting guide, in Gut Check orange
- let y=story?190:48;const bh=story?112:100;shareBanner(x,R?`Week ${w} ${R.open?'so far':'results'}`:done?`Week ${w} results`:`Week ${w}`,64,y,bh,acc,'#111111');y+=bh-(story?6:10);
+ let y=story?190:48;const bh=story?112:100;shareBanner(x,SS?`${L.D.season} season`:R?`Week ${w} ${R.open?'so far':'results'}`:done?`Week ${w} results`:`Week ${w}`,64,y,bh,acc,'#111111');y+=bh-(story?6:10);
  x.font=tf(story?110:90);const recW=x.measureText(L.rec(wr)).width,title=R&&R.title?R.title.toUpperCase():items.length===1?'MY TOP PICK':`MY TOP ${items.length} PICKS`,ns=fitT(title,done||R?W-180-recW:W-130,story?200:160);y+=Math.round((story?200:160)*TF.k*.9)+(story?40:30);jersey(title,62,y,ns);
  if(done||R)jersey(L.rec(wr),W-70,y,story?110:90,'right');
  y+=story?44:32;x.fillStyle=acc;x.fillRect(0,y,W,story?18:14);x.fillStyle=ink;x.fillRect(0,y+(story?26:20),W,story?8:6);x.fillStyle=acc;x.fillRect(0,y+(story?42:32),W,story?18:14);
  y+=story?96:74;
  if(R&&R.note){txt(R.note,64,y+(story?6:2),F(700,story?36:30,'a'),ink);y+=story?66:50}
  const statH=story?190:130,big=items.length>PK_MAX;
+ if(SS){ // season record: win % and rank, then every week you picked with a win/loss bar, good weeks and bad
+  const th=story?190:150,tw=(W-128-24)/2;[[L.pct(SS.pct),'AGAINST THE SPREAD'],SS.rank?[SS.rank.toUpperCase(),'MY RANK']:[String(SS.sp.w+SS.sp.l+SS.sp.p),'PICKS GRADED']].forEach(([a,b],j)=>{const X=64+j*(tw+24);
+   x.fillStyle='rgba(0,0,0,.45)';rr(X,y,tw,th,18);x.fill();txt(a,X+tw/2,y+th*.58,F(800,fit(a,tw-40,800,story?100:84,'n'),'n'),acc,'center');txt(b,X+tw/2,y+th*.85,F(700,story?28:24,'a'),ink,'center')});y+=th+(story?44:30);
+  const wk=SS.weeks,cols=wk.length>7?2:1,per=Math.ceil(wk.length/cols),cw=(W-128-(cols-1)*44)/cols,rh=Math.min(story?104:84,(FY-statH-y)/per),fz=Math.round(Math.min(story?48:42,rh*.62)),bh2=Math.round(Math.min(24,rh*.34));
+  x.font=F(700,fz,'n');const lw=Math.max(...wk.map(o=>x.measureText(o.t).width))+22,rw=Math.max(...wk.map(o=>x.measureText(L.rec(o.r)).width))+22;
+  wk.forEach((o,j)=>{const X=64+Math.floor(j/per)*(cw+44),Y=y+(j%per)*rh,by=Y+rh/2+fz*.35,bx=X+lw,bw=cw-lw-rw,n=o.r.w+o.r.l+o.r.p;
+   txt(o.t,X,by,F(700,fz,'n'),ink);txt(L.rec(o.r),X+cw,by,F(700,fz,'n'),ink,'right');
+   x.save();rr(bx,Y+rh/2-bh2/2,bw,bh2,bh2/2);x.clip();let q=bx;[[o.r.w,'#1fae62'],[o.r.p,'#8a9099'],[o.r.l,'#d64545']].forEach(([k,c2])=>{const d=bw*k/n;x.fillStyle=c2;x.fillRect(q,Y+rh/2-bh2/2,d+1,bh2);q+=d});x.restore()});
+  y+=per*rh}
  if(big){ // every pick of the week: two columns, read down then across
   const per=Math.ceil(items.length/2),cw=(W-128-36)/2,rh=Math.min(story?150:104,(FY-statH-y)/per),two=rh>=66,b=Math.round(Math.min(story?64:50,rh*(two?.56:.74))),pf=Math.round(Math.min(story?50:42,rh*(two?.46:.68)));
   items.forEach((it,j)=>{const g=it.g,X=64+(j>=per?cw+36:0),Y=y+(j%per)*rh,tx=X+b*1.24+16,mw=X+cw-tx,cy=Y+rh*.44;
@@ -2799,7 +2809,7 @@ async function drawPicks(w,ids,size,R){ // R = results: {title, week: {w,l,p}, n
    else{const s1=fit(it.line,mw*.6,700,pf,'n'),by=Y+rh/2+s1*.35;txt(it.line,tx,by,F(700,s1,'n'),ink);x.font=F(700,s1,'n');const pw=x.measureText(it.line).width+12,sh2=it.isOU?`${g.a}–${g.h} ${g.as_+g.hs}`:sc;txt(sh2,tx+pw,by,F(500,fit(sh2,mw-pw,500,Math.round(pf*.72),'n'),'n'),'#dfe8e1')}
    x.globalAlpha=1});y+=per*rh}
  const rowH=Math.min(story?220:160,(FY-statH-y)/Math.max(items.length,3)),s=Math.round(Math.min(story?100:84,rowH*.62)),fs=Math.round(Math.min(story?66:58,rowH*.4)),sub=rowH>=88;
- if(!big)items.forEach((it,j)=>{const g=it.g,cy=y+rowH*.42;
+ if(!big&&!SS)items.forEach((it,j)=>{const g=it.g,cy=y+rowH*.42;
   // rank number big on the left, then the football, then the pick with the spread in orange
   if(j){x.globalAlpha=.12;x.fillStyle=ink;x.fillRect(64,y-Math.round(rowH*.08),W-128,2);x.globalAlpha=1}
   const rk=String(j+1),rf=Math.round(fs*1.25);x.font=F(700,rf,'n');const num=!R||R.rank,rw=num?x.measureText('8').width:-18;if(num)txt(rk,64+rw/2,cy+rf*.36,F(700,rf,'n'),acc,'center');
@@ -2889,6 +2899,29 @@ async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
  await paint()}
 
 // results, any time a game of yours is final: all your picks so far, one kickoff window, or the top picks you shared
+// whole season so far (Brian 2027-01-02): every week you made picks, never a chosen few
+const RNDS={19:'Wild card',20:'Divisional',21:'Conf. champ.',22:'Super Bowl'};
+function seasonRec(){const D=L.D,weeks=[],all=[];for(let x=1;x<=D.current_week;x++){const f=topItems(x).filter(i=>i.res);all.push(...f);const sp=f.filter(i=>!i.isOU);if(sp.length)weeks.push({w:x,t:RNDS[x]||'Week '+x,r:recOf(sp)})}
+ const sp=recOf(all.filter(i=>!i.isOU)),ou=recOf(all.filter(i=>i.isOU)),rk=L.rank(L.store.gut(),'live');
+ return weeks.length?{weeks,sp,ou,ouN:ou.w+ou.l+ou.p,pct:sp.w+sp.l?sp.w/(sp.w+sp.l):null,rank:rk.name==='Rookie'?'':rk.name}:null}
+async function shareSeason(){try{GCS.ev('share-season')}catch(e){}const S=seasonRec();if(!S)return toast('No final games yet');
+ const yr=L.D.season,R={season:S,title:'My record',note:'Every pick I made, wins and losses',stat:S.ouN?`Over/unders: ${L.rec(S.ou)}`:'Set your own line, blind'};let size='post',run=0;
+ const text=`My ${yr} season record against the spread: ${L.rec(S.sp)}${S.pct==null?'':` (${L.pct(S.pct)})`}. Set your own line before you see Vegas: ${SHARE.play||SHARE.full}`;
+ let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}sh.onclick=e=>{if(e.target===sh)sh.remove()};
+ const paint=async()=>{const me=++run;sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share my season record"><div class="shh"><b>Share my season record</b><button data-shx aria-label="Close">✕</button></div>
+   <div class="shimg"><p class="note">Generating…</p></div>
+   <div class="segc" role="group" aria-label="Size"><button data-ssz="post" aria-pressed="${size==='post'}">Post size</button><button data-ssz="story" aria-pressed="${size==='story'}">Story size</button></div>
+   <button class="sharebtn shr" data-sgo disabled>${SHI.replace('<svg','<svg width="27" height="27"')}Share or post</button>
+   <p class="note" style="text-align:center;margin:6px 0 0">Shows every week you made picks, good and bad.</p></div>`;
+  sh.querySelector('[data-shx]').onclick=()=>sh.remove();sh.querySelectorAll('[data-ssz]').forEach(b=>b.onclick=()=>{size=b.dataset.ssz;paint()});
+  const cv=await drawPicks(L.D.current_week,[],size,R),blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(me!==run||!sh.isConnected)return;const u=URL.createObjectURL(blob);
+  sh.querySelector('.shimg').innerHTML=`<img src="${u}" alt="${E(`My ${yr} season record: ${L.rec(S.sp)}`)}">`;
+  const go=sh.querySelector('[data-sgo]');go.disabled=false;go.onclick=async()=>{const file=new File([blob],`${yr}-season-record.png`,{type:'image/png'});
+   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==='AbortError')return}
+   const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+   try{await navigator.clipboard.writeText(text)}catch(e){}
+   toast('Image saved, and the post text is copied. Paste it with the image.')}};
+ await paint()}
 async function shareResults(w){try{GCS.ev('share-results')}catch(e){}
  const all=topItems(w).sort(byKick),fin=all.filter(i=>i.res);if(!fin.length)return toast('No final games yet');FUN.set(resKey(w));nudgeOff();
  const top=topShared(w),topOk=top.some(i=>i.res),wins=[];fin.forEach(i=>{const x=winOf(i.g);if(!wins.some(y=>y.k===x.k))wins.push(x)});
@@ -2978,7 +3011,8 @@ function shareRows(){const D=L.D,P=D&&D.po;if(!D)return [];
  const needs={ic:'NFL',bg:'#2a3530',fg:'#fff',t:'What every team needs',s:P?`Who can clinch in Week ${P.week}`:'',go:()=>shareNeeds()};
  if(view==='home')return mine(D.current_week);
  if(view==='gut')return VIEW==='one'||PRAC?[]:mine(gutWk??D.current_week);
- if(view==='record')return mine(RWK??D.current_week);
+ if(view==='record'){const out=mine(RWK??D.current_week),S=seasonRec();
+  if(S)out.push({ic:'W–L',bg:'var(--yel)',fg:'#0f5222',t:'My season record',s:`${L.rec(S.sp)} against the spread${S.rank?' · '+S.rank:''}`,go:shareSeason});return out}
  if(view==='team'){if(!P||PO==='pick')return [];const T=PO==='root'||PO==='need'?CUR:null,out=[];
   if(T&&P.teams[T]){const c=L.TEAMC[T]||['#444','#888','#fff'],n=nick(T),tm=P.teams[T],ex={bg:c[0],fg:c[2]};
    out.push({...ex,ic:'%',t:'Who to root for',s:`Week ${P.week} games that help the ${n}`,go:()=>shareGuide(T,'week')});
@@ -3202,4 +3236,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=1f3ca9088a"></script></body></html>
+<script src="groups.js?v=2dd3671739"></script></body></html>
