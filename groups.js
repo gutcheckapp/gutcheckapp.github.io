@@ -7,7 +7,7 @@
   const E = s => L.esc(s), $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
   const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
   const GR = window.GR = {
-    on: ON, sb: null, user: null, profile: LS.get('gc.gr.me'), groups: LS.get('gc.gr.groups') || [], overall: LS.get('gc.gr.overall'),
+    sv: null, on: ON, sb: null, user: null, profile: LS.get('gc.gr.me'), groups: LS.get('gc.gr.groups') || [], overall: LS.get('gc.gr.overall'),
     screen: 'list', cur: null, tab: 'season', boards: {}, preview: null, code: '', err: '', busy: false, after: null, show: null,
   };
   const hasAcct = () => { try { return Object.keys(localStorage).some(k => k.indexOf('gc.sb.auth') === 0) } catch (e) { return false } };
@@ -51,7 +51,7 @@
     const { data } = await sb.from('profiles').select('name').eq('id', GR.user.id).maybeSingle();
     GR.profile = data || null; LS.set('gc.gr.me', GR.profile);
     const [gs, ov] = await Promise.all([rpc('my_groups'), rpc('overall_rank')]);
-    GR.groups = gs || []; GR.overall = (ov && ov[0]) || null; LS.set('gc.gr.groups', GR.groups); LS.set('gc.gr.overall', GR.overall);
+    await loadSv().catch(() => { }); GR.groups = gs || []; GR.overall = (ov && ov[0]) || null; LS.set('gc.gr.groups', GR.groups); LS.set('gc.gr.overall', GR.overall);
   }
   GR.refresh = async function () { try { await loadMe(); if (X().view === 'home' || X().view === 'groups') rr() } catch (e) { console.warn('groups', e) } };
 
@@ -142,12 +142,12 @@
       const po = g.phase === 'playoffs', ld = (g.leaders || []).map(x => `${x.rank}. ${E(x.name)} ${po ? pts(x) + ' pts' : rec(x)}`).join('<br>');
       return `<button class="card2 wide grcard" data-grid="${E(g.id)}"><span class="col"><span class="k">${po ? '🏆 ' : ''}${E(g.name)} · ${g.members} member${g.members === 1 ? '' : 's'}</span><span class="big">${g.my_rank ? '#' + g.my_rank : '—'}</span><span class="s">${recP(g, po)}${ovTxt && !po ? ' · ' + ovTxt : po ? ' · playoffs' : ''}</span></span><span class="grlead">${ld}<em>Leaderboard ›</em></span></button>`;
     }).join('');
-    return `<fieldset class="sbox"><legend>Your groups</legend>${cards}${GR.groups.length > 2 ? `<button class="grb wide" data-grgo="list">All ${GR.groups.length} groups ›</button>` : ''}
+    return `<fieldset class="sbox"><legend>Your groups</legend>${svNudge()}${cards}${GR.groups.length > 2 ? `<button class="grb wide" data-grgo="list">All ${GR.groups.length} groups ›</button>` : ''}
       <button class="grb" data-grgo="create">＋ New group</button><button class="grb" data-grgo="list">Join a group</button></fieldset>`;
   };
   GR.bindHome = function () {
     $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo));
-    $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid));
+    $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid)); bindSv();
   };
 
   // ---------- Settings: Your account ----------
@@ -175,7 +175,7 @@
     const out = $('[data-acout]'); if (out) out.onclick = async () => {
       if (!GR.outArm) { GR.outArm = true; rr(); return } GR.outArm = false;
       try { const sb = await client(); await sb.auth.signOut() } catch (e) { }
-      GR.user = null; GR.profile = null; GR.groups = []; GR.overall = null; sent = {}; ['gc.gr.me', 'gc.gr.groups', 'gc.gr.overall', 'gc.gr.sent'].forEach(LS.del);
+      GR.user = null; GR.sv = null; GR.boards = {}; GR.profile = null; GR.groups = []; GR.overall = null; sent = {}; ['gc.gr.me', 'gc.gr.groups', 'gc.gr.overall', 'gc.gr.sent'].forEach(LS.del);
       toast('Signed out. Your picks stay on this device.'); rr(); GR.hdr();
     };
   };
@@ -327,7 +327,7 @@
       <p class="grnote">Optional. Make one that's easy to say on air, like LIONS313. 4 to 12 letters or numbers.</p></fieldset>
     <fieldset class="sbox gr1"><legend>Which games?</legend>
       ${cw() <= 18 ? `<button class="gropt${kind === 'season' ? ' on' : ''}" data-grkind="season"><b>Regular season</b><small>Week ${cw()} through Week 18. Gets its own Playoffs board too.</small></button>` : ''}
-      <button class="gropt${kind === 'playoffs' ? ' on' : ''}" data-grkind="playoffs"><b>🏆 Playoffs only</b><small>Wild Card to the Super Bowl. Wins are worth 1, 2, 3, then 5 points.</small></button></fieldset>
+      <button class="gropt${kind === 'playoffs' ? ' on' : ''}" data-grkind="playoffs"><b>🏆 Playoffs only</b><small>Wild Card to the Super Bowl. Wins are worth 1, 2, 3, then 5 points. Comes with Survivor too.</small></button></fieldset>
     <fieldset class="sbox gr1"><legend>Which picks count?</legend>
       <button class="gropt${mode === 'all' ? ' on' : ''}" data-grmode="all"><b>Every game</b><small>Everyone picks every game. Most wins leads.</small></button>
       <button class="gropt${mode === 'best' ? ' on' : ''}" data-grmode="best"><b>Best ${n} a week</b><small>Everyone stars their best ${n} picks each week. Only those count.</small></button>
@@ -361,6 +361,7 @@
     return `${back('Groups', 'list')}<div class="grtop"><h2 class="grh">${E(g.name)}</h2><button class="shpill" data-grshare="${E(g.code)}" aria-label="Share invite">⤴ Invite</button></div>
     <p class="grnote">${poG ? '🏆 Playoffs only · ' : ''}${g.members} member${g.members === 1 ? '' : 's'} · code <b>${E(g.code)}</b> · ${needTxt(g.need)}</p>
     ${!GR.real() && Date.now() - (LS.get('gc.gr.nudge') || 0) > 7 * 864e5 ? '<div class="grnudge"><span aria-hidden="true">🔒</span><span><b>Keep your spot</b><small>Sign in so your picks and this group follow you to any device.</small></span><button class="gry" data-grsignin>Sign in</button><button class="grx" data-grnudgex aria-label="Hide for a week">✕</button></div>' : ''}
+    ${svCard(g)}
     <div class="grme"><div><span class="k">Your rank</span><b>${g.my_rank ? '#' + g.my_rank : '—'}</b><small>${g.phase === 'playoffs' ? 'playoffs' : 'in this group'}</small></div><div><span class="k">Overall</span><b>${ov && ov.rank ? '#' + ov.rank : '—'}</b><small>${E(ovTxt || 'all Gut Check players')}</small></div><div><span class="k">${g.phase === 'playoffs' ? 'Points' : 'Record'}</span><b>${g.phase === 'playoffs' ? pts(g) : rec(g)}</b><small>${g.phase === 'playoffs' ? rec(g) + ' in the playoffs' : g.need ? 'best ' + g.need + ' a week' : 'since you joined'}</small></div></div>
     ${g.need ? `<p class="grnote">Star your best picks on the Picks screen. Your first ${g.need} starred picks each week count here.</p>` : ''}
     <div class="grseg" role="tablist">${poG ? '' : `<button data-grtab="season" aria-selected="${tab === 'season'}">Season</button>`}<button data-grtab="playoffs" aria-selected="${tab === 'playoffs'}">Playoffs</button>${wkTab ? `<button data-grtab="week" aria-selected="${tab === 'week'}">${E(wkName(cw()))}</button>` : ''}<button data-grtab="hosts" aria-selected="${tab === 'hosts'}">Hosts</button></div>
@@ -383,10 +384,116 @@
     <fieldset class="sbox gr1"><legend>Members and hosts</legend><p class="grnote">Hosts get the HOST tag on the leaderboard.</p>${mem}</fieldset>${errP()}
     <button class="grb wide danger" data-grdel>${GR.delArm ? 'Tap again to delete this group for everyone' : 'Delete group'}</button>`;
   }
+  // ---------- Survivor (Brian 2027-01-02): one winner a round, never the same team twice, second loss and you're out.
+  // One entry per person, shown in every group. Rules and scoring live in survivor_pick / group_survivor (setup.sql).
+  const SVN = { 19: 6, 20: 4, 21: 2, 22: 1 }, SVR = { 19: 'Wild Card round', 20: 'Divisional round', 21: 'Conference championships', 22: 'Super Bowl' };
+  const svOn = () => !GR.svOff && cw() >= 17;
+  const tcs = t => { const c = L.TEAMC[t] || ['#444', '#888', '#fff']; return `--a:${c[0]};--b:${c[1]};--c:${c[2]}` };
+  const won = (g, t) => (t === g.h ? g.m : -g.m) > 0;
+  const shut = g => g.m != null || L.started(g);
+  // the round in play: the last one with matchups, or the next one once that is all final (wait = no matchups yet)
+  function svRound() {
+    let w = 0; for (const k of [19, 20, 21, 22]) if (L.weekGames(k).length) w = k;
+    if (!w) return { w: 19, wait: true, gs: [] };
+    const gs = L.weekGames(w).slice().sort((a, b) => ((a.d || '') + (a.t || '')).localeCompare((b.d || '') + (b.t || '')));
+    if (w < 22 && gs.length >= SVN[w] && gs.every(g => g.m != null)) return { w: w + 1, wait: true, gs: [] };
+    return { w, wait: false, gs, over: gs.length >= SVN[w] && gs.every(shut), final: w === 22 && gs[0].m != null };
+  }
+  // my own entry from my saved picks and the scores in the app (same rules as the server)
+  function svMine() {
+    const mine = GR.sv || {}, out = { picks: {}, losses: 0, out: null };
+    for (const w of [19, 20, 21, 22]) {
+      const gs = L.weekGames(w), t = mine[w], g = t && gs.find(x => x.h === t || x.a === t); let res = null;
+      if (out.out) break;
+      if (t) res = g && g.m != null ? (won(g, t) ? 1 : 0) : null; else if (gs.length >= SVN[w] && gs.every(shut)) res = 0;
+      if (t || res != null) out.picks[w] = { team: t || null, res };
+      if (res === 0 && ++out.losses >= 2) out.out = w;
+    }
+    return out;
+  }
+  async function loadSv() {
+    if (!svOn() || !GR.user) return;
+    const sb = await client(), { data, error } = await sb.from('survivor_picks').select('week,team').eq('user_id', GR.user.id).eq('season', L.D.season);
+    if (error) { if (/survivor_picks|PGRST205|42P01/.test((error.code || '') + (error.message || ''))) GR.svOff = true; return }   // setup.sql not re-run yet: Survivor stays hidden
+    GR.sv = {}; (data || []).forEach(r => GR.sv[r.week] = r.team);
+  }
+  const loadSvBoard = async id => { await loadSv(); if (svOn()) GR.boards[id + ':sv'] = await rpc('group_survivor', { p_group: id }).catch(e => { if (e && e.code === 'PGRST202') GR.svOff = true; else throw e; return null }) };
+  function openSv(id) {
+    go('surv', { cur: id });
+    loadSvBoard(id).catch(e => { GR.err = msg(e) }).then(() => { if (X().view === 'groups') rr() });
+  }
+  const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  // could picking this team in the conference round leave you with nobody in the Super Bowl? It can if the other
+  // conference's winner might also be a team you've used. Returns the teams that would do it.
+  function svTrap(t, gs) {
+    const g = gs.find(x => x.h === t || x.a === t), o = gs.find(x => x !== g), used = Object.entries(GR.sv || {}).filter(e => +e[0] < 21).map(e => e[1]);
+    return o ? [o.h, o.a].filter(x => used.includes(x) && (o.m == null || won(o, x))) : [];
+  }
+  const svChip = (p, open) => !p || (!p.team && p.res == null) ? `<span class="svc em">${p && p.in ? '<i aria-label="Picked, hidden until kickoff">🔒</i>' : open ? '?' : '–'}</span>` : !p.team ? '<span class="svc no">No pick</span>' : `<span class="svc${p.res === 0 ? ' no' : ''}" style="${tcs(p.team)}">${E(p.team)}${p.res === 1 ? ' ✓' : p.res === 0 ? ' ✕' : ''}</span>`;
+  const lossTxt = r => r.out_week || r.losses >= 2 ? '<span class="svo">Out</span>' : r.losses ? '<span class="svl">1 loss</span>' : '<span class="svp">No losses</span>';
+  function svCard(g) {
+    if (!svOn() || !GR.sv) return '';
+    const b = GR.boards[g.id + ':sv'], R = svRound(), me = svMine(), win = b && b.length && b[0].done ? b.filter(r => r.rank === 1) : null, t = (GR.sv || {})[R.w]; let sub, hot = false;
+    if (win) sub = `${names(win.map(r => r.is_me ? 'You' : E(r.name)))} won it`;
+    else if (me.out) sub = "You're out. See who's still alive";
+    else if (R.wait) sub = R.w === 19 ? 'Starts Wild Card weekend' : `${SVR[R.w]}: matchups coming soon`;
+    else if (t) sub = `${RND[R.w][0]} pick: ${E(nick(t))}`;
+    else if (R.over) sub = 'No pick this round';
+    else if (R.w === 22 && R.gs[0] && usedBoth(R)) sub = "You've used both Super Bowl teams";
+    else { sub = `${RND[R.w][0]}: make your pick`; hot = true }
+    return `<button class="svcard${hot ? ' hot' : ''}" data-grsv="${E(g.id)}"><span><b>Survivor</b><small>${sub}</small></span>${b && !R.wait || b && R.w > 19 ? `<em>${b.filter(r => !r.out_week).length} of ${b.length}<small>alive</small></em>` : ''}<i aria-hidden="true">›</i></button>`;
+  }
+  const usedBoth = R => { const u = Object.entries(GR.sv || {}).filter(e => +e[0] < 22).map(e => e[1]), g = R.gs[0]; return !!g && u.includes(g.h) && u.includes(g.a) };
+  function vSurv() {
+    const g = GR.groups.find(x => x.id === GR.cur); if (!g) return vList();
+    if (!GR.sv) { if (!GR.svTry && !GR.svOff) { GR.svTry = true; setTimeout(() => openSv(g.id)) } return `${back(E(g.name), 'group')}<h2 class="grh">Survivor</h2>${errP() || `<p class="grnote">${GR.svOff ? 'Survivor is coming soon.' : 'Loading…'}</p>`}` }   // opened straight from a reload
+    const b = GR.boards[g.id + ':sv'], R = svRound(), me = svMine(), mine = GR.sv || {}, t = mine[R.w], pg = t && R.gs.find(x => x.h === t || x.a === t), locked = !!(pg && shut(pg)), both = R.w === 22 && usedBoth(R);
+    const win = b && b.length && b[0].done ? b.filter(r => r.rank === 1) : null;
+    const usedIn = x => { const e = Object.entries(mine).find(e => e[1] === x && +e[0] !== R.w); return e ? RND[e[0]][0] : '' };
+    const lossWarn = me.losses ? "You already have a loss, so you'd be out." : "That's a loss, but you'd still be alive.";
+    const btn = (x, gm) => {
+      const u = usedIn(x), on = t === x, off = u || shut(gm) || locked || GR.busy, trap = R.w === 21 && !u && !on && !off && svTrap(x, R.gs).length;
+      const sub = on ? '✓ Your pick' : u ? 'Used: ' + u : gm.m != null ? (won(gm, x) ? 'Won' : 'Lost') : trap ? '⚠ Super Bowl risk' : '';
+      return `<button class="svt${on ? ' on' : ''}${u ? ' used' : !on && (shut(gm) || locked) ? ' dim' : ''}" style="${tcs(x)}" data-svg="${E(gm.id)}" data-svt="${E(x)}" aria-pressed="${on}" ${off ? 'disabled' : ''}><b>${E(nick(x))}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+    };
+    const when = gm => gm.m != null ? 'Final' : L.started(gm) ? 'Started' : E(L.kick(gm));
+    const strip = `<div class="svs">${[19, 20, 21, 22].map(w => `<div class="${w === R.w && !me.out ? 'on' : ''}">${RND[w][0]}${svChip(me.picks[w], w === R.w && !R.wait && !me.out)}</div>`).join('')}</div>`;
+    let box = '';
+    if (win) box = `<div class="svn"><b>🏆 ${names(win.map(r => r.is_me ? 'You' : E(r.name)))} won Survivor</b></div>`;
+    else if (me.out) box = `<div class="svn"><b>You're out</b>That was your second loss. Your picks against the spread still count, and they're worth more every round.</div>`;
+    else if (R.wait) box = `<div class="svn"><b>${R.w === 19 ? 'Starts Wild Card weekend' : 'You made it to the ' + SVR[R.w]}</b>${R.w === 19 ? 'Come back after Week 18, when the matchups are set, and pick your first team.' : 'You can pick once the matchups are posted here.'}</div>`;
+    else {
+      let note = '';
+      if (both) note = `<div class="svn warn"><b>No team left</b>You've already used the ${E(nick(R.gs[0].a))} and the ${E(nick(R.gs[0].h))}, so the Super Bowl counts as a loss. ${me.losses ? "It's your second, so you're out." : "It's only your first, so you're still alive."}</div>`;
+      else if (t) {
+        let more = R.w < 21 ? `You can't use them again, even in the Super Bowl.` : ''; const tr = R.w === 21 ? svTrap(t, R.gs) : [];
+        if (R.w === 21) more = tr.length ? `<strong>Careful:</strong> if the ${E(nick(t))} and the ${E(nick(tr[0]))} both win, you'll have no team left for the Super Bowl, and that counts as a loss.` : `You'll have a team for the Super Bowl no matter who wins.`;
+        note = `<div class="svn${tr.length ? ' warn' : ''}"><b>${E(nick(t))}: ${locked ? 'locked in' : 'your pick'}</b>${more}${locked ? '' : ' You can change your pick until they kick off.'}</div>`;
+      } else if (R.over) note = `<div class="svn warn"><b>No pick this round</b>Every game has started, so this round counts as a loss.</div>`;
+      else if (R.w === 21 && R.gs.some(x => [x.h, x.a].some(y => !usedIn(y) && svTrap(y, R.gs).length))) note = `<div class="svn warn"><b>Think ahead to the Super Bowl</b>A team marked ⚠ could leave you with nobody to pick there. ${lossWarn}</div>`;
+      else if (R.w === 19) note = `<div class="svn"><b>Think ahead</b>Once you use a team, you can't pick them again.</div>`;
+      const games = `<fieldset class="sbox gr1"><legend>${R.w === 22 ? 'Super Bowl' : 'Pick one winner'}</legend>${R.gs.map(gm => `<div class="svg"><span>${when(gm)}</span>${btn(gm.a, gm)}${btn(gm.h, gm)}</div>`).join('')}</fieldset>`;
+      box = (t || both ? '' : note) + games + (t || both ? note : '');
+    }
+    const row = r => { const by = {}; (r.picks || []).forEach(p => by[p.w] = p); return `<div class="svr${r.is_me ? ' me' : ''}${r.out_week ? ' out' : ''}"><span class="svnm">${r.is_me ? 'You · ' : ''}${E(r.name)}${r.is_host ? '<i class="host">HOST</i>' : ''}</span>${win && r.rank === 1 ? '<span class="svw">🏆 Winner</span>' : lossTxt(r)}<span class="cs">${[19, 20, 21, 22].map(w => svChip(by[w])).join('')}</span></div>` };
+    let rows = b || []; if (rows.length > 60) { const i = rows.findIndex(r => r.is_me); rows = [...rows.slice(0, 50), ...(i >= 50 ? [rows[i]] : [])] }
+    const alive = (b || []).filter(r => !r.out_week).length, legend = !b ? 'Who\'s alive' : R.w === 19 && R.wait ? `${b.length} playing` : `${alive} of ${b.length} alive`;
+    return `${back(E(g.name), 'group')}<h2 class="grh">Survivor</h2>${strip}${errP()}${box}
+    <fieldset class="sbox gr1"><legend>${legend}</legend>${b ? rows.map(row).join('') : '<p class="grnote">Loading…</p>'}</fieldset>
+    <fieldset class="sbox gr1"><legend>How it works</legend><ul class="svh"><li>Pick one team to win each round. Just the winner, no spread.</li><li>You can't use the same team twice.</li><li>Your first loss is forgiven. Your second knocks you out.</li><li>No pick counts as a loss. So does a Super Bowl where you've used both teams.</li><li>Last one standing wins. If several people make it, or the last ones go out together, fewest losses wins, then most points in the playoff spread contest.</li></ul><p class="grnote">Your picks count in every group you're in. They stay hidden until that game kicks off.</p></fieldset>`;
+  }
+  // Home: a reminder while this round's pick is still open
+  function svNudge() {
+    if (!svOn() || !GR.sv || !GR.groups.length) return '';
+    const R = svRound(); if (R.wait || R.over || GR.sv[R.w] || svMine().out || (R.w === 22 && usedBoth(R))) return '';
+    return `<button class="svcard hot" data-grsv="${E(GR.groups[0].id)}"><span><b>Survivor</b><small>${RND[R.w][0]}: make your pick</small></span><i aria-hidden="true">›</i></button>`;
+  }
+  const bindSv = () => $$('[data-grsv]').forEach(b => b.onclick = () => openSv(b.dataset.grsv));
+
   GR.view = function () {
     if (!ON) return '<p class="note">Pick groups are coming soon.</p>';
     const s = GR.screen;
-    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'admin' ? vAdmin() : s === 'signin' ? vSignin() : s === 'forgot' ? vForgot() : s === 'newpw' ? vNewpw() : vList()}</div>`;
+    return `<div class="grw">${s === 'name' ? vName() : s === 'join' ? vJoin() : s === 'create' ? vCreate() : s === 'created' ? vCreated() : s === 'group' ? vGroup() : s === 'surv' ? vSurv() : s === 'admin' ? vAdmin() : s === 'signin' ? vSignin() : s === 'forgot' ? vForgot() : s === 'newpw' ? vNewpw() : vList()}</div>`;
   };
 
   // ---------- actions ----------
@@ -419,7 +526,7 @@
   function openGroup(id) {
     const g = GR.groups.find(x => x.id === id) || {};
     go('group', { cur: id, tab: GR.cur === id ? GR.tab : mk(id), kick: null, delArm: false });
-    (async () => { try { await Promise.all([g.kind === 'playoffs' ? null : loadBoard(id, 'season'), loadBoard(id, 'playoffs'), g.kind === 'playoffs' && cw() < 19 ? null : loadBoard(id, 'w' + cw()), loadMe()]) } catch (e) { GR.err = msg(e) } if (X().view === 'groups') rr() })();
+    (async () => { try { await Promise.all([g.kind === 'playoffs' ? null : loadBoard(id, 'season'), loadBoard(id, 'playoffs'), g.kind === 'playoffs' && cw() < 19 ? null : loadBoard(id, 'w' + cw()), loadSvBoard(id), loadMe()]) } catch (e) { GR.err = msg(e) } if (X().view === 'groups') rr() })();
   }
   async function updGroup(patch) {
     const sb = await client(), { error } = await sb.from('groups').update(patch).eq('id', GR.cur); if (error) throw error; await loadMe();
@@ -453,7 +560,8 @@
     const nx = $('[data-grnudgex]'); if (nx) nx.onclick = () => { LS.set('gc.gr.nudge', Date.now()); rr() };
     $$('[data-grback]').forEach(b => b.onclick = () => { const t = b.dataset.grback; if (t === 'home' || t === 'settings') { X().view = t; rr(); scrollTo(0, 0) } else if (t === 'group') openGroup(GR.cur); else if (t === 'join') go('join'); else go(t) });
     $$('[data-grgo]').forEach(b => b.onclick = () => go(b.dataset.grgo, { kick: null, delArm: false }));
-    $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid));
+    $$('[data-grid]').forEach(b => b.onclick = () => openGroup(b.dataset.grid)); bindSv();
+    $$('[data-svt]').forEach(b => b.onclick = () => { const id = GR.cur; if (b.getAttribute('aria-pressed') === 'true') return; busy(async () => { await rpc('survivor_pick', { p_game: b.dataset.svg, p_team: b.dataset.svt }); await loadSvBoard(id); toast(nick(b.dataset.svt) + ' picked') }) });
     const nm = $('[data-grname]'); if (nm) nm.onclick = () => { GR.after = { back: 'list', btn: 'Save name' }; go('name') };
     const ni = $('#grnm'); if (ni) ni.oninput = () => GR.nameDraft = ni.value;
     const sn = $('[data-grsavename]'); if (sn) sn.onclick = () => { const name = ($('#grnm').value || '').trim().replace(/\s+/g, ' '); busy(async () => {
@@ -579,7 +687,20 @@ html.grwelon,html.grwelon body{overflow:hidden}
 .grqr>div{background:#0b120d;border:2.5px solid #ffd60a;border-radius:22px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,100%)}
 .grqr .q{background:#fff;border-radius:12px;padding:8px;width:100%}.grqr svg{display:block;width:100%;height:auto}.grqr b{font:800 26px "Archivo Narrow",sans-serif}.grqr em{font-style:normal;color:#ffd60a;font-weight:800}
 `;
-  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const stSv = `
+.svcard{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;text-align:left;border:3px solid #0f5222;border-radius:16px;padding:10px 14px;background:repeating-linear-gradient(90deg,#1c4f24 0 48px,#235c2b 48px 96px);color:#fff;font:600 14px/1.3 Archivo,sans-serif}.home fieldset.sbox>.svcard{grid-column:1/-1}
+.svcard.hot{border-color:#ffd60a}.svcard>span{flex:1;min-width:0}.svcard b{display:block;font:800 24px/1.1 "Archivo Narrow",sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.4)}.svcard small{font-size:14px}.svcard em{font:800 18px/1.1 "Archivo Narrow",sans-serif;text-align:right;white-space:nowrap}.svcard em small{display:block;font:600 12px Archivo,sans-serif}.svcard>i{font:800 28px "Archivo Narrow",sans-serif;color:#ffd60a}
+.svs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.svs>div{border-radius:12px;background:#1a211d;border:2px solid transparent;padding:7px 3px 8px;text-align:center;font:700 13px "Archivo Narrow",sans-serif;color:#a7b0bd;display:flex;flex-direction:column;align-items:center;gap:5px}.svs>div.on{border-color:#ffd60a;color:#ffd60a}
+.svc{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:26px;border-radius:7px;font:700 14px "Archivo Narrow",sans-serif;padding:0 6px;background:var(--a);color:var(--c);box-shadow:inset 0 0 0 2px var(--b);white-space:nowrap}.svc i{font-style:normal;font-size:12px}
+.svc.no{background:#1a211d;color:#ff8f8f;box-shadow:inset 0 0 0 1.5px #ff8f8f}.svc.em{background:#1a211d;color:#a7b0bd;box-shadow:inset 0 0 0 1.5px #56625b}
+.svg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;margin:2px 0 6px}.svg>span{grid-column:1/-1;font:600 13px Archivo,sans-serif;color:var(--mute);padding-left:2px}
+.svt{min-height:66px;border-radius:13px;background:var(--a);color:var(--c);border:3px solid transparent;box-shadow:inset 0 -5px 0 var(--b);font:700 21px/1.05 "Archivo Narrow",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 4px 8px}.svt small{font:700 12px Archivo,sans-serif}.svt:disabled{opacity:1}.svt.dim{opacity:.45}
+.svt.on{border-color:#ffd60a;box-shadow:inset 0 -5px 0 var(--b),0 0 0 3px rgba(255,214,10,.35)}.svt.used{background:#1a211d;color:#a7b0bd;box-shadow:none;border:2px dashed #56625b}.svt.used b{text-decoration:line-through}
+.svn{background:rgba(255,214,10,.1);border:2px solid #ffd60a;border-radius:14px;padding:11px 14px;font-size:15px;line-height:1.4}.svn>b{font:800 20px/1.2 "Archivo Narrow",sans-serif;display:block;margin-bottom:2px}.svn.warn>b{color:#ff8f8f}.svn.warn{border-color:#ff8f8f;background:rgba(255,143,143,.1)}
+.svr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--rule)}.svr .svnm{text-align:left;font:600 16px Archivo,sans-serif;overflow-wrap:anywhere}.svr>span:nth-child(2){font:800 18px "Archivo Narrow",sans-serif}.svr .cs{grid-column:1/-1;display:flex;gap:5px}.svr.me{background:rgba(255,214,10,.12);border-radius:12px;outline:2px solid #ffd60a;border-bottom:0}.svr.out .svnm{color:var(--mute)}.svr.out .cs{opacity:.6}
+.svp{color:var(--win)}.svl{color:var(--ytx,#ffd60a)}.svo{color:var(--loss)}.svw{color:var(--ytx,#ffd60a)}.svh{margin:0;padding-left:20px;font-size:15px;line-height:1.45}.svh li{margin-bottom:4px}
+`;
+  const st = document.createElement('style'); st.textContent = css + stSv; document.head.appendChild(st);
 
   // ---------- start ----------
   if (!ON) return;
