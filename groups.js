@@ -57,12 +57,14 @@
 
   // ---------- picks go to your account (live picks, after the reveal, before kickoff) ----------
   let sent = LS.get('gc.gr.sent') || {}, tmr = null, syncing = false;
+  const noRk = () => Date.now() - (LS.get('gc.gr.nork') || 0) < 36e5;   // until setup.sql is re-run the server has no rk column: the star stands in for it; try again an hour later
   function pending() {
     const gut = L.store.gut(), out = [];
     Object.entries(gut.picks || {}).forEach(([id, v]) => {
       const g = L.D.byId[id]; if (!g || g.s !== L.D.season || v.mode !== 'live' || !L.isRev(gut, g, v) || L.started(g)) return;
       const sd = v.dec && v.dec !== 'pass' ? L.betSide(g, v) : null, bb = sd && v.bestB && v.bestB.side === sd && v.bestB.u ? v.bestB : null;   // best line you got: the server checks it against its copy
-      const r = { game_id: id, m: v.qp ? null : v.m, dec: v.dec || null, star: !!v.star, gpt: bb ? bb.pt : null, gbk: bb ? bb.k : null, gu: bb ? bb.u : null }, sig = JSON.stringify(r);
+      const r = { game_id: id, m: v.qp ? null : v.m, dec: v.dec || null, star: v.rk ? v.rk <= GR.maxNeed(g.w) : !!v.star, rk: v.rk || null, gpt: bb ? bb.pt : null, gbk: bb ? bb.k : null, gu: bb ? bb.u : null };
+      if (noRk()) delete r.rk; const sig = JSON.stringify(r);
       if (sent[id] !== sig) out.push([r, sig]);
     });
     return out;
@@ -74,6 +76,7 @@
       const strip = r => { const { gpt, gbk, gu, ...o } = r; return o }, bare = () => Date.now() - (LS.get('gc.gr.nobest') || 0) < 864e5;   // try again a day later
       const sb = await client(), up = async list => sb.from('picks').upsert(list.map(x => ({ ...(bare() ? strip(x[0]) : x[0]), user_id: GR.user.id })), { onConflict: 'user_id,game_id', defaultToNull: false });
       let { error } = await up(rows);
+      if (error && /\brk\b/.test(error.message || '')) { LS.set('gc.gr.nork', Date.now()); rows.forEach(x => { delete x[0].rk; x[1] = JSON.stringify(x[0]) }); ({ error } = await up(rows)); }
       if (error && /gpt|gbk|gu\b|column/i.test(error.message || '') && !bare()) { LS.set('gc.gr.nobest', Date.now()); ({ error } = await up(rows)); }
       if (error) { for (const x of rows) { const r = await up([x]); if (!r.error) sent[x[0].game_id] = x[1]; else console.warn('pick not saved', x[0].game_id, r.error.message) } }
       else rows.forEach(x => sent[x[0].game_id] = x[1]);
@@ -91,7 +94,8 @@
   function merge(local, remote) {
     const out = JSON.parse(JSON.stringify(local || {})), rg = (remote && remote.gut) || {};
     const lg = out.gut = out.gut || { picks: {}, submitted: {} }; lg.picks = lg.picks || {}; if (rg.picks) L.ouMigrate(rg);
-    Object.entries(rg.picks || {}).forEach(([id, v]) => { const l = lg.picks[id]; if (!l || (v.sh && !l.sh) || (!(l.sh && !v.sh) && ((v.lk && !l.lk) || (!(l.lk && !v.lk) && fresh(v) > fresh(l))))) lg.picks[id] = v });
+    Object.entries(rg.picks || {}).forEach(([id, v]) => { const l = lg.picks[id]; if (!l || (v.sh && !l.sh) || (!(l.sh && !v.sh) && ((v.lk && !l.lk) || (!(l.lk && !v.lk) && fresh(v) > fresh(l))))) lg.picks[id] = v; else if (v.rk && (!l.rk || (L.D.byId[id] && L.started(L.D.byId[id])))) l.rk = v.rk });   // a spot frozen at kickoff on another device
+    Object.entries(rg.ord || {}).forEach(([k, v]) => { const l = (lg.ord = lg.ord || {})[k]; if (!l || v.t > l.t) lg.ord[k] = v });   // the later order of the week's list wins
     ['submitted', 'locked', 'top', 'ou'].forEach(k => { if (rg[k]) lg[k] = { ...rg[k], ...(lg[k] || {}) } });
     // a pick shared on another device stays locked here, and the longer shared list is the later one (shared picks can't be dropped)
     Object.entries(rg.ou || {}).forEach(([id, v]) => { if (v && v.sh && !(lg.ou[id] || {}).sh) lg.ou[id] = v });
@@ -117,19 +121,10 @@
     await loadMe(); await syncPicks(); GR.hdr();
   }
 
-  // ---------- Best N: star your best picks ----------
-  GR.maxNeed = () => Math.max(0, ...GR.groups.map(g => g.need || 0));
-  GR.starBtn = function (g, v, side, shut) {
-    const n = GR.maxNeed(); if (!ON || !n || !side || v.mode !== 'live') return '';
-    const gut = L.store.gut(), cnt = L.weekGames(g.w).filter(x => { const p = gut.picks[x.id]; return p && p.star && p.dec && p.dec !== 'pass' && p.mode === 'live' }).length;
-    return `<button class="grstar${v.star ? ' on' : ''}" data-grstar="${E(g.id)}" aria-pressed="${!!v.star}" ${shut ? 'disabled' : ''}>${v.star ? '★' : '☆'} Best pick <small>${cnt} of ${n} starred this week</small></button>`;
-  };
-  GR.bindStar = function () {
-    $$('[data-grstar]').forEach(b => b.onclick = () => {
-      const id = b.dataset.grstar, gs = L.store.gut(), v = gs.picks[id], g = L.D.byId[id]; if (!v || !g || L.started(g)) return;
-      gs.picks = { ...gs.picks, [id]: { ...v, star: !v.star } }; L.store.save(); rr();
-    });
-  };
+  // ---------- Best N: the top of your list on the Picks tab counts (Brian 2027-01-02, replaced stars) ----------
+  // every "best N" your groups use that week, smallest first, with the groups' names
+  GR.needs = w => { const m = {}; if (ON) GR.groups.forEach(g => { if (g.need && (g.kind !== 'playoffs' || w >= 19)) (m[g.need] = m[g.need] || []).push(g.name) }); return Object.keys(m).map(Number).sort((a, b) => a - b).map(n => ({ n, names: m[n] })) };
+  GR.maxNeed = w => Math.max(0, ...GR.needs(w).map(x => x.n));
 
   // ---------- Home section ----------
   GR.homeBox = function () {
@@ -330,7 +325,7 @@
       <button class="gropt${kind === 'playoffs' ? ' on' : ''}" data-grkind="playoffs"><b>🏆 Playoffs only</b><small>Wild Card to the Super Bowl. Wins are worth 1, 2, 3, then 5 points. Comes with Survivor too.</small></button></fieldset>
     <fieldset class="sbox gr1"><legend>Which picks count?</legend>
       <button class="gropt${mode === 'all' ? ' on' : ''}" data-grmode="all"><b>Every game</b><small>Everyone picks every game. Most wins leads.</small></button>
-      <button class="gropt${mode === 'best' ? ' on' : ''}" data-grmode="best"><b>Best ${n} a week</b><small>Everyone stars their best ${n} picks each week. Only those count.</small></button>
+      <button class="gropt${mode === 'best' ? ' on' : ''}" data-grmode="best"><b>Best ${n} a week</b><small>Only the top ${n} picks on everyone’s list count each week.</small></button>
       ${mode === 'best' ? `<div class="grstep"><button class="grb" data-grn="-1" aria-label="Fewer">−</button><span><b>${n}</b> picks a week</span><button class="grb" data-grn="1" aria-label="More">＋</button></div>` : ''}
       <p class="grnote">A push counts as half a win. You can change this later.</p></fieldset>
     ${svOn() && !svBegan() ? svChoice(GR.svNew || 2, 'data-grsvn') : ''}
@@ -364,7 +359,7 @@
     ${!GR.real() && Date.now() - (LS.get('gc.gr.nudge') || 0) > 7 * 864e5 ? '<div class="grnudge"><span aria-hidden="true">🔒</span><span><b>Keep your spot</b><small>Sign in so your picks and this group follow you to any device.</small></span><button class="gry" data-grsignin>Sign in</button><button class="grx" data-grnudgex aria-label="Hide for a week">✕</button></div>' : ''}
     ${svCard(g)}
     <div class="grme"><div><span class="k">Your rank</span><b>${g.my_rank ? '#' + g.my_rank : '—'}</b><small>${g.phase === 'playoffs' ? 'playoffs' : 'in this group'}</small></div><div><span class="k">Overall</span><b>${ov && ov.rank ? '#' + ov.rank : '—'}</b><small>${E(ovTxt || 'all Gut Check players')}</small></div><div><span class="k">${g.phase === 'playoffs' ? 'Points' : 'Record'}</span><b>${g.phase === 'playoffs' ? pts(g) : rec(g)}</b><small>${g.phase === 'playoffs' ? rec(g) + ' in the playoffs' : g.need ? 'best ' + g.need + ' a week' : 'since you joined'}</small></div></div>
-    ${g.need ? `<p class="grnote">Star your best picks on the Picks screen. Your first ${g.need} starred picks each week count here.</p>` : ''}
+    ${g.need ? `<p class="grnote">The top ${g.need} picks on your list each week count here. Put them in order on the Picks tab.</p>` : ''}
     <div class="grseg" role="tablist">${poG ? '' : `<button data-grtab="season" aria-selected="${tab === 'season'}">Season</button>`}<button data-grtab="playoffs" aria-selected="${tab === 'playoffs'}">Playoffs</button>${wkTab ? `<button data-grtab="week" aria-selected="${tab === 'week'}">${E(wkName(cw()))}</button>` : ''}<button data-grtab="hosts" aria-selected="${tab === 'hosts'}">Hosts</button></div>
     ${po ? `<div class="grrnd" aria-label="Points per win">${[19, 20, 21, 22].map(w => `<span class="${cw() === w ? 'on' : ''}">${RND[w][0]}<b>${RND[w][1]}</b></span>`).join('')}</div>` : ''}
     <fieldset class="sbox gr1"><legend>${key === 'playoffs' ? 'Playoff leaderboard' : tab === 'week' ? E(wkName(cw())) : key === 'season' && cw() >= 19 ? 'Final season standings' : 'Leaderboard'}</legend><div class="grlb hd"><span class="glrk"></span><span class="glnm">Player</span><span class="glrc">Record</span><span class="glpc">${po ? 'Pts' : 'Win'}</span></div>${body}</fieldset>
@@ -373,14 +368,15 @@
   }
   function vAdmin() {
     const g = GR.groups.find(x => x.id === GR.cur); if (!g) return vList();
-    const b = GR.boards[g.id + ':' + mk(g.id)] || [], mode = g.need ? 'best' : 'all', n = g.need || 5;
+    const b = GR.boards[g.id + ':' + mk(g.id)] || [], mode = g.need ? 'best' : 'all', n = g.need || 5, lock = !!g.need_lock;
     const mem = b.map(r => `<div class="grmem"><span>${E(r.name)}${r.is_me ? ' (you)' : ''}</span><button class="grchip${r.is_host ? ' on' : ''}" data-grhost="${E(r.user_id)}" aria-pressed="${r.is_host}">${r.is_host ? '🎙 Host' : 'Make host'}</button>${r.is_me ? '' : `<button class="grchip x" data-grkick="${E(r.user_id)}" aria-label="Remove ${E(r.name)}">${GR.kick === r.user_id ? 'Tap to remove' : '✕'}</button>`}</div>`).join('');
     return `${back(g.name, 'group')}<h2 class="grh">Group <span>settings</span></h2>
     <fieldset class="sbox gr1"><legend>Name</legend><div class="grjoin"><input id="grrn" class="grin" maxlength="40" value="${E(g.name)}"><button class="gry" data-grrename>Save</button></div></fieldset>
     <fieldset class="sbox gr1"><legend>Which picks count?</legend>
-      <button class="gropt${mode === 'all' ? ' on' : ''}" data-grset="0"><b>Every game</b></button>
-      <button class="gropt${mode === 'best' ? ' on' : ''}" data-grset="${n}"><b>Best ${n} a week</b></button>
-      ${mode === 'best' ? `<div class="grstep"><button class="grb" data-grset="${Math.max(1, n - 1)}" aria-label="Fewer">−</button><span><b>${n}</b> picks a week</span><button class="grb" data-grset="${Math.min(16, n + 1)}" aria-label="More">＋</button></div>` : ''}</fieldset>
+      <button class="gropt${mode === 'all' ? ' on' : ''}" data-grset="0" aria-pressed="${mode === 'all'}" ${lock ? 'disabled' : ''}><b>Every game</b></button>
+      <button class="gropt${mode === 'best' ? ' on' : ''}" data-grset="${n}" aria-pressed="${mode === 'best'}" ${lock ? 'disabled' : ''}><b>Best ${n} a week</b></button>
+      ${mode === 'best' && !lock ? `<div class="grstep"><button class="grb" data-grset="${Math.max(1, n - 1)}" aria-label="Fewer">−</button><span><b>${n}</b> picks a week</span><button class="grb" data-grset="${Math.min(16, n + 1)}" aria-label="More">＋</button></div>` : ''}
+      ${g.need_lock === undefined ? '' : `<p class="grnote">${lock ? '🔒 Locked because this group’s games have started. Changing it now would move results people already have.' : 'You can change this until the group’s first game kicks off.'}</p>`}</fieldset>
     ${g.sv_max && svOn() ? svChoice(g.sv_max, 'data-grsvm', svBegan()) : ''}
     <fieldset class="sbox gr1"><legend>Joining</legend><button class="gropt${g.open ? ' on' : ''}" data-gropen="${g.open ? 0 : 1}"><b>${g.open ? 'Open: anyone with the code can join' : 'Closed: no new members'}</b><small>Tap to ${g.open ? 'close' : 'open'} it</small></button></fieldset>
     <fieldset class="sbox gr1"><legend>Members and hosts</legend><p class="grnote">Hosts get the HOST tag on the leaderboard.</p>${mem}</fieldset>${errP()}
@@ -699,8 +695,6 @@ html.grwelon,html.grwelon body{overflow:hidden}
 .grmem{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule)}.grmem span{flex:1;min-width:0}
 .grchip{min-height:40px;border-radius:20px;border:1px solid var(--rule);background:#1a211d;color:var(--ink);font:700 14px Archivo,sans-serif;padding:0 12px}
 .grchip.on{background:#ffd60a;color:#111;border-color:#ffd60a}.grchip.x{color:#ff8f8f}
-.grstar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:10px;border-radius:24px;border:2px solid #ffd60a;background:transparent;color:#ffd60a;font:800 19px "Archivo Narrow",sans-serif}
-.grstar small{font:600 13px Archivo,sans-serif;color:var(--mute)}.grstar.on{background:#ffd60a;color:#111}.grstar.on small{color:#333}
 .grqr{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px}
 .grqr>div{background:#0b120d;border:2.5px solid #ffd60a;border-radius:22px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(360px,100%)}
 .grqr .q{background:#fff;border-radius:12px;padding:8px;width:100%}.grqr svg{display:block;width:100%;height:auto}.grqr b{font:800 26px "Archivo Narrow",sans-serif}.grqr em{font-style:normal;color:#ffd60a;font-weight:800}

@@ -353,6 +353,18 @@ header .hr{display:flex;align-items:center;gap:10px}
 .pkp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:3px}.pkp em{font-style:normal;font:800 20px/1.1 "Archivo Narrow",sans-serif;color:var(--yel);letter-spacing:.02em}:root[data-gl] .pkp em{color:var(--ytx)}
 .sidebtn .sbk,.oubtn .sbk{display:block;font:600 12px Archivo,sans-serif;font-style:normal;opacity:.85;margin-top:2px}small.gbk{display:block;color:var(--mute);font:600 12px Archivo,sans-serif;margin-top:2px}
 .pkmv{display:flex;flex-direction:column;gap:2px}.pkmv button{min-height:24px;width:34px;padding:0;font-size:11px;line-height:1}.pkrm{min-height:40px;width:36px;padding:0}
+.rkseg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--yel);border-radius:24px;overflow:hidden;margin:6px 0 8px}.rkseg button{min-height:44px;border:0;border-radius:0;background:none;color:var(--ytx);font:700 17px "Archivo Narrow",sans-serif}.rkseg button[aria-pressed=true]{background:var(--yel);color:var(--on)}
+.rks{font:500 15px/1.4 Archivo,sans-serif;margin:8px 2px 4px}.rkh{font:800 18px "Archivo Narrow",sans-serif;margin:18px 2px 0}.rkh span{font:500 14px Archivo,sans-serif;color:var(--mute)}
+.rkli{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:7px}.rkli li{display:flex;align-items:stretch;background:var(--bg2);border:1.5px solid var(--rule);border-radius:14px;min-width:0}.rkli li.top{border-color:var(--yel)}
+.rkli li.drag{position:relative;z-index:3;box-shadow:0 10px 24px rgba(0,0,0,.55)}.rkg{flex:none;width:42px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--mute);font-size:24px;line-height:1}button.rkg{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}span.rkg{font-size:18px}
+.rkb{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 0;cursor:pointer}.rkb:focus-visible,.rkg:focus-visible{outline:2px solid var(--yel);outline-offset:-2px;border-radius:12px}
+.rkn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--yel);color:var(--on);font:800 16px Archivo,sans-serif}.rkli li.low .rkn{background:none;box-shadow:inset 0 0 0 2px var(--mute);color:var(--ink)}
+.rkt{flex:1;min-width:0}.rkt b{display:flex;align-items:center;gap:7px;font:700 21px/1.1 "Archivo Narrow",sans-serif;margin-bottom:3px}.rkt small{display:block;font:500 14px/1.35 Archivo,sans-serif}.rkt small.m{color:var(--mute)}
+.rkd{flex:none;min-width:46px;text-align:center;font:800 25px/1 "Archivo Narrow",sans-serif;color:var(--ytx)}.rkd small{display:block;font:600 12px Archivo,sans-serif;color:var(--mute);margin-top:2px}.rkd.no{color:var(--mute)}.rkd .res{font-size:14px}
+.rkli li.rkl{background:none;border:0;border-radius:0;align-items:center;gap:10px;font:800 17px "Archivo Narrow",sans-serif;color:var(--ytx);text-transform:uppercase;letter-spacing:.03em;text-align:center}.rkl:before,.rkl:after{content:"";flex:1;min-width:14px;height:3px;border-radius:2px;background:var(--yel)}
+.rkli li.hole{align-items:center;gap:10px;padding:9px 10px 9px 42px;background:none;border-style:dashed;color:var(--mute);font:600 15px Archivo,sans-serif}.hole .rkn{background:none;box-shadow:inset 0 0 0 2px var(--mute);color:var(--mute)}
+.rkre{margin:8px auto 0;display:block}.rkbtn{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:24px;border:2px solid var(--mute);background:none;color:var(--ink);font:700 18px "Archivo Narrow",sans-serif}.rkbtn.in{border-color:var(--yel);color:var(--ytx)}
+.pcg{text-align:center;font:500 16px/1.4 Archivo,sans-serif;margin:12px 0 4px}.pcg b{display:block;font:800 22px "Archivo Narrow",sans-serif}.fgo{display:block;width:100%;min-height:54px;margin:12px 0 8px;border:0;border-radius:27px;background:var(--yel);color:var(--on);font:800 20px "Archivo Narrow",sans-serif}
 .shlk{flex:none;font:700 14px Archivo,sans-serif;color:var(--mute);white-space:nowrap}.shwarn{border:2px solid var(--yel);border-radius:12px;padding:10px 12px;margin:10px 0 0;font:500 15px/1.35 Archivo,sans-serif;color:var(--ink)}.shwarn b{display:block;font:800 19px "Archivo Narrow",sans-serif;margin-bottom:2px}
 .pklk{flex:none;font:700 13px Archivo,sans-serif;color:var(--mute)}.pks li.kept{touch-action:auto}.pks li.kept .pkrow{border-color:var(--rule);cursor:default}
 .rwin{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rwin button{min-height:44px;padding:0 12px;border-radius:22px;font-size:15px;font-weight:700;background:var(--bg2);border:1px solid var(--rule);color:var(--ink)}.rwin button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:var(--on)}
@@ -1091,15 +1103,15 @@ window.GC_SPT0=Date.now();try{var u=+localStorage.getItem('gc.splashUntil')||0;l
 <div class="tabs" role="tablist" id="tabs"></div></header>
 <main id="main"><p class="note">Loading…</p></main>
 <div class="toast" id="toast" role="status"></div>
-<script>window.GC_BUILD='af4152212f';
+<script>window.GC_BUILD='3eb9cd000f';
 // GC_VCHK settles once we know this copy is current; if a newer build is out we reload instead (the opening screen stays up across the reload, so it reads as one screen)
 window.GC_VCHK=new Promise(done=>{try{if(GC_BUILD.indexOf('__')===0)return done();
  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j||!j.v||j.v===GC_BUILD)return done(); const k='gc.reload.'+j.v; if(sessionStorage.getItem(k))return done(); sessionStorage.setItem(k,'1');
   window.GC_RELOADING=true;try{const sp=document.getElementById('splash');if(sp&&!sp.classList.contains('out'))localStorage.setItem('gc.splashUntil',String(window.GC_SPUNTIL||(window.GC_SPT0+3500)))}catch(e){}location.replace(location.pathname+'?v='+j.v);}).catch(()=>done());setTimeout(done,2500)}catch(e){done()}});</script>
-<script src="core.js?v=af4152212f"></script>
-<script src="sb-config.js?v=af4152212f"></script>
-<script src="stats.js?v=af4152212f"></script>
+<script src="core.js?v=3eb9cd000f"></script>
+<script src="sb-config.js?v=3eb9cd000f"></script>
+<script src="stats.js?v=3eb9cd000f"></script>
 <script>{
 const L=LineLab,$=s=>document.querySelector(s),E=L.esc;
 let view='home',idx=0,pickId=null,pickWk=null,prof=null,win='all',minE=0,gutWk=null,sortK='pct';
@@ -1247,19 +1259,72 @@ function funOpen(html){funClose();const o=document.createElement('div');o.id='fu
  o.onclick=e=>{if(e.target===o||e.target.closest('[data-fx]'))funClose()};document.body.appendChild(o);return o}
 // slate complete: your last call of the week (side or No pick) gets a field goal
 // picks complete (Brian 2026-12-20): waits for the over/under too when it's on (picked, No pick or skipped), then a
-// PICKS COMPLETE stamp and the share button. No field-goal animation.
+// PICKS COMPLETE stamp, your biggest gap and a button to the week's list (Brian 2027-01-02). No field-goal animation.
 function ouDone(gut,g){if(!OUON||g.tl==null)return true;const o=L.ouOf(gut,g.id)||{};return !!o.tsk||(L.ouRev(o)&&!!o.ou)}
 function slateCheck(w){const gut=L.store.gut(),gs=L.weekGames(w).filter(g=>g.l!=null),k=L.D.season+'-'+w;
  if(!gs.length||FUN.get('slate.'+k)||!gs.every(g=>(picked(gut,g)&&ouDone(gut,g))||L.started(g)))return;FUN.set('slate.'+k);
  const n=gs.filter(g=>picked(gut,g)).length,nou=OUON?gs.filter(g=>{const o=L.ouOf(gut,g.id)||{};return L.ouRev(o)&&(o.ou==='o'||o.ou==='u')}).length:0;
+ const big=(i=>i&&i.gap>0?{...i,l:i.v.rl??i.g.l,t:`${nick(i.side)} ${L.sg(i.side===i.g.h?-L.gradeLine(i.g,i.v,i.side):L.gradeLine(i.g,i.v,i.side))}`}:null)(rankOf(w).sort((a,b)=>(b.gap??-99)-(a.gap??-99))[0]);
  setTimeout(()=>{SFX.play('lock');const o=funOpen(`<div class="pcst"><i class="gstamp dead pc">PICKS COMPLETE<small>WEEK ${w}</small></i></div>
   <p class="sub">${n} of ${gs.length} games picked${nou?` · ${nou} over/under${nou===1?'':'s'}`:''}</p>
-  ${offBlock(w)}
-  ${pickItems(w).length?'<button class="sharebtn shr" data-fsh><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share my top picks</button>':''}<button class="fdone" data-fx>Done</button>`);
-  const b=o.querySelector('[data-fsh]');if(b)b.onclick=()=>{funClose();sharePicks(w)}},450)}
+  ${big?`<p class="pcg"><b>Your biggest gap: ${E(big.t)}</b>${big.g.l===0||big.v.m===0?`You: ${E(byTxt(big.g,big.v.m))}. Vegas: ${E(byTxt(big.g,big.l))}.`:`You had the ${E(byTxt(big.g,big.v.m))}. Vegas says ${big.l>0===big.v.m>0?Math.abs(big.l):E(byTxt(big.g,big.l))}.`}</p>`:offBlock(w)}
+  ${n||nou?'<button class="fgo" data-frk>See all my picks, biggest gap first</button>':''}<button class="fdone" data-fx>Done</button>`);
+  const b=o.querySelector('[data-frk]');if(b)b.onclick=()=>{funClose();view='gut';gutWk=w;VIEW='list';RKTAB='rank';render();scrollTo(0,0)}},450)}
 function offBlock(w){const r=offWeek(w);if(!r.n)return '';const pv=w>1?offWeek(w-1):null,d=pv&&pv.n?Math.round((r.per-pv.per)*10)/10:null;
  return `<div class="offf"><p class="offh">TOTAL OFF FROM VEGAS</p><p class="offn">${offN(r.tot)}<small> pts</small></p><p class="offs">on ${r.n} line${r.n===1?'':'s'}</p>
   <div class="offc"><span><b>${r.dead}</b>Dead on</span><span><b>${offN(r.per)}</b>Per game</span>${d==null?`<span><b>${r.bold}</b>Bold read</span>`:`<span><b>${d>0?'+':d<0?'−':''}${offN(Math.abs(d))}</b>Per game vs last week</span>`}</div></div>`}
+// ---------- the week's list (Brian 2027-01-02, picked A): once every game is done the Picks tab is one list of all your picks, biggest
+// gap between your line and Vegas first; drag to reorder. In "best N" groups the spots above the line are the ones that count.
+let RKTAB=null; // null = ranking once every game is done, else kickoff order; 'rank' | 'kick' = you chose
+const rkNeeds=w=>window.GR&&GR.needs?GR.needs(w):[],rkMax=w=>Math.max(0,...rkNeeds(w).map(x=>x.n));
+const byTxt=(g,x)=>x===0?'Even':`${nick(x>0?g.h:g.a)} by ${Math.abs(x)}`;
+const rankOf=(w,kind)=>L.rankList(L.store.gut(),w,kind||'sp',rkMax(w));
+function rankBtn(g,side){const n=rkMax(g.w);if(!n||!side||PRAC||g.w!==L.D.current_week)return '';const i=rankOf(g.w).find(x=>x.id===g.id);if(!i)return '';
+ return `<button class="rkbtn${i.slot<=n?' in':''}" data-rkgo="${E(g.id)}">#${i.no} on your list · ${i.slot<=n?'in':'not in'} your top ${n} ›</button>`}
+function rankRow(i,kind,n){const g=i.g,v=i.v,o=kind==='ou',res=g.m==null?null:o?L.ouRes(g,v):L.cover(g,i.side,L.gradeLine(g,v,i.side)),l=o?v.rt:v.rl??g.l;
+ const gl=o?null:L.gradeLine(g,v,i.side),t=o?`${i.side==='o'?'Over':'Under'} ${L.gradeTot(v)}`:`${nick(i.side)} ${L.sg(i.side===g.h?-gl:gl)}`;
+ const where=o?`${nick(g.a)} at ${nick(g.h)}`:i.side===g.h?'vs '+nick(g.a):'at '+nick(g.h);
+ const why=i.started?(n?`Kicked off, so it stays #${i.no}`:`${where} · ${g.m!=null?'Final':'Started'}`):i.kept?`Shared, so it stays #${i.no}`:`${where} · ${shortWhen(g).replace(/ [AP]M$/,'')}`;
+ const you=i.gap==null?(o?`Vegas: ${l}`:`Vegas: ${byTxt(g,l)}`):o?`You: ${v.tm} · Vegas: ${l}`:`You: ${byTxt(g,v.m)}<br>Vegas: ${byTxt(g,l)}`;
+ const d=res?`<span class="rkd"><span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span></span>`:i.gap==null||i.gap<0?'<span class="rkd no">–</span>':`<span class="rkd">${offN(i.gap)}<small>apart</small></span>`;
+ return `<li data-rid="${E(i.id)}" class="${n&&i.slot<=n?'top':n?'low':'top'}${i.kept?' kept':''}">${i.kept?'<span class="rkg" aria-hidden="true">🔒</span>':`<button class="rkg" data-rkh aria-label="${E(`Move ${t}, now number ${i.no}. Drag, or use the up and down arrow keys`)}">≡</button>`}<button class="rkb" data-open="${E(g.id)}"><span class="rkn">${i.no}</span><span class="rkt"><b>${o?'':badge(i.side,1)}<span>${E(t)}</span></b><small>${you}</small>${i.gap==null?`<small>${o?'You didn’t set a total':'You didn’t set a line'}</small>`:i.gap<0?`<small>Against your own ${o?'total':'line'}</small>`:''}<small class="m">${E(why)}</small></span>${d}</button></li>`}
+function rankView(w){const ns=rkNeeds(w),n=rkMax(w),sp=rankOf(w),ou=OUON?rankOf(w,'ou'):[],ord=L.store.gut().ord||{},mine=k=>((ord[L.rankKey(w,k)]||{}).ids||[]).length;
+ const open=a=>a.filter(i=>!i.kept&&!i.started).length>(n&&a===sp?0:1),nm=x=>x.names.length===1?x.names[0]:x.names.length===2?x.names.join(' and '):`${x.names.length} groups`;
+ let rows='',k=0;const last=sp.length?sp[sp.length-1].slot:0;
+ for(let s=1;s<=Math.max(n,last);s++){const i=sp.find(x=>x.slot===s);if(i)rows+=rankRow(i,'sp',n);else if(s<=n)rows+=`<li class="hole" aria-label="Spot ${s} is open"><span class="rkn">${s}</span>Open spot</li>`;
+  if(ns[k]&&ns[k].n===s){rows+=`<li class="rkl" data-n="${s}"><span>Top ${s} count${ns.length>1?' in '+E(nm(ns[k])):''}</span></li>`;k++}}
+ const say=ns.length?`<b>${ns.length===1?`Your top ${n} count in ${E(nm(ns[0]))}.`:'The picks above each line count in that group.'}</b>${open(sp)?` Drag ≡ to move a pick above or below the line any time before it kicks off.`:''}`
+  :mine('sp')?'<b>Your order.</b> Drag ≡ to change it.':`Starts with where you and Vegas disagree most.${open(sp)?' <b>Drag ≡ to put them in your order.</b>':''}`;
+ const back=k=>mine(k)&&open(k==='ou'?ou:sp)?`<button class="quiet rkre" data-rkre="${k}">Back to biggest gap first</button>`:'';
+ const can=topItems(w).some(i=>!i.res&&(!L.started(i.g)||L.store.getTop(w).includes(i.k)));
+ return `${sp.length?`<p class="rks">${say}</p><ol class="rkli" data-kind="sp">${rows}</ol>${back('sp')}`:''}
+  ${ou.length?`<p class="rkh">Over/unders <span>· biggest gap first${n?', not counted in groups':''}</span></p><ol class="rkli" data-kind="ou">${ou.map(i=>rankRow(i,'ou',0)).join('')}</ol>${back('ou')}`:''}
+  ${can?`<button class="sharebtn shr" data-rksh>${SHI}Share my top picks</button>`:''}`}
+function bindRank(){const w=gutWk,go=t=>{RKTAB=t;render()};
+ document.querySelectorAll('[data-rktab]').forEach(b=>b.onclick=()=>go(b.dataset.rktab));
+ document.querySelectorAll('[data-rkre]').forEach(b=>b.onclick=()=>{const y=scrollY;L.store.setOrder(w,b.dataset.rkre,null);render();scrollTo(0,y)});
+ const sb=$('[data-rksh]');if(sb)sb.onclick=()=>sharePicks(w);
+ const rb=$('[data-rkgo]');if(rb)rb.onclick=()=>{const id=rb.dataset.rkgo;RKTAB='rank';VIEW='list';render();const li=document.querySelector(`[data-rid="${id}"]`);if(li)li.scrollIntoView({block:'center'});else scrollTo(0,0)};
+ document.querySelectorAll('.rkli').forEach(list=>{const kind=list.dataset.kind,n=kind==='ou'?0:rkMax(w);
+  // where the row sits now → the spot it gets (open spots count, lines don't)
+  const drop=li=>{const all=[...list.children],at=all.indexOf(li),lines=all.filter(x=>x.matches('.rkl')),want=all.slice(0,at).filter(x=>!x.matches('.rkl')).length+1;
+   const r=L.rankMove(L.store.gut(),w,kind,n,li.dataset.rid,want,lines.map(x=>+x.dataset.n),lines.map(x=>all.indexOf(x)>at)),y=scrollY;
+   if(r){L.store.setOrder(w,kind,r.ids,r.out);try{SFX.tap()}catch(e){}}else toast('Every spot above that line is already locked');render();scrollTo(0,y)};
+  list.querySelectorAll('[data-rkh]').forEach(h=>{const li=h.closest('li');
+   h.onkeydown=e=>{const d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!d)return;e.preventDefault();let o=li;
+    do{o=d<0?o.previousElementSibling:o.nextElementSibling}while(o&&o.matches('.kept'));if(!o)return;
+    list.insertBefore(li,d<0?o:o.nextSibling);const id=li.dataset.rid;drop(li);const f=document.querySelector(`[data-kind="${kind}"] [data-rid="${id}"] [data-rkh]`);if(f){f.focus();f.scrollIntoView({block:'nearest'})}};
+   h.onpointerdown=e=>{if(e.button)return;e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch(x){}
+    let y=e.clientY,off=0,moved=false,raf=0;const grab=y-li.getBoundingClientRect().top,ht=li.offsetHeight;li.classList.add('drag');
+    // the other rows move around the held one: moving the held row itself would drop the finger's hold on it
+    const place=()=>{li.style.transform='';const base=li.getBoundingClientRect().top;off=y-grab-base;li.style.transform=`translateY(${off}px)`;const mid=y-grab+ht/2,p=li.previousElementSibling,q=li.nextElementSibling;
+     if(p){const r=p.getBoundingClientRect();if(mid<r.top+r.height/2){list.insertBefore(p,q);return place()}}
+     if(q){const r=q.getBoundingClientRect();if(mid>r.top+r.height/2){list.insertBefore(q,li);return place()}}};
+    const roll=()=>{const s=y<90?-9:y>innerHeight-130?9:0;if(s&&moved){scrollBy(0,s);place()}raf=requestAnimationFrame(roll)};raf=requestAnimationFrame(roll);
+    h.onpointermove=m=>{y=m.clientY;if(Math.abs(y-e.clientY)>4)moved=true;if(moved)place()};
+    const was=[...list.children].indexOf(li),end=ok=>{cancelAnimationFrame(raf);h.onpointermove=h.onpointerup=h.onpointercancel=null;li.classList.remove('drag');li.style.transform='';
+     if(ok&&[...list.children].indexOf(li)!==was)drop(li);else if(moved){const t=scrollY;render();scrollTo(0,t)}};
+    h.onpointerup=()=>end(true);h.onpointercancel=()=>end(false)}})})}
 // week list: running total while you set lines (B), the full card once every line is set (A)
 function offCard(r,w){if(!r.n)return '';
  if(!r.all)return `<div class="offr"><div><p class="offh">OFF FROM VEGAS SO FAR</p><p class="offn sm">${offN(r.tot)}<small> pts</small></p></div><p class="offm">${offN(r.per)} per game${r.dead?`<br>${r.dead} dead on`:''}</p></div>`;
@@ -1383,7 +1448,7 @@ function gut(){
    :v.dec?`<b class="ok">Saved.</b> Change it until ${E(shortKick(g))}.`:g.bk?'Your pick locks in the best line from your sportsbooks.':'';
   return `<div class="p2${cf?' cflip':''}">${box}${say?`<p class="p2y">${say}</p>`:''}<div class="sides">${sb(g.a)}${sb(g.h)}</div>
    ${shut&&v.dec!=='pass'?'':`<button class="nopick" data-side="pass" aria-pressed="${v.dec==='pass'}" ${shut?'disabled':''}>${v.dec==='pass'?'✓ No pick':'No pick'}</button>`}
-   ${window.GR?GR.starBtn(g,v,side,locked||closed(g)):''}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
+   ${rankBtn(g,side)}${stl?`<p class="stl">${stl}</p>`:''}${locked?clvLine(g,v):''}</div>`};
  // over/under (Brian 2026-12-18, option A): optional step after the spread pick. Set your total blind, lock it,
  // then Vegas's total shows and you pick Over / Under / No pick. Own record; never part of rank or groups.
  const ouBlock=g=>{const v=L.ouOf(gut,g.id)||{},shut=closed(g)||st(g)==='D'||!!v.sh;
@@ -1446,7 +1511,7 @@ function gut(){
   const pickTxt=()=>!v||!v.dec?'':v.dec==='pass'?'No pick':E(sideTxt(g,sideOf(g,v),L.gradeLine(g,v,sideOf(g,v))));
   const live2=!closed(g)&&s!=='D';
   const spSum=()=>{const l=v.rl??g.l,res=s==='D'&&v.dec&&v.dec!=='pass'?L.cover(g,sideOf(g,v),L.gradeLine(g,v,sideOf(g,v))):null;
-   return `<div class="gsum2"><span><i class="jck" aria-hidden="true">✓</i>${v.qp?'':`Line ${E(words(g,v.m))} · `}Vegas ${E(words(g,l))}</span><b>${pickTxt()}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${v.dec&&v.dec!=='pass'&&v.bestB&&v.bestB.side===sideOf(g,v)?`<small class="gbk">${bkTag(v.bestB)}</small>`:''}</b>${live2?v.sh?SHLK:'<button class="ouchg" data-schg>Change</button>':''}</div>`};
+   return `<div class="gsum2"><span><i class="jck" aria-hidden="true">✓</i>${v.qp?'':`Line ${E(words(g,v.m))} · `}Vegas ${E(words(g,l))}</span><b>${pickTxt()}${res?` <span class="res ${res}">${res==='W'?'WIN':res==='L'?'LOSS':'PUSH'}</span>`:''}${v.dec&&v.dec!=='pass'&&v.bestB&&v.bestB.side===sideOf(g,v)?`<small class="gbk">${bkTag(v.bestB)}</small>`:''}</b>${live2?v.sh?SHLK:'<button class="ouchg" data-schg>Change</button>':''}</div>${rankBtn(g,sideOf(g,v))}`};
   const spDone=picked&&live2&&SPOPEN!==g.id&&!!v.dec;
   // over/under: only when it's switched on, Vegas has a total (or you already locked one), and not on practice weeks
   const o=L.ouOf(gut,g.id)||{},ouOn=OUON&&gutWk>=L.D.current_week&&(g.tl!=null||L.ouRev(o))&&!(closed(g)&&!(L.ouRev(o)&&o.ou));
@@ -1494,12 +1559,17 @@ function gut(){
   return `<button class="srow3" data-open="${E(g.id)}" aria-label="${E('Open '+nick(g.a)+' at '+nick(g.h))}">${o}<span class="mu"><b>${E(nick(g.a))} at ${E(nick(g.h))}</b><small>${showScore(g)?`Final ${E(g.a)} ${g.as_}, ${E(g.h)} ${g.hs}`:E(shortKick(g))}</small></span>${rt}<span class="chev" aria-hidden="true">›</span></button>`};
  const ow=offWeek(gutWk);
  const br=L.betRecord(gut,{week:gutWk}),pkN=pickItems(gutWk).length,nSet=games.filter(g=>gut.picks[g.id]).length;
+ const rkOn=live&&!PRAC&&!TOUR&&(pkN||(OUON&&rankOf(gutWk,'ou').length)),rkTab=!rkOn?'kick':RKTAB||(nxt?'kick':'rank');
+ const rst=nSet?`<button id="resetWk" class="quiet" style="margin-top:24px">Start week ${gutWk} over</button>`:'';
+ const nextB=nxt?`<button class="nextg" data-open="${E(nxt.id)}"><b>Next: ${E(nick(nxt.a))} at ${E(nick(nxt.h))}</b><small>${need(nxt)==='line'?E(shortWhen(nxt)):'make your pick'}</small></button>`:'';
+ const seg=rkOn&&(!nxt||RKTAB||rkMax(gutWk))?`<div class="rkseg" role="group" aria-label="Order">${[['rank','My ranking'],['kick','By kickoff']].map(([k,t])=>`<button data-rktab="${k}" aria-pressed="${rkTab===k}">${t}</button>`).join('')}</div>`:'';
+ if(rkTab==='rank')return `<fieldset class="gsec"><legend>My week ${gutWk} picks</legend>${seg}${nextB}${rankView(gutWk)}</fieldset>${rst}`;
  return chips+(live?'':`<label class="bk" style="min-height:44px"><input type="checkbox" id="scG" ${SHOWSC?'checked':''}> Show final scores now</label>`)
-  +`<fieldset class="gsec"><legend>${ow.all&&ow.n===ow.games?`All ${ow.n} lines set`:`Week ${gutWk}`}</legend><div class="wkp2"><span>${doneN} of ${games.length} picked${br.n?` · ${L.rec(br)}`:''}</span></div><div class="prog" aria-hidden="true"><i style="width:${games.length?doneN/games.length*100:0}%"></i></div>
+  +`<fieldset class="gsec"><legend>${ow.all&&ow.n===ow.games?`All ${ow.n} lines set`:`Week ${gutWk}`}</legend>${seg}<div class="wkp2"><span>${doneN} of ${games.length} picked${br.n?` · ${L.rec(br)}`:''}</span></div><div class="prog" aria-hidden="true"><i style="width:${games.length?doneN/games.length*100:0}%"></i></div>
   ${offCard(ow,gutWk)}
-  ${nxt?`<button class="nextg" data-open="${E(nxt.id)}"><b>Next: ${E(nick(nxt.a))} at ${E(nick(nxt.h))}</b><small>${need(nxt)==='line'?E(shortWhen(nxt)):'make your pick'}</small></button>`:`<p class="alldone">${games.some(g=>!closed(g))?'All picked. You can change picks until each kickoff.':'Week '+gutWk+' is closed.'}</p>`}</fieldset>
+  ${nxt?nextB:`<p class="alldone">${games.some(g=>!closed(g))?'All picked. You can change picks until each kickoff.':'Week '+gutWk+' is closed.'}</p>`}</fieldset>
   <fieldset class="gsec"><legend>All games</legend><div class="slist3">${games.map(row).join('')}</div></fieldset>
-  ${nSet?`<button id="resetWk" class="quiet" style="margin-top:24px">Start week ${gutWk} over</button>`:''}`;
+  ${rst}`;
 }
 function goPanel(k){const el=document.getElementById('pn-'+k);if(!el)return;const y=el.getBoundingClientRect().top+scrollY-12;
  scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
@@ -1549,7 +1619,7 @@ function shopCell(x){
  return `<small class="shop">${gain>0?'<b>Best:</b>':'Best:'} ${E(b.t)} ${E(L.sg(b.pt))} <span class="pr">(${E(L.price(b.pr))})</span>${gain>0?` <span class="gain">+${gain} pt</span>`:''}</small>`;
 }
 
-function bindGut(){if(window.GR)GR.bindStar();
+function bindGut(){bindRank();
  const ws=$('#wkS');if(ws)ws.onchange=()=>{gutWk=+ws.value;ONE=null;VIEW='list';render()};
  const px=$('[data-prx]');if(px)px.onclick=()=>{PRAC=false;gutWk=L.D.current_week;ONE=null;VIEW='list';render();scrollTo(0,0)};
  const hb=document.querySelector('[data-help]');if(hb)hb.onclick=()=>{const h=document.querySelector('.helpx');if(!h)return;h.hidden=!h.hidden;hb.setAttribute('aria-expanded',String(!h.hidden))};
@@ -2744,7 +2814,8 @@ function ouItems(w){const gut=L.store.gut();
   return {k:'ou:'+g.id,isOU:1,g,o,ou:o.ou,u:1,line:`${o.ou==='o'?'Over':'Under'} ${L.gradeTot(o)}`,res:L.ouRes(g,o)}}).filter(Boolean)}
 // everything you can rank in Top Picks: spread picks and over/under picks, each its own entry (Brian 2026-12-20)
 function topItems(w){return pickItems(w).concat(ouItems(w))}
-function pickDefault(items){return [...items].sort((a,b)=>b.u-a.u||(a.isOU?1:0)-(b.isOU?1:0)||(a.g.d+a.g.t).localeCompare(b.g.d+b.g.t)).map(i=>i.k)}
+// same order as the week's list: spread picks first, then over/unders
+function pickDefault(items,w){const o=rankOf(w).map(i=>i.id).concat(rankOf(w,'ou').map(i=>'ou:'+i.id));return items.map(i=>i.k).sort((a,b)=>o.indexOf(a)-o.indexOf(b))}
 // honest sharing (Brian 2026-12-28): results always show every pick in the group (whole week, one kickoff window, or the top picks
 // you shared before kickoff), never a hand-picked list. The shared list (store.getTop) is saved only when you actually share it.
 const recOf=it=>it.reduce((r,i)=>(i.res==='W'?r.w++:i.res==='L'?r.l++:i.res==='P'?r.p++:0,r),{w:0,l:0,p:0});
@@ -2845,8 +2916,10 @@ async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
  const items=topItems(w);if(!items.length)return toast('Lock a pick first');FUN.set(sharedKey(w));nudgeOff();
  let dr=null;try{dr=JSON.parse(localStorage.getItem('gc.topd')||'null')}catch(e){}
  const off=i=>L.started(i.g),fix=x=>topFix(x,w,items),kept=id=>{const i=items.find(i=>i.k===id);return i&&(off(i)||isSh(i))};
- let sel=fix(dr&&dr.k===L.D.season+'-'+w?dr.ids:L.store.getTop(w)),step='rank',size='post';
- const draft=()=>{try{localStorage.setItem('gc.topd',JSON.stringify({k:L.D.season+'-'+w,ids:sel}))}catch(e){}};
+ // starts from the top of your list (as many as your group counts, else 5); a list you already changed here is kept until the week's list changes
+ const base=pickDefault(items,w),sig=base.join();
+ let sel=fix(dr&&dr.k===L.D.season+'-'+w&&dr.s===sig?dr.ids:(t=>t.length?t:base.filter(id=>!off(items.find(i=>i.k===id))&&!id.startsWith('ou:')).slice(0,Math.min(PK_MAX,rkMax(w)||5)))(L.store.getTop(w))),step='rank',size='post';
+ const draft=()=>{try{localStorage.setItem('gc.topd',JSON.stringify({k:L.D.season+'-'+w,s:sig,ids:sel}))}catch(e){}};
  let sh=document.getElementById('shs');if(!sh){sh=document.createElement('div');sh.id='shs';sh.className='shs';document.body.appendChild(sh)}
  sh.onclick=e=>{if(e.target===sh)sh.remove()};
  const paint=async()=>{
@@ -2888,7 +2961,7 @@ async function sharePicks(w){try{GCS.ev('share-picks')}catch(e){}
     const end=e=>{if(!drag||e.pointerId!==drag.id)return;const moved=drag.moved;drag.li.classList.remove('drag');drag.li.style.transform='';drag=null;
      const ord=[...list.children].map(x=>x.dataset.id);if(moved&&ord.join()!==sel.join()){sel=ord;paint()}};
     list.addEventListener('pointerup',end);list.addEventListener('pointercancel',end)}
-   const pka=sh.querySelector('[data-pka]');if(pka)pka.onclick=()=>{const kp=sel.filter(kept);sel=free.length?kp:[...kp,...pickDefault(rest)].slice(0,PK_MAX);paint()};
+   const pka=sh.querySelector('[data-pka]');if(pka)pka.onclick=()=>{const kp=sel.filter(kept);sel=free.length?kp:[...kp,...pickDefault(rest,w)].slice(0,PK_MAX);paint()};
    sh.querySelector('[data-pkgo]').onclick=()=>{draft();step='img';paint()};return}
   const nw=sel.filter(id=>!kept(id)).length,lockEm=()=>{L.store.sharePicksLock(w,sel);sh.remove();render()};
   sh.innerHTML=`<div class="shp" role="dialog" aria-modal="true" aria-label="Share my picks"><div class="shh"><button data-pkb aria-label="Back to ranking">‹</button><b>Share my picks</b><button data-shx aria-label="Close">✕</button></div>
@@ -3182,6 +3255,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 addEventListener('resize',()=>bigFit());
 try{new ResizeObserver(()=>requestAnimationFrame(bigFit)).observe(document.getElementById('main'))}catch(e){}
 function render(){if(view!=="record")RWK=null;
+ if(L.D&&!TOUR&&L.store._ready)L.store.rankSync(L.D.current_week,rkMax(L.D.current_week)); // spots on the week's list freeze at kickoff
  if(view!=='gut')PRAC=false;
  if(bigOn()&&!(view==='gut'&&VIEW==='one'))document.documentElement.classList.remove('big');
  renderTabs();setTitle();if(view==='home'&&L.store._ready&&!TOUR)setTimeout(()=>tour(),400);if(view==='team'&&!TOUR)setTimeout(()=>tourPO(),500);document.documentElement.toggleAttribute('data-home',view==='home');
@@ -3245,4 +3319,4 @@ L.load('data.json').then(()=>L.store.init(()=>{L.store._ready=true;render();if(s
 // bridge for groups.js (this script is one block, so its let/const names aren't global)
 window.GCX={get view(){return view},set view(v){view=v},render:()=>render(),toast:t=>toast(t),nick:t=>nick(t),sfx:k=>{try{SFX.play(k)}catch(e){}}};
 }</script>
-<script src="groups.js?v=af4152212f"></script></body></html>
+<script src="groups.js?v=3eb9cd000f"></script></body></html>

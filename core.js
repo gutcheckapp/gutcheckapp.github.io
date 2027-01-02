@@ -334,6 +334,52 @@
     out.avg = out.n ? Math.round(out.sum / out.n * 100) / 100 : null; return out;
   };
 
+  // ----- the week's list (Brian 2027-01-02): every pick in one order, biggest gap between your line and Vegas first, until you
+  // put them in your own order. n = the biggest "best N" among your groups (0 = none). With n, a pick that has kicked off or was
+  // shared keeps its spot, and spots 1..n are the picks that count.
+  L.rankKey = (w, kind) => L.D.season + '-' + w + (kind === 'ou' ? '-ou' : '');
+  L.rankList = function (gut, w, kind, n) {
+    n = kind === 'ou' ? 0 : n || 0; const o = (gut.ord || {})[L.rankKey(w, kind)] || {}, ids = o.ids || [], outs = n ? o.out || [] : [];
+    const items = L.weekGames(w).map(g => {
+      const v = kind === 'ou' ? L.ouOf(gut, g.id) : gut.picks[g.id]; let side, d;
+      if (kind === 'ou') { if (!v || v.mode === 'practice' || !L.ouRev(v) || (v.ou !== 'o' && v.ou !== 'u')) return null; side = v.ou; d = v.tq || v.tm == null ? null : (v.tm - v.rt) * (side === 'o' ? 1 : -1); }
+      else { if (!v || v.mode !== 'live' || !v.dec || !L.isRev(gut, g, v)) return null; side = L.betSide(g, v); if (!side) return null; d = v.qp || v.m == null ? null : (v.m - (v.rl ?? g.l)) * (side === g.h ? 1 : -1); }
+      const started = L.started(g) || g.m != null;
+      return { id: g.id, g, v, side, started, gap: d == null ? null : Math.round(d * 10) / 10 || 0, kept: !!n && !!(started || (v.sh && v.rk)) };   // gap < 0 = you picked against your own line
+    }).filter(Boolean);
+    const q = i => i.gap == null ? -1e6 : i.gap, auto = (a, b) => q(b) - q(a) || ((a.g.d + a.g.t).localeCompare(b.g.d + b.g.t)) || a.id.localeCompare(b.id);
+    let free = items.filter(i => !i.kept).sort(auto);
+    if (ids.length) {   // your order; a pick made after that goes in by its gap
+      const own = free.filter(i => ids.includes(i.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+      free.filter(i => !ids.includes(i.id)).forEach(i => { const k = own.findIndex(x => q(x) < q(i)); k < 0 ? own.push(i) : own.splice(k, 0, i); }); free = own;
+    }
+    const used = {}, next = k => { while (used[k]) k++; return k; }, put = (i, k) => { i.slot = next(k); used[i.slot] = 1; };
+    const kept = items.filter(i => i.kept);
+    kept.filter(i => i.v.rk).sort((a, b) => a.v.rk - b.v.rk).forEach(i => put(i, i.v.rk));
+    const late = []; kept.filter(i => !i.v.rk).sort(auto).forEach(i => i.v.star && next(1) <= n ? put(i, 1) : late.push(i));   // kicked off before this list existed: stars counted
+    free.filter(i => !outs.includes(i.id)).forEach(i => put(i, 1));
+    free.filter(i => outs.includes(i.id)).forEach(i => put(i, n + 1)); late.forEach(i => put(i, n + 1));
+    items.sort((a, b) => a.slot - b.slot); let c = n; items.forEach((i, j) => i.no = !n ? j + 1 : i.slot <= n ? i.slot : ++c);   // the number shown
+    return items;
+  };
+  // move one pick: want = the spot it was dropped on, lines = every "top N" line, above[j] = it landed above lines[j].
+  // Returns {ids, out}, or null when it can't go there (every spot above the line has kicked off or was shared).
+  L.rankMove = function (gut, w, kind, n, id, want, lines, above) {
+    const now = L.rankList(gut, w, kind, n), rest = now.filter(i => !i.kept && i.id !== id).map(i => i.id), key = L.rankKey(w, kind), cur = ((gut.ord || {})[key] || {}).out || [];
+    const was = cur.includes(id), others = cur.filter(x => x !== id); let best = null;
+    for (const o of was ? [true, false] : [false, true]) {
+      if (o && !n) continue;
+      for (let k = 0; k <= rest.length; k++) {
+        const ids = [...rest.slice(0, k), id, ...rest.slice(k)], out = o ? [...others, id] : others;
+        const slot = L.rankList({ ...gut, ord: { [key]: { ids, out } } }, w, kind, n).find(i => i.id === id).slot;
+        if (lines.some((m, j) => above[j] ? slot > m : slot <= m)) continue;
+        const d = Math.abs(slot - want); if (!best || d < best.d) best = { d, ids, out };
+      }
+      if (best) return { ids: best.ids, out: best.out };
+    }
+    return lines.length > 1 ? L.rankMove(gut, w, kind, n, id, want, lines.slice(-1), above.slice(-1)) : null;   // between two lines with too few picks above it: only the last line matters
+  };
+
   // ----- storage: Claude artifact db (per-person, private) with localStorage fallback -----
   const LS = 'linelab.v1';
   L.store = {
@@ -394,7 +440,8 @@
     },
     resetWeek(week) {
       const g = this.state.gut, p = { ...g.picks }, s = { ...g.submitted };
-      const ou = { ...(g.ou || {}) }; L.weekGames(week).forEach(x => { if (!(p[x.id] || {}).sh) delete p[x.id]; if (!(ou[x.id] || {}).sh) delete ou[x.id]; });   // shared picks stay delete s[L.D.season + '-' + week]; g.ou = ou;
+      const ou = { ...(g.ou || {}) }; L.weekGames(week).forEach(x => { if (!(p[x.id] || {}).sh) delete p[x.id]; if (!(ou[x.id] || {}).sh) delete ou[x.id]; });   // shared picks stay
+      delete s[L.D.season + '-' + week]; g.ou = ou; if (g.ord) ['', '-ou'].forEach(k => { if (g.ord[L.D.season + '-' + week + k]) this._ord(week, k ? 'ou' : 'sp', null); });
       const lk = { ...(g.locked || {}) }; delete lk[L.D.season + '-' + week];
       g.picks = p; g.submitted = s; g.locked = lk; this.save();
     },
@@ -451,6 +498,21 @@
     isLocked(week) { return !!(this.state.gut.locked && this.state.gut.locked[L.D.season + '-' + week]); },
     setBooks(arr) { this.state.books = arr && arr.length ? [...arr] : null; this.save(); },
     isSubmitted(week) { return !!this.state.gut.submitted[L.D.season + '-' + week]; },
+    // your own order for the week's list (ids null = back to biggest gap first); out = left below the "top N count" line
+    _ord(week, kind, ids, out) { const g = this.state.gut; g.ord = { ...(g.ord || {}), [L.rankKey(week, kind)]: { t: Date.now(), ids: ids ? [...ids] : null, out: out ? [...out] : [] } }; },
+    setOrder(week, kind, ids, out) { this._ord(week, kind, ids, out); this.save(); },
+    // rk = a spread pick's spot on the list. Written while the game is still open, so it freezes at kickoff; groups count by it.
+    rankSync(week, n) {
+      const g = this.state.gut, o = (g.ord || {})[L.rankKey(week, 'sp')]; let ch = false;
+      const gs = L.weekGames(week), ps = gs.map(x => g.picks[x.id]).filter(Boolean);
+      if (n && !o && ps.some(v => v.star) && !ps.some(v => v.rk)) {   // a week that began with stars: starred picks go first
+        const l = L.rankList(g, week, 'sp', n); this._ord(week, 'sp', [...l].sort((a, b) => !!b.v.star - !!a.v.star || a.slot - b.slot).map(i => i.id)); ch = true;
+      }
+      const l = L.rankList(g, week, 'sp', n), p = { ...g.picks };
+      l.forEach(i => { if (i.started ? n && !i.v.rk : i.v.rk !== i.slot) { p[i.id] = { ...i.v, rk: i.slot }; ch = true; } });
+      gs.forEach(x => { const v = p[x.id]; if (v && v.rk && !L.started(x) && !l.some(i => i.id === x.id)) { const { rk, ...r } = v; p[x.id] = r; ch = true; } });
+      if (ch) { g.picks = p; this.save(); }
+    },
     gut() { return this.state.gut; }
   };
 
